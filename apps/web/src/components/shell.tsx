@@ -1,5 +1,6 @@
 "use client";
 import { Suspense } from "react";
+import { Graph } from "./graph";
 import { Learn } from "./learn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -138,6 +139,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Section({ id }: { id: Id }) {
+  if (id === "knowledge")
+    return (
+      <Suspense fallback={<p>Loading map…</p>}>
+        <Graph />
+      </Suspense>
+    );
   if (id === "learn")
     return (
       <Suspense fallback={<p>Loading lessons…</p>}>
