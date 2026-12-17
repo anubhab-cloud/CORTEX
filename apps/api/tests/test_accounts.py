@@ -20,6 +20,14 @@ def test_session() -> None:
         client.headers.update({"X-Cortex": "web"})
         assert (
             client.post(
+                base + "register",
+                json=account,
+                headers={"Origin": "https://untrusted.invalid"},
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
                 base + "register", json={**account, "role": "admin"}
             ).status_code
             == 422
@@ -47,6 +55,9 @@ def test_session() -> None:
         account["password"] = data["password"]
         assert client.post(base + "login", json=account).status_code == 200
         uid = client.get(base + "me").json()["id"]
+        with app.state.db.begin() as db:
+            db.execute(text("UPDATE users SET role='admin' WHERE id=:u"), {"u": uid})
+        assert client.get(base + "admin").status_code == 200
         with app.state.db.begin() as db:
             db.execute(
                 text("UPDATE sessions SET expires_at=now() WHERE owner_id=:u"),

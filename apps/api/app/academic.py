@@ -290,3 +290,19 @@ def save(data: Profile, db: DB, user: User) -> Profile:
     )
     enroll(data, db, user)
     return data
+
+
+class LocaleUpdate(Input):
+    locale: Language
+
+
+@router.put("/settings/locale")
+def update_locale(data: LocaleUpdate, db: DB, user: User) -> LocaleUpdate:
+    if not db.scalar(
+        text(
+            "UPDATE user_settings SET locale=:value,updated_at=now() WHERE owner_id=:u RETURNING owner_id"
+        ),
+        {"u": user.id, "value": data.locale},
+    ):
+        raise HTTPException(404)
+    return data
