@@ -13,3 +13,13 @@ __pycache__/
 uploads/
 private_data/
 artifacts/local/
+
+.ruff_cache/
+.mypy_cache/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+recordings/
+*.pem
+*.key
