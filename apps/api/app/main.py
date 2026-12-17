@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from . import auth
 from .core import Settings
 from .database import pool
 from .routes import health, router
@@ -31,6 +32,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="CORTEX", version="1.0", lifespan=lifespan)
 app.add_api_route("/health", health, methods=["GET"])
 app.include_router(router, prefix="/api/v1")
+app.state.settings = settings
+app.include_router(auth.router, prefix="/api/v1")
 
 
 def error(request: Request, status: int) -> JSONResponse:
@@ -60,10 +63,18 @@ async def observe(
 ) -> Response:
     request.state.id = uuid4().hex
     try:
-        response = await call_next(request)
+        origin = request.headers.get("origin")
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+            request.headers.get("x-cortex") != "web"
+            or (origin and origin not in settings.cors_allowed_origins.split(","))
+        ):
+            response: Response = error(request, 403)
+        else:
+            response = await call_next(request)
     except Exception:  # noqa: BLE001 - redact unexpected errors at HTTP boundary
         response = error(request, 500)
     response.headers["X-Request-ID"] = request.state.id
+    response.headers["Cache-Control"] = "no-store"
     logging.getLogger("uvicorn.error").info(
         json.dumps(
             {
@@ -80,6 +91,8 @@ async def observe(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_allowed_origins.split(","),
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_credentials=True,
+    allow_headers=["X-Cortex", "X-Account", "Content-Type"],
     expose_headers=["X-Request-ID"],
 )
