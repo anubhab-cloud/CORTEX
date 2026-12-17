@@ -147,7 +147,7 @@ export default function Home() {
               <h2>From a lesson to a question.</h2>
               <p>
                 Start with graph search. Sketch a route, draft a question for
-                the assistant and mark the topic for revision on your checklist.
+                the assistant and check off the routes you compared.
               </p>
               <Link className="btn secondary" href="/learn">
                 Try a sample lesson <ArrowRight size={16} />

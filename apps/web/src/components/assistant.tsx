@@ -3,7 +3,12 @@ import { createContext, useState, useContext, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Sparkles, Paperclip, Mic, ArrowUp, Maximize2, X } from "lucide-react";
-import { MotionConfig, AnimatePresence, motion } from "motion/react";
+import {
+  MotionConfig,
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+} from "motion/react";
 import { languages } from "./language";
 import "./assistant.css";
 
@@ -34,6 +39,7 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
     [language, setLanguage] = useState("en"),
     [open, set] = useState(false);
   const path = usePathname();
+  const reduced = useReducedMotion();
   const close = useRef<HTMLButtonElement>(null),
     trigger = useRef<HTMLElement | null>(null);
   const [small, setSmall] = useState(false);
@@ -71,7 +77,7 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
           <div className="flex-1 min-w-0" inert={visible && small}>
             {children}
           </div>
-          <AnimatePresence>
+          <AnimatePresence key={path === "/assistant" ? "full" : "dock"}>
             {visible && (
               <motion.aside
                 aria-label="Docked assistant"
@@ -79,7 +85,7 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
                 initial={{ opacity: 0, x: 14 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 14 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: reduced ? 0 : 0.18 }}
               >
                 <div className="flex justify-between items-center">
                   <Link
