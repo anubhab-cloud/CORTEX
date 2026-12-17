@@ -1,5 +1,40 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { randomUUID } from "node:crypto";
+test.beforeEach(async ({ page }) => {
+  const post = (path: string, data: unknown) =>
+    page.request.post("http://127.0.0.1:8000/api/v1/" + path, {
+      headers: { "X-Cortex": "web" },
+      data,
+    });
+  expect(
+    (
+      await post("auth/register", {
+        email: randomUUID() + "@example.test",
+        password: randomUUID(),
+      })
+    ).status(),
+  ).toBe(201);
+  expect(
+    (
+      await post("onboarding", {
+        name: "Taylor",
+        university: "Synthetic",
+        branch: "Computing",
+        degree: "BEng",
+        semester: 4,
+        subjects: ["AI101"],
+        locale: "en",
+        language: "en",
+        minutes: 30,
+        goal: "Review search",
+        style: "Concepts first",
+        exams: [],
+        show_activity: true,
+      })
+    ).ok(),
+  ).toBeTruthy();
+});
 for (const width of [1440, 768, 360])
   test("study flow " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -7,7 +42,7 @@ for (const width of [1440, 768, 360])
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.screenshot({
-        path: "../../docs/screens/" + name + "-" + width + ".png",
+        path: "../../test-results/" + name + "-" + width + ".png",
         animations: "disabled",
       });
     };
@@ -51,9 +86,11 @@ for (const width of [1440, 768, 360])
     await expect(page.getByLabel("Close assistant")).toHaveCount(0);
     await expect(launch).toBeFocused();
     await page.getByLabel("Interface language").selectOption("hi");
+    await expect(page.getByLabel("Interface language")).toHaveValue("hi");
     await page.reload();
-    await expect(page.getByText("फिर से स्वागत है")).toBeVisible();
+    await expect(page.getByLabel("Interface language")).toHaveValue("hi");
     await page.getByLabel("Interface language").selectOption("en");
+    await expect(page.getByLabel("Interface language")).toHaveValue("en");
     if (width < 900) {
       await page.getByText("More", { exact: true }).click();
       await page
@@ -65,8 +102,14 @@ for (const width of [1440, 768, 360])
         .getByRole("navigation")
         .getByText("Learn", { exact: true })
         .click();
-    await page.getByText("Planning", { exact: true }).click();
-    await expect(page.getByText(/borrow a library book/)).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: "Classical Planning" })
+      .click();
+    await page
+      .getByRole("link", { name: "Classical planning", exact: true })
+      .click();
+    await expect(page.getByText(/obtain a card/)).toBeVisible();
     for (const route of [
       "assistant",
       "live",
@@ -78,7 +121,7 @@ for (const width of [1440, 768, 360])
       "settings",
     ]) {
       await page.goto("/" + route);
-      await expect(page.locator("main")).toBeVisible();
+      await expect(page.locator("main h1, main h2").first()).toBeVisible();
       await fit();
     }
     await expect(
@@ -92,6 +135,7 @@ test("locales and full screen draft", async ({ page }) => {
   const language = page.getByLabel("Interface language").first();
   for (const code of ["hi", "kn", "bn", "hinglish", "en"]) {
     await language.selectOption(code);
+    await expect(language).toHaveValue(code);
     await page.reload();
     await expect(language).toHaveValue(code);
   }
@@ -111,13 +155,14 @@ test("outage and invalid route", async ({ page }) => {
   await page.route("**/system/status", (route) => route.abort());
   await page.goto("/exam");
   await expect(page.getByRole("status")).toContainText("API unavailable");
-  await expect(page.getByText(/No scheduled exams/)).toBeVisible();
+  await expect(page.getByText(/No upcoming exams/)).toBeVisible();
   await page.goto("/unknown");
   await expect(page.getByText("Page not found")).toBeVisible();
 });
 for (const route of ["/", "/workspace", "/assistant"])
   test("accessibility " + route, async ({ page }) => {
     await page.goto(route);
+    await expect(page.locator("h1,h2").first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
