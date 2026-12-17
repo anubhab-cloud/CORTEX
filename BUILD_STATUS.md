@@ -1,11 +1,12 @@
 # Build status
-Baseline: documentation created. Stage 0 is drafted, awaiting owner/faculty scope review; no application code implemented.
+Stage 1 passed the local acceptance checks on Windows on 18 December 2026. The implementation is local only. [Evidence, commands, failures and versions](docs/EVIDENCE.md) and [setup](README.md) are available.
 
 | Stage | Status | Evidence |
 |---|---|---|
 | 0 | Drafted | PRD/TRD/design/agent/skills/roadmap |
-| 1–8 | Not started | none |
+| 1 | Local foundation verified | 5 pytest cases and 8 browser cases passed, production build, lint, type checks and PostgreSQL verified |
+| 2–8 | Not started | none |
 
-Open decisions: faculty approval of expanded academic domain; exact initial course and permission for real materials; provider model IDs and availability; live language support; budget; hosting; authentication provider; repository visibility; final visual design. Proposed defaults: synthetic AI course, Gemini adapter, local-first, private repository, P0 before P1/P2. No cloud resources provisioned, no API calls tested, no metrics measured.
+Open decisions include faculty approval, initial course and material permissions, model availability, language review, budget, hosting, authentication provider, repository visibility and final design. No cloud resources were provisioned. No provider calls or accuracy measurements were made.
 
-Next action: review baseline and begin Stage 1 after approval. Record each subsequent implementation command, test result and commit in docs/EVIDENCE.md.
+Docker Desktop was offline. Compose configuration validated and standalone PostgreSQL 19 handled migrations and real API checks. Container startup remains unverified. Keep all data synthetic. Stage 2 needs explicit go-ahead, a synthetic course outline, a decision on identity and ownership, and rules for recording completion. Cross-user isolation must be tested before personal data is introduced.
