@@ -1,4 +1,6 @@
 "use client";
+import { Suspense } from "react";
+import { Learn } from "./learn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -136,6 +138,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Section({ id }: { id: Id }) {
+  if (id === "learn")
+    return (
+      <Suspense fallback={<p>Loading lessons…</p>}>
+        <Learn />
+      </Suspense>
+    );
   if (id === "workspace") return <Dashboard />;
   if (id === "settings") return <SettingsPage />;
   return (

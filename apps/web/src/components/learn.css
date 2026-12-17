@@ -1,0 +1,82 @@
+.reader {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) minmax(0, 3fr) minmax(170px, 1.25fr);
+  align-items: start;
+  gap: 2cqw;
+}
+.reader > aside {
+  font-size: 14px;
+  min-width: 0;
+}
+.reader .panel p {
+  line-height: 1.7;
+}
+.reader section {
+  margin-top: 24px;
+}
+.outlineNav a,
+.studyTools .link {
+  display: flex;
+  border-radius: 8px;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px;
+}
+.outlineNav a:not(.selected):hover {
+  background: #e3efeb;
+}
+.studyTools details {
+  margin-top: 18px;
+}
+.studyTools p {
+  margin: 10px 0;
+}
+.diagram {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  background: #e6f0eb;
+  padding: 22px 10px;
+  margin-top: 20px;
+  border-radius: 10px;
+  color: #104d48;
+  font-weight: 650;
+}
+.diagram span + span:before {
+  content: "→";
+  margin-right: 6px;
+}
+.practice {
+  border-top: 1px solid var(--line);
+}
+.practice .btn {
+  margin: 12px 8px 8px 0;
+}
+.topicControls {
+  background: var(--paper);
+  padding: 8px 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@container (max-width:850px) {
+  .reader {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .outlineNav {
+    max-height: 164px;
+    overflow: auto;
+  }
+  .reader > aside {
+    font-size: 15px;
+  }
+  .topicControls {
+    position: sticky;
+    bottom: 60px;
+  }
+  .studyTools {
+    padding-bottom: 16px;
+  }
+}
