@@ -1,0 +1,78 @@
+.content,
+.academic {
+  overflow-wrap: anywhere;
+}
+.line,
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.line {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.line time,
+.line span {
+  color: var(--muted);
+}
+.content .line a:not(.btn) {
+  margin: 0;
+}
+progress {
+  width: 100%;
+  accent-color: var(--teal);
+  margin-top: 16px;
+}
+.academic {
+  max-width: 1360px;
+  padding: clamp(18px, 3.4cqw, 52px);
+  margin: auto;
+  container-type: inline-size;
+}
+.academic h1 {
+  margin: 12px 0 20px;
+  font-size: clamp(38px, 5cqw, 58px);
+}
+.academic h2 {
+  font-size: 34px;
+  margin: 26px 0 14px;
+}
+.academic h3 {
+  margin: 18px 0 12px;
+}
+.academic summary {
+  padding: 16px 0;
+  font-weight: 650;
+}
+.academic details {
+  border-top: 1px solid var(--line);
+}
+.academic .field {
+  margin: 12px 0;
+}
+.academic .btn {
+  font-size: 14px;
+  padding: 0 14px;
+  min-height: 44px;
+}
+.academic .selected {
+  color: white;
+  background: var(--teal);
+}
+.academic small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.academic a:focus-visible {
+  outline-offset: -1px;
+}
+.academic .panel {
+  background: #fffefb;
+  padding: clamp(16px, 2cqw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
