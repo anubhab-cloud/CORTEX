@@ -4,9 +4,9 @@
 An academic workspace for engineering students. Read a sample lesson, compare concepts and draft a study question. Syllabus-grounded tutoring, multilingual communication, executable AI demonstrations, planning and assessment are roadmap features.
 
 ## Status
-Stage 1 runs locally. See [build status](BUILD_STATUS.md), [verification](docs/EVIDENCE.md) and [screenshots](docs/screens). Use synthetic data only. There is no authentication, private storage, model integration or deployment.
+Stage 2 runs locally with PostgreSQL-backed accounts and personal learning records. See [build status](BUILD_STATUS.md), [test evidence](docs/EVIDENCE.md) and [screenshots](docs/screens/stage2). Use synthetic accounts only. There is no provider integration or public deployment.
 
-![Interactive platform preview](docs/screens/home-1440.png)
+![Learning studio with synthetic content](docs/screens/stage2/lesson-1440.png)
 
 ## Run locally
 
@@ -20,6 +20,7 @@ uv sync --directory apps/api --locked
 node scripts/init-db.mjs
 docker compose --env-file apps/api/.env -f infra/compose.yaml up -d --wait
 uv run --directory apps/api --locked alembic upgrade head
+uv run --directory apps/api --locked python -m app.seed
 uv run --directory apps/api --locked uvicorn app.main:app --no-access-log
 # In a second PowerShell window from the repository root
 npm.cmd run dev -w apps/web -- --hostname 127.0.0.1
@@ -33,6 +34,7 @@ uv sync --directory apps/api --locked
 node scripts/init-db.mjs
 docker compose --env-file apps/api/.env -f infra/compose.yaml up -d --wait
 uv run --directory apps/api --locked alembic upgrade head
+uv run --directory apps/api --locked python -m app.seed
 uv run --directory apps/api --locked uvicorn app.main:app --no-access-log
 # In a second terminal from the repository root
 npm run dev -w apps/web -- --hostname 127.0.0.1
@@ -42,16 +44,19 @@ Open [CORTEX](http://127.0.0.1:3000), [workspace](http://127.0.0.1:3000/workspac
 
 ### Configuration
 
-The setup script generates a random password and matching URL in ignored `apps/api/.env` only if absent. Compose binds PostgreSQL to loopback port 5432. For an existing database, skip the script and Compose. Set `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DB` in that file with URL-encoded values. Use a dedicated development database. The baseline migration only records a revision. Without DATABASE_URL the API reports an unconfigured database. Omit the variable entirely for this mode.
+The setup script generates a random password and matching URL in ignored `apps/api/.env` only if absent. Compose binds PostgreSQL to loopback port 5432. For an existing database, skip the script and Compose. Set `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DB` in that file with URL-encoded values. Use a dedicated development database. Migration 0002 creates the academic schema. The repeatable seed inserts missing synthetic records. An existing Stage 1 checkout needs the dependency sync, migration and seed above. Keep an existing DATABASE_URL if that database is already running. Without DATABASE_URL the API reports an unconfigured database. Omit the variable entirely for this mode.
 
 See [.env.example](.env.example) for exact browser origins and optional API base URL. Keep the public URL in `apps/web/.env.local` and rebuild after changes. Keep credentials server-side. No AI keys are needed.
 
 ## Explore and test
 
-- Use the model on `/` to switch between illustrative workflows. Visit `/workspace` and `/learn` for sample objectives and lessons. Checklists reset on navigation.
-- Search for pages or open the mobile drawer. `/live`, `/knowledge`, `/exam`, `/lab`, `/evaluation` and `/rooms` describe planned tools.
-- Change the interface preference in `/settings`. English is the default and fallback. Hindi, Hinglish, Kannada and Bengali labels are partial, unreviewed previews. Open the assistant dock or `/assistant` to draft locally. Conversation language is independent. Reloading clears the draft.
-- GET `/health` and `/api/v1/health` check the application. GET `/api/v1/system/status` checks PostgreSQL and reports AI availability. The workspace retries every 15 seconds. OpenAPI is at `/openapi.json`.
+1. Open [the local workspace](http://127.0.0.1:3000/workspace). Use 127.0.0.1 for both services so the strict session cookie travels with API calls. Register with a synthetic email and a unique test password of 15–256 characters. Save the one-time recovery code privately. Reset password accepts that code, rotates it and invalidates earlier sessions. There is no email delivery, identity verification or fallback if both secrets are lost.
+2. Enter a display alias, interface and learning languages, academic details, enrolled subjects, study goal, daily minutes and optional exam dates. Check the review page before saving. Edit everything from Settings, including timeline visibility. Sign out there.
+3. Choose Artificial Intelligence or Discrete Mathematics in Learn. The two synthetic subjects cover six modules and 17 topics. They do not represent an official university syllabus. Filter lessons by status or use global search for a subject, module, topic or approved card.
+4. Try a question. Save a note or recall card, queue a topic, mark it difficult, or mark completion explicitly. Revisit the dashboard to resume. Opening a lesson and answering a question leave completion unchanged. Only saved notes persist.
+5. Open Knowledge to explore prerequisite arrows, select nodes, pan, zoom or use list view. Visit Exam to review dates. The assistant accepts unsent drafts only. Algorithm execution, AI tutoring, translated voice, rooms and exam generation are future work.
+6. The language selector updates the account. English is the fallback for partial Hindi, Hinglish, Kannada and Bengali interface previews. Learning language is a separate preference. The sample lessons are in English.
+7. See [API contracts](TRD.md#stage-2-implemented-api) and [data ownership](docs/DATA_MODEL.md). With the API running, use `npm run contracts` after schema changes to regenerate [TypeScript types](packages/contracts/api.ts). GET `/health`, `/api/v1/health` and `/api/v1/system/status` remain public. OpenAPI is at `/openapi.json`.
 
 With the database and API running, stop the web dev process before building. Run these commands from the root in either shell.
 
@@ -68,7 +73,7 @@ npx playwright install chromium --only-shell
 npm test
 ```
 
-Playwright expects a connected database, loopback ports 3000 and 8000 and regenerates `docs/screens`. Review screenshots before committing. The backend integration test skips if DATABASE_URL is absent.
+Use a dedicated migrated, seeded test database. Playwright expects loopback ports 3000 and 8000, creates random synthetic accounts that remain in that database and regenerates `docs/screens/stage2`. Review screenshots before committing. DB-backed pytest checks skip without DATABASE_URL. The migration test requires CREATE SCHEMA privileges.
 
 ## Start here
 - [Product requirements](PRD.md) — audience, problem, scope, acceptance criteria.

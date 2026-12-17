@@ -51,3 +51,34 @@ Chromium at 900px height with reduced motion. Each study flow checked navigation
 | 1440px | [Home](screens/home-1440.png) | [Workspace](screens/workspace-1440.png) | [Assistant](screens/assistant-1440.png) |
 
 No live AI, personal records, authentication, cross-user checks, voice sessions, deployment or academic evaluation were part of Stage 1. Docker runtime and clean installation on other operating systems remain unverified.
+
+## Stage 2 · 18 December 2026
+
+Windows and local PostgreSQL 19.0 as above. No external identity or mail settings found. Local accounts use saved recovery codes. The Stage 1 services were still running outside the sandbox, so duplicate launch attempts reported ports in use. Reused the working cluster and replaced the original API and web processes with the new builds. Docker runtime remains untested.
+
+| Scope and commit | Commands (API executables from apps/api/.venv/Scripts in apps/api, npm from root) | Observed result |
+|---|---|---|
+| Audit 3e58de1 | `git status -sb`, `alembic current`, `pytest -q`, `npm.cmd test` | Exit 0 each. Clean main, 0001, 5 API and 8 browser checks passed before changes |
+| Database fd0ec7b, 6ed4e48, 3f786db | `alembic upgrade head`, `alembic current`, `python -m app.seed` twice | Exit 0 each, 0002 at head. Separate transactional schema test upgraded 0002, seeded twice, found 17 topics and 17 approved resources, downgraded and verified removal |
+| Accounts b665ebc, 8a29312 | `pytest -q --tb=short` | Tested missing write header, disallowed origin, role injection, student rejection, administrator success, invalid password, logout, rotating recovery, previous token revocation and forced session expiration |
+| Academic API 4b85a82, 2193b3e, 1b59978 | Same pytest suite | Two unique synthetic accounts. Second account received 404 for first owner's note read/edit/delete and bookmark/revision removal, 401 for stale owner assertion. Its dashboard and context contained none of the other's records. Re-login confirmed original note remained. Also checked enrollment changes, 404 on missing and unenrolled topic, 1/15 rounded to 7%, practice, invalid edges and no completion on visit |
+| Final backend 3f786db | `ruff check app tests`, `mypy --strict app tests`, `pytest -q --tb=short` | Exit 0 each, 14 Python files type checked, 9/9 pytest checks passed with one Starlette httpx deprecation warning |
+| Web ab2be86 through 975e395 | `npm.cmd run contracts`, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Exit 0 each. Generated types with openapi-typescript 7.13.0 and built 14 static pages including framework routes |
+| Browser b0a36b3 | `npm.cmd test` against production Next and Uvicorn | Exit 0, 12/12 passed. Three registration-to-resume flows, three navigation flows, preferences and assistant, outage and missing route, three axe checks, recovery and account edit. Browser tests leave synthetic accounts in the development database |
+| Runtime and dependencies | `npm.cmd audit --audit-level=high`, `uv audit --directory apps/api --locked`, PowerShell Invoke-WebRequest | Exit 0 audits, no known vulnerabilities reported. Workspace HTTP 200, unauthenticated dashboard API 401, status healthy/connected/AI unconfigured. Tracked secret-pattern scan returned no matching files |
+
+### Failures resolved
+
+Initial static checks flagged import order, response type inference, the generic empty response, React effect and ref usage, and navigation markup. Corrected these and reran the checks. The first three browser journeys hit an ambiguous graph locator after completing the lesson. Selecting the list item by its accessible name fixed the test. Reviewing mobile screenshots revealed a partially visible selected node, now centered. The first combined run passed 10/11 with an unknown route mounting the protected shell. The layout now bypasses the shell for invalid routes. The final suite also covers recovery and profile editing.
+
+### Actual browser screenshots
+
+Each screenshot used a synthetic account at 900px viewport height. The dashboard shows a real completion from the test flow, 1/17 rounded to 6%. No secrets or recovery screens are included.
+
+| Width | Registration | Onboarding | Dashboard | Subjects | Studio | Knowledge |
+|---|---|---|---|---|---|---|
+| 360px | [register](screens/stage2/register-360.png) | [onboarding](screens/stage2/onboarding-360.png) | [dashboard](screens/stage2/dashboard-360.png) | [explorer](screens/stage2/explorer-360.png) | [lesson](screens/stage2/lesson-360.png) | [graph](screens/stage2/graph-360.png) |
+| 768px | [register](screens/stage2/register-768.png) | [onboarding](screens/stage2/onboarding-768.png) | [dashboard](screens/stage2/dashboard-768.png) | [explorer](screens/stage2/explorer-768.png) | [lesson](screens/stage2/lesson-768.png) | [graph](screens/stage2/graph-768.png) |
+| 1440px | [register](screens/stage2/register-1440.png) | [onboarding](screens/stage2/onboarding-1440.png) | [dashboard](screens/stage2/dashboard-1440.png) | [explorer](screens/stage2/explorer-1440.png) | [lesson](screens/stage2/lesson-1440.png) | [graph](screens/stage2/graph-1440.png) |
+
+Chromium-only checks, no physical devices or independent penetration test. No external provider, model, official university syllabus, deployment, mail, OAuth or translation quality evaluation. See [local security limits](SECURITY.md) and [API contract](../TRD.md#stage-2-implemented-api).

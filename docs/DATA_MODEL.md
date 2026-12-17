@@ -13,3 +13,24 @@
 | progress | owner_id,topic_id,completion,evidence_id | unique owner/topic; evidence-linked update |
 
 Use foreign keys, indexes for owner/course and row-level access as defense in depth; test API and storage authorization. Course materials are read-only for students, personal uploads private unless explicitly shared. Use UTC timestamps and display in user's timezone. Avoid storing personal identity beyond authentication and preference. Migrations versioned, reversible where practical; no production migration without backup and review.
+
+## Stage 2 PostgreSQL implementation
+
+[0002_academic.py](../apps/api/migrations/versions/0002_academic.py) follows the empty 0001 marker. Run `alembic upgrade head` and `python -m app.seed` from apps/api with the locked environment. Downgrading 0002 removes student records. Use only isolated test schemas for rollback checks.
+
+| Tables | Keys and invariants |
+|---|---|
+| users, sessions | Unique normalized email, database-assigned UUID, student default, admin by trusted provisioning only. Sessions store a token digest, owner and UTC expiry |
+| profiles, user_settings | One row each per account. Includes study target, explanation style, exam dates, dashboard visibility and separate interface and learning locales |
+| institutions, courses | Course carries version, synthetic flag, scheme, degree, branch and semester. Personal university text describes the learner and cannot establish official content provenance |
+| subjects, modules, topics | Ordered hierarchy with foreign keys. Each topic holds its authored lesson, terms, diagram, two choices and a server-side answer index |
+| topic_edges | Primary key (source,target), both topic FKs. Strictly increasing fixed-width IDs enforce acyclicity. Content authors must preserve topological numbering |
+| resources, bookmarks | Only approved recall cards are returned. An owner can save a resource once |
+| enrollments | Unique owner and subject. One or more selections required. Removing a subject hides its dashboard records. Re-enrollment restores prior work |
+| progress, revision_items | Unique owner and topic. Access time and completion are independent. Revision membership may coexist with completion |
+| notes | UUID plus unique owner and topic, 1–5000 characters. All direct queries constrain both note ID and session owner |
+| activity_events | Ordered identity and timestamp, owner and topic, action type, optional choice and correctness. Recent activity uses an owner and descending event ID index |
+
+Completion is the rounded ratio of explicitly completed topics to eligible enrolled topics. An empty selection reports zero. Module and subject completion are derived from the same rows. Revision overrides the displayed status while preserving the completion flag. The latest access time determines resume. The dashboard toggle hides the timeline without deleting activity.
+
+The [seed](../apps/api/app/seed.py) inserts missing rows with conflict handling. It provides AI101 (five modules and 15 lessons) and DM101 (one module and two lessons), 17 recall cards and 15 prerequisite links. All are synthetic. Existing seed records are preserved on rerun. Change published content through reviewed versioned migrations.

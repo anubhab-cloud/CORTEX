@@ -37,3 +37,27 @@ Responsive 360px–1440px, keyboard operable, reduced motion, semantic regions a
 
 ## Initial data model
 users, profiles, courses, modules, topics, topic_edges, documents, chunks, sessions, messages, runs, run_events, plans, plan_tasks, quizzes, attempts, progress. Every personal row has owner_id, timestamps; course sources have version and provenance. Role separation student/admin. Store embeddings with model/version metadata. Detailed invariants in docs/DATA_MODEL.md.
+
+## Stage 2 implemented API
+
+Current endpoints live under `/api/v1`. The proposals above describe later stages. [OpenAPI-derived types](packages/contracts/api.ts) are generated from FastAPI with `npm run contracts`. Use JSON, credentials included, the same site and a configured browser origin. Send `X-Cortex: web` on writes. The UI sends X-Account after identifying the session to reject stale-tab requests. It never grants access. Error bodies expose only code, generic message and request ID.
+
+| Methods | Paths | Behavior |
+|---|---|---|
+| POST | /auth/register, /auth/login, /auth/recover, /auth/logout | Issue, replace or revoke local cookies. Registration and recovery return a single-use recovery code |
+| GET | /auth/me, /auth/admin | Current account and admin-only role check |
+| GET, PUT | /profile | Null before setup. Replace validated preferences and selection atomically |
+| POST | /onboarding | Save initial profile, settings and enrollment |
+| PUT | /enrollments, /settings/locale | Replace selected subject IDs or change just interface language |
+| GET | /catalog, /courses, /subjects, /modules, /topics, /graph | Signed-in synthetic catalog, including prerequisites and approved resource metadata |
+| GET | /search?q=…&offset=0 | Parameterized substring search, 20 matches per page |
+| GET | /topics/{topic} | Enrolled lesson, excludes answer key |
+| POST | /topics/{topic}/visit, /topics/{topic}/practice | Save last access or check zero-based choice against an authored answer |
+| GET | /dashboard, /progress, /activity?offset=0 | Owner-scoped state, aggregate and 20 recent events per page |
+| PUT | /progress/{topic} | Set explicit completion flag |
+| PUT, DELETE | /revision/{topic}, /bookmarks/{resource} | Set or clear revision and saved cards |
+| POST | /topics/{topic}/notes | Create one private note per topic |
+| GET, PUT, DELETE | /notes/{uuid} | Read, replace or delete own note |
+| GET | /context/{topic} | Enrolled topic, module, subject, course and user references, learning language, resource IDs, progress summary, study budget, style and revision IDs |
+
+Auth failures return 401, forbidden origins or roles 403, absent or inaccessible records 404, conflicts 409, invalid bodies 422 and throttled requests 429. No message generation or tool invocation occurs. The small catalog and current dashboard are bounded by the seeded curriculum. Revisit pagination and query plans before expanding it.

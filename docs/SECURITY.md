@@ -11,3 +11,11 @@ Controls:
 - Private repository recommended initially; review license and permission before public release.
 
 Release checks: secret scan, dependency review, cross-tenant tests, injection tests, file rejection, mic stop, delete flow, provider policy review, rate limit, error redaction and backup/rollback. Report exceptions explicitly. This is a proposed control plan, not a completed security audit or legal compliance claim.
+
+## Local Stage 2 controls and limits
+
+No Supabase project or SMTP configuration was present. This local implementation stores a per-password random salt and scrypt digest (N=131072, r=8, p=1), opaque 256-bit session tokens as SHA-256 digests and a hashed 192-bit saved recovery code. Reference guidance includes [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [NIST saved recovery codes](https://pages.nist.gov/800-63-4/sp800-63b.html). No compliance certification is claimed.
+
+Seven-day HttpOnly, SameSite=Strict cookies are scoped to /api/v1. Secure is enabled in production mode. Use loopback for development. Browser writes require an explicit header and allowed origin. Login, registration and recovery share an in-memory limit of 30 attempts per minute per client address. Recovery rotates the code and revokes existing sessions. The API looks up role and expiration in PostgreSQL on each protected request. The UI verifies on initial load, focus and a 30-second timer. Generated static pages contain no personal data. Log only request ID, method, route template and status using the documented no-access-log command.
+
+Use synthetic accounts only. Email ownership is unverified. No OAuth, email delivery, admin provisioning UI, shared rate limiter, database row-level security, automated retention cleanup or public TLS setup has been verified. Isolation uses scoped application queries. Local administrators with direct database access remain trusted. Before public use, review identity provider, password policy, transport, database privileges, session lifecycle, audit policy, backups and account deletion.
