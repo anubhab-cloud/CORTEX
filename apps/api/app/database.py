@@ -1,6 +1,8 @@
 from typing import Literal
+
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
+
 from .core import Settings
 
 DatabaseState = Literal["connected", "unavailable", "unconfigured"]

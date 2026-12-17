@@ -1,0 +1,85 @@
+import json
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from .core import Settings
+from .database import pool
+from .routes import health, router
+
+settings = Settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    engine = pool(settings)
+    app.state.db = engine
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
+app = FastAPI(title="CORTEX", version="1.0", lifespan=lifespan)
+app.add_api_route("/health", health, methods=["GET"])
+app.include_router(router, prefix="/api/v1")
+
+
+def error(request: Request, status: int) -> JSONResponse:
+    return JSONResponse(
+        {
+            "code": f"http_{status}",
+            "message": "Request failed",
+            "request_id": request.state.id,
+        },
+        status_code=status,
+    )
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, exc: HTTPException) -> Response:
+    return error(request, exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, exc: RequestValidationError) -> Response:
+    return error(request, 422)
+
+
+@app.middleware("http")
+async def observe(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    request.state.id = uuid4().hex
+    try:
+        response = await call_next(request)
+    except Exception:  # noqa: BLE001 - redact unexpected errors at HTTP boundary
+        response = error(request, 500)
+    response.headers["X-Request-ID"] = request.state.id
+    logging.getLogger("uvicorn.error").info(
+        json.dumps(
+            {
+                "request_id": request.state.id,
+                "status": response.status_code,
+                "method": request.method,
+                "route": getattr(request.scope.get("route"), "path", None),
+            }
+        )
+    )
+    return response
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_allowed_origins.split(","),
+    allow_methods=["GET"],
+    expose_headers=["X-Request-ID"],
+)
