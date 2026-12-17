@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import auth
+from . import academic, auth
 from .core import Settings
 from .database import pool
 from .routes import health, router
@@ -34,6 +34,7 @@ app.add_api_route("/health", health, methods=["GET"])
 app.include_router(router, prefix="/api/v1")
 app.state.settings = settings
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(academic.router, prefix="/api/v1")
 
 
 def error(request: Request, status: int) -> JSONResponse:
