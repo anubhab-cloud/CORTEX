@@ -1,0 +1,55 @@
+.dock {
+  width: 350px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  padding: 16px 22px;
+  background: white;
+  border-left: 1px solid var(--line);
+  z-index: 20;
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  max-width: 680px;
+  margin: auto;
+  min-height: calc(100dvh - 125px);
+  font-size: 15px;
+}
+.conversation h2 {
+  font-size: 42px;
+}
+.conversation details {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 0;
+}
+.idea,
+.composer {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 14px;
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+}
+.composer textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 65px;
+}
+.composer select {
+  max-width: 45%;
+  height: 44px;
+}
+@media (max-width: 1050px) {
+  .dock {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+  }
+  body:has(.dock) {
+    overflow: hidden;
+  }
+}

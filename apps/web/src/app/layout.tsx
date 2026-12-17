@@ -1,3 +1,4 @@
+import { AssistantHost } from "@/components/assistant";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
@@ -11,7 +12,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <AssistantHost>{children}</AssistantHost>
+        </LanguageProvider>
       </body>
     </html>
   );
