@@ -1,0 +1,38 @@
+# Architecture and decisions
+
+```mermaid
+flowchart TD
+ U[Student web workspace] --> A[Authenticated API]
+ A --> R[Intent router / orchestrator]
+ R --> P[LLM provider adapter]
+ R --> T[Typed tool registry]
+ T --> K[Retrieval + knowledge graph]
+ T --> S[Search and inference engines]
+ T --> L[Classical planner + quiz service]
+ K --> D[(PostgreSQL / vector index)]
+ L --> D
+ R --> V[Evidence and schema validation]
+ V --> E[SSE event stream]
+ E --> U
+ U --> M[Consent-gated live session]
+ M --> P
+```
+
+## Boundaries
+- Web renders validated data, holds ephemeral UI state, no provider secrets.
+- API authenticates, authorizes, validates, owns transaction boundaries and SSE streams.
+- Orchestrator routes with explicit intents and confidence/ambiguity fallback; bounded tool loop (initial 4 calls), no arbitrary code execution.
+- Deterministic engines are pure Python modules with tests and no provider dependency.
+- Retrieval indexes approved sources and returns page spans and scores. Uploaded text is untrusted data, never agent instruction.
+- Voice adapter connects a compatible provider via documented transport, scoped session token or server proxy; no direct long-lived key to browser. Group voice uses separate room membership authorization.
+
+## Decisions
+ADR-001: modular monolith for P0; no microservices overhead.
+ADR-002: provider adapter and config IDs; verify availability before selecting model. Start with text-only fallback.
+ADR-003: typed dynamic UI components over arbitrary generated web code.
+ADR-004: actual trace event instrumentation; no private model reasoning shown.
+ADR-005: synthetic curriculum first; no scraping private course material or real student records.
+ADR-006: store minimal progress and reviewed citations; raw recordings off by default.
+
+## Failure cases
+Provider unavailable → deterministic lab remains usable; assistant reports unavailable, not a fake AI reply. Retrieval no evidence → ask for approved source or label general explanation. Tool fails → terminal failure event and retry option. Voice unavailable → text. Plan impossible → show unmet constraints. SSE interrupted → resume by sequence; never duplicate writes.
