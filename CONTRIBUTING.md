@@ -1,0 +1,2 @@
+# Contributing
+Read AGENTS.md and ROADMAP.md. Work in small coherent changes. Do not commit real .env, uploaded notes, recordings, logs or personal data. Use synthetic fixtures and reviewed sources. Document tests and failures; no empty activity commits. Keep main usable, use feature branches for implementation when appropriate. License/publication decisions remain with project owner. Do not copy third-party material without permission.
