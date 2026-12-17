@@ -1,0 +1,115 @@
+@import "tailwindcss";
+:root {
+  --paper: #f6f5f0;
+  --ink: #151b23;
+  --teal: #126b68;
+  --line: #d8dbd4;
+  --muted: #515d60;
+  --gold: #c58b38;
+  --dark: #111821;
+  --serif: "Instrument Serif", Georgia, serif;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.55 "DM Sans Variable",
+    sans-serif;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1,
+h2 {
+  font: normal clamp(40px, 4vw, 62px)/1.03 var(--serif);
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+p {
+  color: var(--muted);
+}
+button,
+a,
+select,
+summary {
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+a:hover,
+button:enabled:hover {
+  color: var(--teal);
+}
+button:enabled:active,
+.btn:active {
+  transform: scale(0.97);
+}
+:focus-visible {
+  outline: 3px solid #996017;
+  outline-offset: 3px;
+}
+.brand,
+.btn,
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand {
+  font-size: 23px;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+}
+.btn {
+  padding: 0 21px;
+  min-height: 49px;
+  border-radius: 9px;
+  justify-content: center;
+  background: var(--teal);
+  color: white;
+  font-weight: 600;
+  font-size: 15px;
+}
+.btn:hover,
+button.btn:enabled:hover {
+  color: white;
+  background: #0a514f;
+}
+.secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid #bfc7c2;
+}
+.language select {
+  max-width: 130px;
+  min-height: 44px;
+}
+.eyebrow {
+  font:
+    600 11px/1.5 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
