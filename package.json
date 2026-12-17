@@ -10,6 +10,7 @@
     "start": "npm run start -w apps/web",
     "lint": "npm run lint -w apps/web",
     "typecheck": "npm run typecheck -w apps/web",
-    "test": "npm run test -w apps/web"
+    "test": "npm run test -w apps/web",
+    "contracts": "openapi-typescript http://127.0.0.1:8000/openapi.json -o packages/contracts/api.ts"
   }
 }
