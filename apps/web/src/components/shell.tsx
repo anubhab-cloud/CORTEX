@@ -24,7 +24,8 @@ import {
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
 import { Dashboard, Exams, SettingsPage, Results } from "./desk";
-import { useLanguage } from "./language";
+import { Language, useLanguage } from "./language";
+import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { Status } from "./status";
 import "./shell.css";
@@ -40,6 +41,7 @@ const icons = {
   settings: Settings,
 };
 export function Shell({ children }: { children: React.ReactNode }) {
+  const { run, busy } = useStudent();
   const path = usePathname(),
     { t } = useLanguage();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -72,9 +74,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Search size={18} />
           <span>Search workspace</span>
         </button>
-        <Link className="link" href="/settings">
-          {t.settings}
-        </Link>
+        <Language
+          busy={busy}
+          save={(locale) => void run("/settings/locale", "PUT", { locale })}
+        />
         <Link
           href="/settings"
           aria-label="Account settings"

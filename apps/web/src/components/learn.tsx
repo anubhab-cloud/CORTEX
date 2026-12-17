@@ -275,7 +275,9 @@ function Studio({ topic }: { topic: Topic }) {
           <section className="practice">
             <div className="row">
               <h3>Practice</h3>
-              <small>{state.attempts} attempts</small>
+              <small>
+                {state.attempts} {state.attempts === 1 ? "attempt" : "attempts"}
+              </small>
             </div>
             <p>{lesson.question}</p>
             {lesson.choices.map((v, i) => (

@@ -10,6 +10,7 @@ const steps = [
   "Review your workspace",
 ];
 export function Preferences({
+  cancel,
   initial,
   catalog,
   save,
@@ -18,6 +19,7 @@ export function Preferences({
   error,
 }: {
   initial: Profile | null;
+  cancel: () => void;
   catalog: Models["Catalog"];
   save: (p: Profile) => Promise<void>;
   logout: () => void;
@@ -264,9 +266,9 @@ export function Preferences({
                 ← Back
               </button>
             ) : initial ? (
-              <a className="link" href="/workspace">
+              <button type="button" className="link" onClick={cancel}>
                 Cancel
-              </a>
+              </button>
             ) : null}
             <button
               className="btn ml-auto"

@@ -44,6 +44,7 @@ function Protected({ children }: { children: React.ReactNode }) {
     [editing, edit] = useState(false);
   const { change } = useLanguage();
   const owner = useRef<string | undefined>(undefined);
+  const [identified, identify] = useState(false);
   const load = useCallback(async () => {
     try {
       const account = await api<Models["Account"]>(
@@ -53,6 +54,7 @@ function Protected({ children }: { children: React.ReactNode }) {
         owner.current,
       );
       owner.current = account.id;
+      identify(true);
       const read = <T,>(path: string) =>
         api<T>(path, "GET", undefined, account.id);
       const [profile, catalog, dashboard] = await Promise.all([
@@ -67,7 +69,7 @@ function Protected({ children }: { children: React.ReactNode }) {
     }
   }, []);
   useEffect(() => {
-    void load();
+    const start = setTimeout(load, 0);
     const check = () => {
       if (owner.current)
         api("/auth/me", "GET", undefined, owner.current).catch((e) => {
@@ -77,6 +79,7 @@ function Protected({ children }: { children: React.ReactNode }) {
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
     return () => {
+      clearTimeout(start);
       clearInterval(timer);
       window.removeEventListener("focus", check);
     };
@@ -94,6 +97,15 @@ function Protected({ children }: { children: React.ReactNode }) {
       }
       try {
         const result = await api<T>(path, method, data, owner.current);
+        if (path === "/settings/locale") {
+          const locale = (result as Models["LocaleUpdate"]).locale;
+          set((old) =>
+            old?.profile
+              ? { ...old, profile: { ...old.profile, locale } }
+              : old,
+          );
+          return result;
+        }
         if (path === "/auth/logout") {
           location.replace("/");
           return;
@@ -134,12 +146,13 @@ function Protected({ children }: { children: React.ReactNode }) {
         )}
       </main>
     );
-  if (!snapshot) return <Account expired={!!owner.current} />;
+  if (!snapshot) return <Account expired={identified} />;
   const { profile, catalog } = snapshot;
   if (!profile || editing)
     return (
       <Preferences
         initial={profile}
+        cancel={() => edit(false)}
         catalog={catalog}
         save={(p) =>
           run(profile ? "/profile" : "/onboarding", profile ? "PUT" : "POST", p)

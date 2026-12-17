@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useLayoutEffect } from "react";
 import { route, useCourse } from "./desk";
 import "./graph.css";
 
@@ -13,6 +13,19 @@ export function Graph() {
   const [list, toggle] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const selected = nodes.find((n) => n.id === id) ?? nodes[0];
+  const map = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const view = map.current;
+    const node = view?.querySelector(".node[aria-pressed=true]");
+    if (view && node) {
+      const box = view.getBoundingClientRect(),
+        target = node.getBoundingClientRect();
+      view.scrollBy(
+        target.left - box.left + (target.width - box.width) / 2,
+        target.top - box.top + (target.height - box.height) / 2,
+      );
+    }
+  }, [selected?.id, zoom, list]);
   if (!selected) return <p>No enrolled topics.</p>;
   const edges = catalog.graph.edges.filter(
     (e) => states.has(e.source) && states.has(e.target),
@@ -110,6 +123,7 @@ export function Graph() {
         ) : (
           <div
             className="map"
+            ref={map}
             role="region"
             aria-label="Scroll or drag to pan the topic map"
             tabIndex={0}

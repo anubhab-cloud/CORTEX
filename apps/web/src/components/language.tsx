@@ -90,15 +90,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     </Context.Provider>
   );
 }
-export function Language() {
-  const { locale, change } = useLanguage();
+export function Language({
+  busy,
+  save,
+}: {
+  busy: boolean;
+  save: (value: string) => void;
+}) {
+  const { locale } = useLanguage();
   return (
     <label className="language">
       <Languages size={19} />
       <select
         aria-label="Interface language (preview)"
         value={locale}
-        onChange={(e) => change(e.target.value)}
+        disabled={busy}
+        onChange={(e) => save(e.target.value)}
       >
         {Object.entries(languages).map(([k, v]) => (
           <option key={k} value={k}>
