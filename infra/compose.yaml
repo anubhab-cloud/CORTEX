@@ -1,0 +1,17 @@
+name: cortex
+services:
+  db:
+    image: postgres:19.0
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_DB: cortex
+      POSTGRES_USER: cortex
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local password}
+    volumes: ["data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cortex -d cortex"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  data:
