@@ -1,5 +1,11 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  useCallback,
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { Languages } from "lucide-react";
 export const languages = {
   en: "English",
@@ -64,13 +70,13 @@ const Context = createContext({
 export const useLanguage = () => useContext(Context);
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [locale, set] = useState<Locale>("en");
-  function change(value: string) {
+  const change = useCallback((value: string) => {
     const next = Object.hasOwn(languages, value) ? (value as Locale) : "en";
     set(next);
     try {
       localStorage.setItem("cortex.locale", next);
     } catch {}
-  }
+  }, []);
   useEffect(() => {
     try {
       const saved = localStorage.getItem("cortex.locale");

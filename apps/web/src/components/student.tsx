@@ -1,0 +1,171 @@
+"use client";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
+import { usePathname } from "next/navigation";
+import { api, message, ApiError, Snapshot, Models, Profile } from "@/lib/api";
+import { ids } from "@/lib/sections";
+import { Preferences } from "./preferences";
+import { Account } from "./account";
+import { useLanguage } from "./language";
+import "./entry.css";
+
+type Student = Snapshot & {
+  profile: Profile;
+  run: <T = void>(
+    path: string,
+    method?: string,
+    data?: unknown,
+  ) => Promise<T | undefined>;
+  busy: boolean;
+  logout: () => void;
+  edit: () => void;
+};
+const Context = createContext<Student | null>(null);
+export function useStudent() {
+  const student = useContext(Context);
+  if (!student) throw Error("Student workspace required");
+  return student;
+}
+export function Gate({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  if (![...ids, "assistant"].some((id) => path === "/" + id)) return children;
+  return <Protected>{children}</Protected>;
+}
+function Protected({ children }: { children: React.ReactNode }) {
+  const [snapshot, set] = useState<Snapshot | null>(),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [editing, edit] = useState(false);
+  const { change } = useLanguage();
+  const owner = useRef<string | undefined>(undefined);
+  const load = useCallback(async () => {
+    try {
+      const account = await api<Models["Account"]>(
+        "/auth/me",
+        "GET",
+        undefined,
+        owner.current,
+      );
+      owner.current = account.id;
+      const read = <T,>(path: string) =>
+        api<T>(path, "GET", undefined, account.id);
+      const [profile, catalog, dashboard] = await Promise.all([
+        read<Profile | null>("/profile"),
+        read<Snapshot["catalog"]>("/catalog"),
+        read<Snapshot["dashboard"]>("/dashboard"),
+      ]);
+      set({ account, profile, catalog, dashboard });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) set(null);
+      else fail(message(e));
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+    const check = () => {
+      if (owner.current)
+        api("/auth/me", "GET", undefined, owner.current).catch((e) => {
+          if (e instanceof ApiError && e.status === 401) set(null);
+        });
+    };
+    const timer = setInterval(check, 30000);
+    window.addEventListener("focus", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [load]);
+  const locale = snapshot?.profile?.locale;
+  useEffect(() => {
+    if (locale) change(locale);
+  }, [locale, change]);
+  const run = useCallback(
+    async <T,>(path: string, method = "GET", data?: unknown) => {
+      const write = method !== "GET";
+      if (write) {
+        wait(true);
+        fail("");
+      }
+      try {
+        const result = await api<T>(path, method, data, owner.current);
+        if (path === "/auth/logout") {
+          location.replace("/");
+          return;
+        }
+        if (path === "/profile" || path === "/onboarding") {
+          location.replace("/workspace");
+          return;
+        }
+        if (write) {
+          const dashboard = await api<Snapshot["dashboard"]>(
+            "/dashboard",
+            "GET",
+            undefined,
+            owner.current,
+          );
+          set((old) => (old ? { ...old, dashboard } : old));
+        }
+        return result;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) set(null);
+        else fail(message(e));
+      } finally {
+        if (write) wait(false);
+      }
+    },
+    [],
+  );
+  const logout = () => void run("/auth/logout", "POST");
+  if (snapshot === undefined)
+    return (
+      <main className="entry">
+        {error ? (
+          <div role="alert">
+            {error} <button onClick={() => location.reload()}>Retry</button>
+          </div>
+        ) : (
+          <p role="status">Opening your workspace…</p>
+        )}
+      </main>
+    );
+  if (!snapshot) return <Account expired={!!owner.current} />;
+  const { profile, catalog } = snapshot;
+  if (!profile || editing)
+    return (
+      <Preferences
+        initial={profile}
+        catalog={catalog}
+        save={(p) =>
+          run(profile ? "/profile" : "/onboarding", profile ? "PUT" : "POST", p)
+        }
+        logout={logout}
+        busy={busy}
+        error={error}
+      />
+    );
+  return (
+    <Context.Provider
+      value={{
+        ...snapshot,
+        profile,
+        run,
+        logout,
+        edit: () => edit(true),
+        busy,
+      }}
+    >
+      {error && (
+        <div role="alert" className="sticky top-0 z-50">
+          {error} <button onClick={() => fail("")}>Dismiss</button>
+        </div>
+      )}
+      {children}
+    </Context.Provider>
+  );
+}

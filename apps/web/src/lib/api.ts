@@ -45,7 +45,7 @@ export async function api<T>(
     signal: AbortSignal.timeout(12000),
   });
   if (!res.ok) throw new ApiError(res.status);
-  return res.status === 204 ? undefined : res.json();
+  return res.status === 204 ? (undefined as T) : res.json();
 }
 export const message = (e: unknown) =>
   e instanceof ApiError
