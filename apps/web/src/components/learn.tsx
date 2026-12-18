@@ -262,6 +262,21 @@ function Studio({ topic }: { topic: Topic }) {
         <div className="panel">
           <div className="eyebrow">Key term · {lesson.term}</div>
           <h1>{topic.title}</h1>
+          <Link
+            className="link"
+            href={
+              "/lab/" +
+              (id.startsWith("01")
+                ? "agents"
+                : id.startsWith("03")
+                  ? "logic"
+                  : id.startsWith("04")
+                    ? "inference"
+                    : "search")
+            }
+          >
+            Open AI Laboratory →
+          </Link>
           {profile.style === "Examples first" ? (
             <>
               {example}
@@ -287,7 +302,7 @@ function Studio({ topic }: { topic: Topic }) {
                 disabled={busy}
                 key={i}
                 onClick={async () => {
-                  const r = await run<Models["Result"]>(
+                  const r = await run<Models["app__study__Result"]>(
                     "/topics/" + id + "/practice",
                     "POST",
                     { choice: i },
