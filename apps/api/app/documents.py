@@ -1,0 +1,176 @@
+from datetime import datetime
+from json import loads
+from os import environ
+from pathlib import Path
+from subprocess import TimeoutExpired, run
+from sys import executable
+from time import perf_counter
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from pydantic import BaseModel
+from sqlalchemy import text
+from starlette.concurrency import run_in_threadpool
+
+from .ai.retrieval import terms
+from .auth import DB, User
+
+router = APIRouter(prefix="/documents")
+MAX_BYTES = 2_000_000
+
+
+class Document(BaseModel):
+    id: UUID
+    name: str
+    pages: int
+    duration_ms: int
+    created_at: datetime
+
+
+class Citation(BaseModel):
+    document_id: UUID
+    name: str
+    page: int
+    excerpt: str
+
+
+def parse_pdf(data: bytes) -> list[str]:
+    if not data.startswith(b"%PDF-"):
+        raise HTTPException(422)
+    env = {
+        key: value
+        for key, value in environ.items()
+        if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
+    }
+    try:
+        result = run(
+            [executable, "-I", str(Path(__file__).with_name("pdf_worker.py"))],
+            input=data,
+            capture_output=True,
+            env=env,
+            timeout=8,
+            check=False,
+        )
+    except TimeoutExpired as exc:
+        raise HTTPException(422) from exc
+    if result.returncode:
+        raise HTTPException(422)
+    pages: list[str] = loads(result.stdout)
+    return pages
+
+
+@router.post("", status_code=201)
+async def upload(
+    request: Request,
+    db: DB,
+    user: User,
+    name: Annotated[str, Query(min_length=1, max_length=100)],
+) -> Document:
+    if request.headers.get("content-type") != "application/pdf":
+        raise HTTPException(415)
+    buffer = bytearray()
+    async for part in request.stream():
+        if len(buffer) + len(part) > MAX_BYTES:
+            raise HTTPException(413)
+        buffer.extend(part)
+    begin = perf_counter()
+    pages = await run_in_threadpool(parse_pdf, bytes(buffer))
+    duration = round((perf_counter() - begin) * 1000)
+    db.execute(text("SELECT id FROM users WHERE id=:u FOR UPDATE"), {"u": user.id})
+    if (
+        db.scalar(
+            text("SELECT count(*) FROM study_documents WHERE owner_id=:u"),
+            {"u": user.id},
+        )
+        >= 10
+    ):
+        raise HTTPException(409)
+    row = (
+        db.execute(
+            text(
+                "INSERT INTO study_documents(owner_id,name,pages,duration_ms) VALUES(:u,:n,:p,:ms) RETURNING *"
+            ),
+            {"u": user.id, "n": name, "p": len(pages), "ms": duration},
+        )
+        .mappings()
+        .one()
+    )
+    db.execute(
+        text(
+            "INSERT INTO study_document_pages(document_id,page,body) VALUES(:id,:p,:b)"
+        ),
+        [{"id": row["id"], "p": i, "b": body} for i, body in enumerate(pages, 1)],
+    )
+    return Document.model_validate(row)
+
+
+@router.get("")
+def documents(db: DB, user: User) -> list[Document]:
+    return [
+        Document.model_validate(row)
+        for row in db.execute(
+            text(
+                "SELECT * FROM study_documents WHERE owner_id=:u ORDER BY created_at DESC,id"
+            ),
+            {"u": user.id},
+        ).mappings()
+    ]
+
+
+@router.get("/{doc}/pages/{page}")
+def page_text(doc: UUID, page: int, db: DB, user: User) -> Citation:
+    row = (
+        db.execute(
+            text("""SELECT d.id document_id,d.name,p.page,p.body excerpt
+        FROM study_documents d JOIN study_document_pages p ON d.id=p.document_id
+        WHERE d.id=:id AND d.owner_id=:u AND p.page=:p"""),
+            {"id": doc, "u": user.id, "p": page},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if not row:
+        raise HTTPException(404)
+    return Citation.model_validate(row)
+
+
+@router.get("/{doc}/search")
+def search_document(
+    doc: UUID, q: Annotated[str, Query(max_length=250)], db: DB, user: User
+) -> list[Citation]:
+    rows = db.execute(
+        text("""SELECT d.name,p.page,p.body FROM study_documents d JOIN study_document_pages p ON d.id=p.document_id
+        WHERE d.id=:id AND d.owner_id=:u ORDER BY p.page"""),
+        {"id": doc, "u": user.id},
+    ).all()
+    if not rows:
+        raise HTTPException(404)
+    keywords = terms(q)
+    hits = []
+    for row in rows:
+        for offset in range(0, len(row.body), 650):
+            excerpt = row.body[offset : offset + 800]
+            score = len(keywords & terms(excerpt))
+            if score:
+                hits.append(
+                    (
+                        score,
+                        Citation(
+                            document_id=doc,
+                            name=row.name,
+                            page=row.page,
+                            excerpt=excerpt,
+                        ),
+                    )
+                )
+    return [hit for _, hit in sorted(hits, key=lambda v: -v[0])[:5]]
+
+
+@router.delete("/{doc}", status_code=204)
+def delete_document(doc: UUID, db: DB, user: User) -> None:
+    if not db.scalar(
+        text("DELETE FROM study_documents WHERE id=:id AND owner_id=:u RETURNING id"),
+        {"id": doc, "u": user.id},
+    ):
+        raise HTTPException(404)
