@@ -224,7 +224,14 @@ def execute(
         return Result(
             body="Explore related topics",
             components=[
-                Link(type="graph", label=titles[topic], page="knowledge", topic=topic)
+                Link(type="graph", label=titles[topic], page="knowledge", topic=topic),
+                *links(
+                    [
+                        edge.target if edge.source == topic else edge.source
+                        for edge in graph(db, user).edges
+                        if topic in (edge.target, edge.source)
+                    ]
+                ),
             ],
         )
     if name == "topic_details":
@@ -250,7 +257,7 @@ def execute(
         if not r:
             return Result(body="No approved resource available.")
         args = Proposal(kind="bookmark", topic=topic, resource=r.id)
-        label = "Bookmark · " + r.title
+        label = f"Bookmark · {titles[topic]} · {r.title}"
     elif name == "note_action":
         note = ask.question.split(":", 1)[-1].strip()
         if not note:
@@ -269,6 +276,6 @@ def execute(
             components=links([topic]),
         )
     return Result(
-        body="Not saved yet. Review this change within ten minutes.",
+        body="No existing item. Confirm within ten minutes to save this change.",
         components=[action],
     )

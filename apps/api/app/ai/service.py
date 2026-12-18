@@ -58,6 +58,13 @@ def generate(
             and partial.get("citations")
             and partial.get("paragraphs")
         ):
+            if (
+                not isinstance(partial["paragraphs"], list)
+                or not isinstance(partial["citations"], list)
+                or len(partial["paragraphs"]) > 24
+                or len(partial["citations"]) > 8
+            ):
+                raise ValueError("Malformed response")
             validate(partial["citations"], hits)
             for paragraph in partial["paragraphs"][len(sent) :]:
                 safe_paragraph(paragraph)
@@ -223,7 +230,13 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         "question": ask.question,
                         "language": LANGUAGES[w.run.language],
                         "style": p.style,
-                        "current_topic": ctx.topic if ctx else None,
+                        "current_topic": {
+                            "topic": ctx.topic,
+                            "subject": ctx.subject,
+                            "module": ctx.module,
+                        }
+                        if ctx
+                        else None,
                         "history": [r.body[:400] for r in reversed(previous)]
                         if follow
                         else [],
@@ -244,6 +257,9 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     ]
                     if not allowed:
                         raise ValueError("Untrusted sources")
+                    yield w.emit(
+                        "generation.started", "Generating from approved passages"
+                    )
                     yield from generate(
                         provider, json.dumps(data, ensure_ascii=False), allowed, w
                     )

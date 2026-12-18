@@ -82,7 +82,7 @@ def reserve(
     # Limit bytes in prompt construction. Reserve pessimistically before any network request.
     db.execute(text("SELECT id FROM users WHERE id=:u FOR UPDATE"), {"u": user.id})
     day = usage(db, user)
-    budget = 32000 + cfg.ai_max_output_tokens + 512
+    budget = 32000 + cfg.ai_max_output_tokens + 512 + (8000 if cfg.ai_embeddings else 0)
     cost = estimate(model, Meter(32000, cfg.ai_max_output_tokens + 512, 8000))
     if (
         day.input_tokens

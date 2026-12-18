@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from ..core import Settings
 
 
-class Answer(BaseModel):
+class Answer(BaseModel, extra="forbid", strict=True):
     citations: list[str] = Field(max_length=8)
     paragraphs: list[str] = Field(min_length=1, max_length=24)
 
@@ -159,7 +159,9 @@ class Gemini:
         if not vector or len(vector) != self.cfg.embedding_dimension:
             raise ValueError("Invalid vector")
         usage = getattr(response, "usage_metadata", None)
-        self.meter.embedded += getattr(usage, "prompt_token_count", None) or len(
-            value.encode()
-        )
+        count = getattr(usage, "prompt_token_count", None)
+        if count is None:
+            self.meter.uncertain = True
+        else:
+            self.meter.embedded += count
         return vector
