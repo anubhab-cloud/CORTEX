@@ -28,6 +28,7 @@ import { Brand } from "./brand";
 import { Dashboard, SettingsPage, Results } from "./desk";
 import { ExamWorkspace } from "./exam";
 import { LiveStudio } from "./live";
+import { Rooms } from "./rooms";
 import { Language, useLanguage } from "./language";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
@@ -150,6 +151,7 @@ export function Section({ id }: { id: Id }) {
   if (id === "evaluation") return <Evaluation />;
   if (id === "exam") return <ExamWorkspace />;
   if (id === "live") return <LiveStudio />;
+  if (id === "rooms") return <Rooms />;
   if (id === "knowledge")
     return (
       <Suspense fallback={<p>Loading map…</p>}>
