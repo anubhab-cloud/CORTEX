@@ -10,8 +10,10 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
 from sqlalchemy import text
 
+from .academic import access
 from .auth import DB, Input, User, digest
 from .engines.search import Graph
+from .exams import Quiz, QuizRequest, quiz
 
 router = APIRouter(prefix="/rooms")
 Label = Annotated[
@@ -53,14 +55,14 @@ class Member(BaseModel):
     host: bool
 
 
-class Message(BaseModel):
+class RoomMessage(BaseModel):
     id: int
     alias: str
     body: str
     created_at: datetime
 
 
-class Note(Input):
+class BoardNote(Input):
     type: Literal["note"]
     content: Body
 
@@ -71,7 +73,13 @@ class GraphCard(Input):
     graph: Graph
 
 
-Card = Annotated[Note | GraphCard, Field(discriminator="type")]
+class PracticeCard(Input):
+    type: Literal["practice"]
+    title: Label
+    topics: list[str] = Field(min_length=1, max_length=1)
+
+
+Card = Annotated[BoardNote | GraphCard | PracticeCard, Field(discriminator="type")]
 
 
 class Element(BaseModel):
@@ -101,7 +109,7 @@ class Board(BaseModel):
 
 class RoomView(RoomItem):
     members: list[Member]
-    messages: list[Message]
+    messages: list[RoomMessage]
     board: Board
 
 
@@ -255,7 +263,7 @@ def state(room: UUID, db: DB, user: User) -> RoomView:
         ).mappings()
     ]
     messages = [
-        Message.model_validate(r)
+        RoomMessage.model_validate(r)
         for r in db.execute(
             text(
                 "SELECT id,alias,body,created_at FROM study_room_messages WHERE room_id=:r ORDER BY id DESC LIMIT 40"
@@ -276,7 +284,7 @@ def state(room: UUID, db: DB, user: User) -> RoomView:
 @router.post("/{room}/board")
 def board(room: UUID, data: BoardAction, db: DB, user: User) -> Board:
     room_lock(room, db)
-    identity(room, db, user)
+    member = identity(room, db, user)
     row = db.execute(
         text("SELECT revision,board FROM study_rooms WHERE id=:r"), {"r": room}
     ).one()
@@ -286,10 +294,18 @@ def board(room: UUID, data: BoardAction, db: DB, user: User) -> Board:
     if isinstance(data.change, Add):
         if len(cards) >= 20:
             raise HTTPException(422)
+        if isinstance(data.change.card, PracticeCard):
+            if not member.host:
+                raise HTTPException(403)
+            for topic in data.change.card.topics:
+                access(db, user, topic)
         cards.append(Element(id=uuid4(), card=data.change.card))
     else:
-        if not any(c.id == data.change.id for c in cards):
+        target = next((c for c in cards if c.id == data.change.id), None)
+        if target is None:
             raise HTTPException(404)
+        if isinstance(target.card, PracticeCard) and not member.host:
+            raise HTTPException(403)
         cards = [c for c in cards if c.id != data.change.id]
     db.execute(
         text("UPDATE study_rooms SET revision=revision+1,board=:b WHERE id=:r"),
@@ -298,8 +314,19 @@ def board(room: UUID, data: BoardAction, db: DB, user: User) -> Board:
     return Board(revision=row.revision + 1, elements=cards)
 
 
+@router.post("/{room}/quiz/{card}", status_code=201)
+def practice(room: UUID, card: UUID, db: DB, user: User) -> Quiz:
+    room_lock(room, db)
+    identity(room, db, user)
+    raw = db.scalar(text("SELECT board FROM study_rooms WHERE id=:r"), {"r": room})
+    for item in elements.validate_python(raw):
+        if item.id == card and isinstance(item.card, PracticeCard):
+            return quiz(QuizRequest(topics=item.card.topics), db, user)
+    raise HTTPException(404)
+
+
 @router.post("/{room}/messages", status_code=201)
-def discussion(room: UUID, data: Chat, db: DB, user: User) -> Message:
+def discussion(room: UUID, data: Chat, db: DB, user: User) -> RoomMessage:
     room_lock(room, db)
     identity(room, db, user)
     if (
@@ -327,7 +354,7 @@ def discussion(room: UUID, data: Chat, db: DB, user: User) -> Message:
         ),
         {"r": room},
     )
-    return Message.model_validate(row)
+    return RoomMessage.model_validate(row)
 
 
 @router.delete("/{room}/members/{member}", status_code=204)

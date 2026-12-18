@@ -29,6 +29,12 @@ def test_room_membership_and_board(students: tuple[TestClient, TestClient]) -> N
     assert b.post(root + "/join", json=join).status_code == 200
     assert b.post(root + "/join", json=join).status_code == 404
     assert b.post(url + "/invites").status_code == 403
+    assert (
+        a.post(
+            url + "/board", json={"revision": 0, "change": {"action": "eval"}}
+        ).status_code
+        == 422
+    )
     payload = {
         "revision": 0,
         "change": {"action": "add", "card": {"type": "note", "content": "Review BFS"}},
@@ -44,6 +50,20 @@ def test_room_membership_and_board(students: tuple[TestClient, TestClient]) -> N
         b.post(url + "/messages", json={"body": "Ready to practice"}).status_code == 201
     )
     assert a.get(url).json()["messages"][0]["alias"] == "Guest"
+    practice = {
+        "revision": 2,
+        "change": {
+            "action": "add",
+            "card": {"type": "practice", "title": "BFS rehearsal", "topics": ["0201"]},
+        },
+    }
+    assert b.post(url + "/board", json=practice).status_code == 403
+    shared = a.post(url + "/board", json=practice).json()["elements"][-1]
+    q = b.post(url + "/quiz/" + shared["id"]).json()
+    private = f"/api/v1/quizzes/{q['id']}/attempts"
+    assert a.post(private, json={"choices": [0]}).status_code == 404
+    assert b.post(private, json={"choices": [0]}).json()["total"] == 1
+    assert a.get("/api/v1/quizzes/attempts").json() == []
     guest = next(m for m in observed["members"] if not m["host"])
     assert a.delete(url + "/members/" + guest["id"]).status_code == 204
     assert b.get(url).status_code == 404
