@@ -379,3 +379,27 @@ def test_local_benchmark(
     assert a.get(base + "/context/0201").json()["revision"] == []
     assert b.get(base + "/conversations").json() == []
     print(checked, "local citations checked", a.get(base + "/ai/usage").json())
+
+
+def test_lab(students: tuple[TestClient, TestClient]) -> None:
+    a, b = students
+    root = base + "/lab"
+    assert b.get(root + "/projects").json() == []
+    for mode in (
+        "logic",
+        "forward",
+        "backward",
+        "unify",
+        "agents",
+        "compare",
+        "search",
+    ):
+        r = a.post(root + "/projects", json={"mode": mode})
+        assert r.status_code == 201
+        one = root + "/projects/" + r.json()["id"]
+        assert b.get(one).status_code == 404 and b.delete(one).status_code == 404
+        assert a.get(one).json() == r.json()
+        assert a.put(one, json={"name": "Updated"}).status_code == 204
+        assert a.post(one + "/copy", json={"name": "Copy"}).status_code == 201
+        assert a.delete(one).status_code == 204
+    assert all(a.get(root + "/benchmark").json().values())
