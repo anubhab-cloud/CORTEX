@@ -412,7 +412,7 @@ def test_lab_chat(students: tuple[TestClient, TestClient]) -> None:
         "Show A* step by step in Kannada",
         "Generate a truth table for P implies Q",
         "Explain forward chaining in Bengali",
-        "Compare BFS and DFS",
+        "Compare BFS and DFS on an example graph",
     ]:
         res = a.post(base + "/chat", json={"question": q, "conversation_id": cid})
         assert res.json()[-1]["status"] == "completed"

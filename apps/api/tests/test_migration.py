@@ -34,6 +34,11 @@ def test_academic_migration() -> None:
             assistant = import_module("migrations.versions.0003_assistant")
             assistant.upgrade()
             assert db.scalar(text("SELECT count(*) FROM ai_runs")) == 0
+            lab = import_module("migrations.versions.0004_lab")
+            lab.upgrade()
+            assert db.scalar(text("SELECT count(*) FROM lab_projects")) == 0
+            lab.downgrade()
+            assert db.scalar(text("SELECT to_regclass('lab_projects')")) is None
             assistant.downgrade()
             assert db.scalar(text("SELECT to_regclass('ai_runs')")) is None
             revision.downgrade()

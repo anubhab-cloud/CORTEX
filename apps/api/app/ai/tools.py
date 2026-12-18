@@ -70,7 +70,7 @@ ROUTES = [
     ),
     (
         "laboratory",
-        r"truth table|forward chaining|backward chaining|cheapest path|simulate.*agent|unify\b|logical equivalence|from my facts|(?:run|show|compare|execute|trace|why).*(?:bfs|dfs|ucs|a\*|uniform cost)|(?:bfs|dfs|ucs|a\*).*(?:step by step|show me)",
+        r"truth table|forward chaining|backward chaining|cheapest path|simulate.*agent|unify\b|logical equivalence|from my facts|(?:run|show|compare(?=.*(?:graph|example|lab))|execute|trace|why).*(?:bfs|dfs|ucs|a\*|uniform cost)|(?:bfs|dfs|ucs|a\*).*(?:step by step|show me)",
     ),
     ("note_action", r"^(?:save|add|create) (?:a )?note\s*:"),
     ("revision_action", r"(?:add|put|queue|save|mark).*revis|revis.*(?:add|queue)"),
