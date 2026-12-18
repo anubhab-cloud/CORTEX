@@ -11,7 +11,7 @@ for (const width of [1440, 360, 768])
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.screenshot({
-        path: "../../docs/screens/stage2/" + name + "-" + width + ".png",
+        path: "../../test-results/stage2/" + name + "-" + width + ".png",
         animations: "disabled",
       });
       expect(
