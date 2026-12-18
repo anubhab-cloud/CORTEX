@@ -403,3 +403,21 @@ def test_lab(students: tuple[TestClient, TestClient]) -> None:
         assert a.post(one + "/copy", json={"name": "Copy"}).status_code == 201
         assert a.delete(one).status_code == 204
     assert all(a.get(root + "/benchmark").json().values())
+
+
+def test_lab_chat(students: tuple[TestClient, TestClient]) -> None:
+    a, b = students
+    cid = a.post(base + "/conversations", json={"title": "Lab"}).json()["id"]
+    for q in [
+        "Show A* step by step in Kannada",
+        "Generate a truth table for P implies Q",
+        "Explain forward chaining in Bengali",
+        "Compare BFS and DFS",
+    ]:
+        res = a.post(base + "/chat", json={"question": q, "conversation_id": cid})
+        assert res.json()[-1]["status"] == "completed"
+        msg = a.get(base + "/conversations/" + cid).json()["messages"][-1]
+        assert msg["components"][0]["type"] == "laboratory"
+        if "A*" in q:
+            assert msg["components"][0]["snapshot"]["searches"][0]["cost"] == 4
+    assert b.get(base + "/conversations/" + cid).status_code == 404

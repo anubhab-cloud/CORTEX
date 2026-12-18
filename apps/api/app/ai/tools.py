@@ -9,11 +9,12 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlalchemy import text
 
+from .. import lab
 from ..academic import Language, graph, lesson, profile, subjects, topics
 from ..auth import DB, User
 from ..study import Body, activity, progress, summarize
 from .actions import Proposal, preview
-from .contracts import Ask, Component, Explanation, Link, Page
+from .contracts import Ask, Component, Explanation, LabCard, Link, Page
 
 Read = Literal[
     "profile",
@@ -66,6 +67,10 @@ ROUTES = [
     (
         "official",
         r"official|attendance|tuition fee|registrar|university policy|faculty email",
+    ),
+    (
+        "laboratory",
+        r"truth table|forward chaining|backward chaining|cheapest path|simulate.*agent|unify\b|logical equivalence|from my facts|(?:run|show|compare|execute|trace|why).*(?:bfs|dfs|ucs|a\*|uniform cost)|(?:bfs|dfs|ucs|a\*).*(?:step by step|show me)",
     ),
     ("note_action", r"^(?:save|add|create) (?:a )?note\s*:"),
     ("revision_action", r"(?:add|put|queue|save|mark).*revis|revis.*(?:add|queue)"),
@@ -122,6 +127,57 @@ def execute(
     p = profile(db, user)
     if not p:
         raise HTTPException(409)
+    if name == "laboratory":
+        q = ask.question.lower()
+        e = ask.lab.model_copy(deep=True) if ask.lab else lab.Experiment()
+        if not ask.lab and any(x in q for x in ["this graph", "my graph", "my facts"]):
+            return Result(
+                body="Open your inputs in the laboratory and ask again from there.",
+                components=[
+                    Link(type="navigation", page="lab", label="Open laboratory")
+                ],
+            )
+        if "truth table" in q or "equivalence" in q:
+            e.mode = "logic"
+            match = re.search(
+                r"truth table (?:for|of) (.+)", ask.question, re.IGNORECASE
+            )
+            if match:
+                e.expression = match[1].rstrip(".?")
+                e.other = e.expression
+        elif "unify" in q:
+            e.mode = "unify"
+            pair = re.findall(r"!?[A-Z]\w*\([^()]+\)", ask.question)
+            if len(pair) == 2:
+                e.left, e.right = pair
+        elif "chaining" in q or "my facts" in q:
+            e.mode = "backward" if "backward" in q else "forward"
+        elif "agent" in q:
+            e.mode = "agents"
+        else:
+            e.mode = "compare" if "compare" in q else "search"
+            e.algorithm = (
+                "A*"
+                if "a*" in q
+                else "DFS"
+                if "dfs" in q
+                else "BFS"
+                if "bfs" in q
+                else "UCS"
+            )
+            ends = re.search(r"from ([\w-]+) to ([\w-]+)", ask.question, re.IGNORECASE)
+            if ends:
+                if not set(ends.groups()) <= {n.id for n in e.graph.nodes}:
+                    return Result(body="Choose endpoints in the graph editor first.")
+                e.graph.start, e.graph.goal = ends.groups()
+        snapshot = lab.execute(e)
+        label = "Current lab inputs" if ask.lab else "Synthetic example"
+        if snapshot.error:
+            return Result(body=snapshot.error)
+        return Result(
+            body=label + " · " + e.mode,
+            components=[LabCard(snapshot=snapshot, run=rid)],
+        )
     states = progress(db, user)
     allowed = {s.topic_id for s in states}
     titles = {t.id: t.title for t in topics(db, user) if t.id in allowed}

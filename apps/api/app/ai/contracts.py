@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from ..academic import Language
 from ..auth import Input
+from ..lab import Experiment, Snapshot
 from .retrieval import Source
 
 Short = Annotated[
@@ -41,6 +42,7 @@ class Ask(Input):
     topic: Short | None = None
     subject: Short | None = None
     use_ai: bool = False
+    lab: Experiment | None = None
     advanced: bool = False
 
 
@@ -89,8 +91,15 @@ class Action(Block):
     status: Literal["pending", "confirmed", "cancelled", "expired"]
 
 
+class LabCard(Block):
+    type: Literal["laboratory"] = "laboratory"
+    snapshot: Snapshot
+    run: UUID
+
+
 Component = Annotated[
-    Link | Passage | Explanation | Comparison | Action, Field(discriminator="type")
+    LabCard | Link | Passage | Explanation | Comparison | Action,
+    Field(discriminator="type"),
 ]
 
 
