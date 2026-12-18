@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     database_url: PostgresDsn | None = None
     ai_enabled: bool = False
+    live_enabled: bool = False
+    gemini_live_model: (
+        Literal["gemini-live-1", "gemini-3.8-live", "gemini-4-live"] | None
+    ) = None
     ai_provider: Literal["gemini"] = "gemini"
     gemini_api_key: SecretStr | None = None
     gemini_text_model: Literal["gemini-3.5-flash-lite", "gemini-3.6-flash"] = (
