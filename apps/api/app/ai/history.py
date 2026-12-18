@@ -8,6 +8,7 @@ from ..auth import DB, Account, User
 from .contracts import (
     Feedback,
     History,
+    LabCard,
     Message,
     PublicEvent,
     Run,
@@ -179,3 +180,17 @@ def usage(db: DB, user: User) -> Usage:
         .one()
     )
     return Usage.model_validate(row)
+
+
+@router.get("/lab/chat/{rid}")
+def replay(rid: UUID, db: DB, user: User) -> LabCard:
+    blocks = db.scalar(
+        text(
+            "SELECT components FROM messages m JOIN ai_runs a ON a.id=m.run_id WHERE a.id=:id AND a.owner_id=:u AND m.role='assistant'"
+        ),
+        {"id": rid, "u": user.id},
+    )
+    for block in blocks or []:
+        if block["type"] == "laboratory":
+            return LabCard.model_validate(block)
+    raise HTTPException(404)

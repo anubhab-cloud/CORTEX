@@ -418,6 +418,9 @@ def test_lab_chat(students: tuple[TestClient, TestClient]) -> None:
         assert res.json()[-1]["status"] == "completed"
         msg = a.get(base + "/conversations/" + cid).json()["messages"][-1]
         assert msg["components"][0]["type"] == "laboratory"
+        trace = base + "/lab/chat/" + msg["run_id"]
+        assert b.get(trace).status_code == 404
+        assert a.get(trace).json() == msg["components"][0]
         if "A*" in q:
             assert msg["components"][0]["snapshot"]["searches"][0]["cost"] == 4
     assert b.get(base + "/conversations/" + cid).status_code == 404
