@@ -12,11 +12,15 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource/instrument-serif": "5.3.1",
+    "katex": "0.19.1",
     "lucide-react": "1.94.0",
     "motion": "15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-highlight": "7.0.2",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
