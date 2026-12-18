@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import { Models } from "@/lib/api";
 import { Canvas } from "./labGraph";
 import "./lab.css";
@@ -52,7 +52,9 @@ export function Replay({ r }: { r: Snap }) {
       (v) => v.conclusion === key && v.rule.startsWith("R"),
     );
     const parts = table?.tree[key]?.slice(1) ?? rule?.premises;
-    if (!parts?.length || depth >= 8) return <li>{key}</li>;
+    if (!parts?.length) return <li>{key}</li>;
+    if (depth >= 3)
+      return <li>{key} · further derivation in the execution log</li>;
     return (
       <li>
         <details open={depth < 3}>
@@ -61,7 +63,7 @@ export function Replay({ r }: { r: Snap }) {
           </summary>
           <ul>
             {parts.map((x, n) => (
-              <div key={n}>{tree(x, depth + 1)}</div>
+              <Fragment key={n}>{tree(x, depth + 1)}</Fragment>
             ))}
           </ul>
         </details>
@@ -210,7 +212,7 @@ export function Replay({ r }: { r: Snap }) {
           <div className="scroll">
             <ul style={{ fontSize: scale + "em", minWidth: "max-content" }}>
               {(table?.roots ?? proof?.answers ?? []).map((v, n) => (
-                <div key={n}>{tree(v)}</div>
+                <Fragment key={n}>{tree(v)}</Fragment>
               ))}
             </ul>
           </div>

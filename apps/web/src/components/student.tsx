@@ -34,7 +34,11 @@ export function useStudent() {
 }
 export function Gate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  if (![...ids, "assistant"].some((id) => path === "/" + id)) return children;
+  if (
+    !path.startsWith("/lab/") &&
+    ![...ids, "assistant"].some((id) => path === "/" + id)
+  )
+    return children;
   return <Protected>{children}</Protected>;
 }
 function Protected({ children }: { children: React.ReactNode }) {

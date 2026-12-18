@@ -1,6 +1,7 @@
 "use client";
 import { Suspense } from "react";
 import { Evaluation } from "./evaluation";
+import { Lab } from "./lab";
 import { Graph } from "./graph";
 import { Learn } from "./learn";
 import Link from "next/link";
@@ -143,6 +144,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Section({ id }: { id: Id }) {
+  if (id === "lab") return <Lab />;
   if (id === "evaluation") return <Evaluation />;
   if (id === "knowledge")
     return (

@@ -17,6 +17,7 @@ import { Models, api, ApiError, message } from "@/lib/api";
 import { receive } from "@/lib/stream";
 import { languages } from "./language";
 import { useStudent } from "./student";
+import { activeLab } from "./lab";
 import { Card, Rich } from "./responses";
 import "./chat.css";
 
@@ -208,7 +209,8 @@ export function Chat({
           question,
           conversation_id: id,
           language: language as Models["Ask"]["language"],
-          page: path.slice(1) as Models["Ask"]["page"],
+          lab: path.startsWith("/lab") ? activeLab.current : undefined,
+          page: path.split("/")[1] as Models["Ask"]["page"],
           topic: topicId ? current?.id : undefined,
           subject: params.get("subject"),
           use_ai: mode !== "local",

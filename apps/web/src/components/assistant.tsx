@@ -135,7 +135,10 @@ const Chat = dynamic(() => import("./chat").then((m) => m.Chat), {
 export function Conversation() {
   const s = useContext(Session);
   const path = usePathname();
-  if (![...ids, "assistant"].some((id) => path === "/" + id))
+  if (
+    !path.startsWith("/lab/") &&
+    ![...ids, "assistant"].some((id) => path === "/" + id)
+  )
     return (
       <div className="conversation">
         <h2>Study assistant</h2>

@@ -1,5 +1,6 @@
 "use client";
 import { Component as Boundary, useEffect, useRef } from "react";
+import { Replay } from "./replay";
 import Link from "next/link";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -94,6 +95,19 @@ function RenderCard({
   navigate: () => void;
 }) {
   if (block.schema_version !== 1) return <p>Unsupported card version.</p>;
+  if (block.type === "laboratory")
+    return (
+      <>
+        <Replay r={block.snapshot} />
+        <Link
+          className="resultLink"
+          href={"/lab?trace=" + block.run}
+          onClick={navigate}
+        >
+          Open in laboratory →
+        </Link>
+      </>
+    );
   if (block.type === "sources")
     return (
       <div>
