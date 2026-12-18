@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
-import { Dashboard, Exams, SettingsPage, Results } from "./desk";
+import { Dashboard, SettingsPage, Results } from "./desk";
+import { ExamWorkspace } from "./exam";
 import { Language, useLanguage } from "./language";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
@@ -146,6 +147,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 export function Section({ id }: { id: Id }) {
   if (id === "lab") return <Lab />;
   if (id === "evaluation") return <Evaluation />;
+  if (id === "exam") return <ExamWorkspace />;
   if (id === "knowledge")
     return (
       <Suspense fallback={<p>Loading map…</p>}>
@@ -164,14 +166,9 @@ export function Section({ id }: { id: Id }) {
     <div className="content">
       <div className="eyebrow">Cortex / Workspace</div>
       <h1>{sections[id][0]}</h1>
-      {id === "exam" && <Exams />}
       <article className={id === "live" ? "studio" : ""}>
         <h3>Planned feature</h3>
-        <p>
-          {id === "exam"
-            ? "Planning, quizzes and viva practice are planned."
-            : sections[id][1]}
-        </p>
+        <p>{sections[id][1]}</p>
         <Link href="/learn">Browse lessons →</Link>
       </article>
     </div>

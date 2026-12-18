@@ -831,6 +831,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plans/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_plans_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans/{pid}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_v1_plans__pid__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plans */
+        get: operations["plans_api_v1_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quiz */
+        post: operations["quiz_api_v1_quizzes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{qid}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grade */
+        post: operations["grade_api_v1_quizzes__qid__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attempts */
+        get: operations["attempts_api_v1_quizzes_attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -1059,6 +1161,14 @@ export interface components {
         Completion: {
             /** Completed */
             completed: boolean;
+        };
+        /** Confirmation */
+        Confirmation: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
         };
         /** Context */
         Context: {
@@ -1327,7 +1437,7 @@ export interface components {
             text: string;
         };
         /** Feedback */
-        Feedback: {
+        "Feedback-Input": {
             /**
              * Run Id
              * Format: uuid
@@ -1338,6 +1448,31 @@ export interface components {
              * @enum {integer}
              */
             rating: -1 | 1;
+        };
+        /** Feedback */
+        "Feedback-Output": {
+            /** Topic */
+            topic: string;
+            /** Correct */
+            correct: boolean;
+            /** Answer */
+            answer: string;
+            /** Explanation */
+            explanation: string;
+        };
+        /** Grade */
+        Grade: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Score */
+            score: number;
+            /** Total */
+            total: number;
+            /** Feedback */
+            feedback: components["schemas"]["Feedback-Output"][];
         };
         /** Graph */
         "Graph-Input": {
@@ -1601,6 +1736,31 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["Source"][];
         };
+        /** Plan */
+        Plan: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            schedule: components["schemas"]["Schedule"];
+        };
+        /** PlanRequest */
+        PlanRequest: {
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /** Topics */
+            topics: string[];
+            /** Weekday Minutes */
+            weekday_minutes: number;
+            /** Weekend Minutes */
+            weekend_minutes: number;
+        };
         /** Practice */
         Practice: {
             /** Choice */
@@ -1688,6 +1848,30 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** Question */
+        Question: {
+            /** Topic */
+            topic: string;
+            /** Prompt */
+            prompt: string;
+            /** Choices */
+            choices: string[];
+        };
+        /** Quiz */
+        Quiz: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Questions */
+            questions: components["schemas"]["Question"][];
+        };
+        /** QuizRequest */
+        QuizRequest: {
+            /** Topics */
+            topics: string[];
+        };
         /** Recovery */
         Recovery: {
             /** Email */
@@ -1738,6 +1922,38 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Schedule */
+        Schedule: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "feasible" | "infeasible" | "limit";
+            /** Reason */
+            reason: string;
+            /**
+             * Explored
+             * @default 0
+             */
+            explored: number;
+            /**
+             * Slots
+             * @default []
+             */
+            slots: components["schemas"]["Slot"][];
+        };
+        /** Slot */
+        Slot: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Topic */
+            topic: string;
+            /** Minutes */
+            minutes: number;
         };
         /** Snapshot */
         Snapshot: {
@@ -1871,6 +2087,11 @@ export interface components {
             description: string;
             /** Course Id */
             course_id: string;
+        };
+        /** Submission */
+        Submission: {
+            /** Choices */
+            choices: number[];
         };
         /** Summary */
         Summary: {
@@ -3389,7 +3610,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Feedback"];
+                "application/json": components["schemas"]["Feedback-Input"];
             };
         };
         responses: {
@@ -3791,6 +4012,182 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+        };
+    };
+    preview_api_v1_plans_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_plans__pid__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_api_v1_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"][];
+                };
+            };
+        };
+    };
+    quiz_api_v1_quizzes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quiz"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grade_api_v1_quizzes__qid__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Submission"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attempts_api_v1_quizzes_attempts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grade"][];
                 };
             };
         };
