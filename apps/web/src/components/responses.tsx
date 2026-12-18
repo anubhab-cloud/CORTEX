@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { Component as Boundary, useEffect, useRef } from "react";
 import Link from "next/link";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -66,7 +66,23 @@ export function Rich({ text }: { text: string }) {
   );
 }
 type Component = Models["Message"]["components"][number];
-export function Card({
+class SafeCard extends Boundary<{ children: React.ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <p>Card unavailable.</p> : this.props.children;
+  }
+}
+export function Card(props: Parameters<typeof RenderCard>[0]) {
+  return (
+    <SafeCard>
+      <RenderCard {...props} />
+    </SafeCard>
+  );
+}
+function RenderCard({
   block,
   decide,
   busy,
@@ -153,7 +169,18 @@ export function Card({
         )}
       </section>
     );
-  if ("page" in block && [...ids, "assistant"].some((id) => id === block.page))
+  if (
+    [
+      "topic",
+      "subject",
+      "navigation",
+      "graph",
+      "revision",
+      "progress",
+    ].includes(block.type) &&
+    "page" in block &&
+    [...ids, "assistant"].some((id) => id === block.page)
+  )
     return (
       <Link
         className="resultLink"

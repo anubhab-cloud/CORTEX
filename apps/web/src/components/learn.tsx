@@ -185,7 +185,8 @@ function Studio({ topic }: { topic: Topic }) {
   const id = topic.id,
     state = states.get(id)!;
   const note = dashboard.notes.find((n) => n.topic_id === id);
-  const [body, write] = useState(note?.body ?? "");
+  const [draft, write] = useState<string>();
+  const body = draft ?? note?.body ?? "";
   const group = nodes.filter((n) => n.subject_id === topic.subject_id),
     index = group.findIndex((n) => n.id === id);
   const modules = catalog.modules.filter(
@@ -392,7 +393,7 @@ function Studio({ topic }: { topic: Topic }) {
                   onClick={async () => {
                     if (confirm("Delete your note?")) {
                       await run("/notes/" + note.id, "DELETE");
-                      write("");
+                      write(undefined);
                       status("");
                     }
                   }}

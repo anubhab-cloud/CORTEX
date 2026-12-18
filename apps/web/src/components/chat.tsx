@@ -72,8 +72,11 @@ export function Chat({
     typeof window === "undefined"
       ? null
       : new URLSearchParams(window.location.search).get("topic");
+  const [focus, focusTopic] = useState<string | null>(null);
+  const [more, showMore] = useState(false);
+  const [offset, page] = useState(0);
   const current = catalog.graph.nodes.find(
-    (t) => t.id === (topicId ?? dashboard.last_topic),
+    (t) => t.id === (topicId ?? focus ?? dashboard.last_topic),
   );
   const access = useCallback(
     <T,>(url: string, method = "GET", value?: unknown) =>
@@ -102,8 +105,14 @@ export function Chat({
         const h = await access<Models["History"]>(
           "/conversations/" + id + "?offset=" + offset,
         );
-        if (token === revision.current)
-          display((old) => (offset ? [...h.messages, ...old] : h.messages));
+        if (token !== revision.current) return;
+        display((old) => (offset ? [...h.messages, ...old] : h.messages));
+        showMore(h.messages.length === 40);
+        const latest = h.messages.at(-1);
+        if (!offset && latest) {
+          const run = await access<Models["Run"]>("/runs/" + latest.run_id);
+          if (token === revision.current) focusTopic(run.topic_id);
+        }
       } catch (e) {
         report(e);
       } finally {
@@ -120,7 +129,7 @@ export function Chat({
     let active = true;
     const timer = setTimeout(() => {
       access<Models["Thread"][]>(
-        "/conversations?q=" + encodeURIComponent(query),
+        "/conversations?q=" + encodeURIComponent(query) + "&offset=" + offset,
       )
         .then((x) => {
           if (active) list(x);
@@ -131,7 +140,7 @@ export function Chat({
       active = false;
       clearTimeout(timer);
     };
-  }, [query, access, report, thread, running, notice]);
+  }, [query, access, report, thread, running, notice, offset]);
   useEffect(() => {
     if (!thread || controller.current) return;
     const timer = setTimeout(() => void refresh(thread), 0);
@@ -139,6 +148,7 @@ export function Chat({
   }, [thread, refresh]);
   function choose(id: string) {
     revision.current++;
+    focusTopic(null);
     setThread(id);
     trace([]);
     ask("");
@@ -199,7 +209,7 @@ export function Chat({
           conversation_id: id,
           language: language as Models["Ask"]["language"],
           page: path.slice(1) as Models["Ask"]["page"],
-          topic: current?.id,
+          topic: topicId ? current?.id : undefined,
           subject: params.get("subject"),
           use_ai: mode !== "local",
           advanced: mode === "advanced",
@@ -281,7 +291,10 @@ export function Chat({
           placeholder="Find conversations"
           maxLength={100}
           value={query}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => {
+            page(0);
+            search(e.target.value);
+          }}
         />
         {threads.map((t) => (
           <button
@@ -295,6 +308,18 @@ export function Chat({
           </button>
         ))}
         {!threads.length && <p>No matching conversations.</p>}
+        <div className="flex justify-between">
+          {offset > 0 && (
+            <button className="link" onClick={() => page(offset - 30)}>
+              Newer
+            </button>
+          )}
+          {threads.length === 30 && (
+            <button className="link" onClick={() => page(offset + 30)}>
+              Older
+            </button>
+          )}
+        </div>
         {thread && (
           <div className="flex gap-4">
             <button
@@ -346,7 +371,7 @@ export function Chat({
           ))}
         </div>
       )}
-      {messages.length >= 40 && messages.length % 40 === 0 && (
+      {more && messages.length > 0 && (
         <button
           className="link"
           onClick={() => refresh(thread, messages.length)}
@@ -362,7 +387,7 @@ export function Chat({
         ) : (
           <article key={m.id} className="response">
             <small>
-              {m.mode} · {m.status}
+              {m.mode} · {m.status} · {m.language}
             </small>
             <Rich text={m.body} />
             {m.components.map((b, j) => (
@@ -477,7 +502,8 @@ export function Chat({
           data.
         </p>
         <p>
-          {status?.model} · {status?.state} · {status?.chunks} indexed sections
+          {status?.model} · {status?.retrieval} · {status?.state} ·{" "}
+          {status?.chunks} indexed sections
         </p>
         <select
           className="field"

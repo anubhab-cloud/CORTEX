@@ -98,6 +98,30 @@ for (const width of [1440, 768, 360])
     await send("Show prerequisites for this topic");
     await expect(page.locator(".response")).toContainText(/prerequisites/i);
     if (width === 1440) await shot("dock");
+    if (width === 1440) {
+      await send("Save note: FIFO practice");
+      await confirm.click();
+      await expect(page.getByText("Action confirmed")).toBeVisible();
+
+      await expect(
+        page.getByLabel("Personal note", { exact: true }),
+      ).toHaveValue("FIFO practice");
+      await page.getByText("Full screen").click();
+      await page.getByLabel("New conversation").click();
+      await send("Explain DFS");
+      await expect(
+        page.locator(".source").first().getByRole("link"),
+      ).toHaveAttribute("href", "/learn?topic=0202");
+      await send("Explain this more simply");
+      await expect(
+        page
+          .locator(".response")
+          .nth(1)
+          .locator(".source")
+          .first()
+          .getByRole("link"),
+      ).toHaveAttribute("href", "/learn?topic=0202");
+    }
     await page.goto("/evaluation");
     await expect(page.getByRole("heading", { name: /60 of 60/ })).toBeVisible();
     await shot("evaluation");
