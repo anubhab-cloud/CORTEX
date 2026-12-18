@@ -20,7 +20,7 @@ export function Status() {
           !["connected", "unavailable", "unconfigured"].includes(
             value.database,
           ) ||
-          value.ai !== "unconfigured"
+          !["unconfigured", "disabled", "configured"].includes(value.ai)
         )
           throw Error();
         if (active) set(value);

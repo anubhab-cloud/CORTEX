@@ -19,5 +19,13 @@ export type ResponseComponent = {
 export type SystemStatus = {
   application: "healthy";
   database: "connected" | "unavailable" | "unconfigured";
-  ai: "unconfigured";
+  ai: "unconfigured" | "disabled" | "configured";
 };
+export type FutureStudyArtifact =
+  | ResponseComponent
+  | {
+      schema_version: 1;
+      id: string;
+      type: "whiteboard";
+      payload: { title: string };
+    };
