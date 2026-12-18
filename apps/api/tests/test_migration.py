@@ -31,6 +31,11 @@ def test_academic_migration() -> None:
             assert (
                 db.scalar(text("SELECT count(*) FROM resources WHERE approved")) == 17
             )
+            assistant = import_module("migrations.versions.0003_assistant")
+            assistant.upgrade()
+            assert db.scalar(text("SELECT count(*) FROM ai_runs")) == 0
+            assistant.downgrade()
+            assert db.scalar(text("SELECT to_regclass('ai_runs')")) is None
             revision.downgrade()
             assert db.scalar(text("SELECT to_regclass('topics')")) is None
         db.rollback()

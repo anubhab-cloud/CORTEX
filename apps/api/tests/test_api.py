@@ -32,7 +32,8 @@ def test_errors_and_origins() -> None:
         Settings(cors_allowed_origins="*")
 
 
-def test_outage() -> None:
+def test_outage(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "gemini_api_key", None)
     assert check(None) == "unconfigured"
     with TestClient(app) as client:
         app.state.db = pool(

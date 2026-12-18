@@ -43,6 +43,20 @@ def test_authorized_retrieval() -> None:
         assert retrieve(db, u, cfg, "disconnected quasar")[1] == []
         assert retrieve(db, u, cfg, "BFS", subject="DM101")[1] == []
         assert source(db, u, hits[0].id) == hits[0]
+        from unittest.mock import Mock
+
+        from app.ai.provider import Provider
+
+        cfg.ai_embeddings = True
+        client = Mock(spec=Provider)
+        client.embed.return_value = [1.0] * cfg.embedding_dimension
+        db.execute(text("UPDATE knowledge_chunks SET embedding=NULL,model=NULL"))
+        ingest(db, cfg, client)
+        assert client.embed.call_count == count
+        ingest(db, cfg, client)
+        assert client.embed.call_count == count
+        mode, hits = retrieve(db, u, cfg, "unknown term", topic="0201", provider=client)
+        assert mode == "hybrid" and hits and all(h.topic_id == "0201" for h in hits)
         db.execute(text("DELETE FROM enrollments WHERE owner_id=:u"), {"u": u.id})
         assert source(db, u, hits[0].id) is None
     engine.dispose()
