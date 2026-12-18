@@ -97,3 +97,79 @@ def test_actions(students: tuple[TestClient, TestClient]) -> None:
             assert a.post(path + state, json={}).status_code == 204
         assert a.post(path + "confirm", json={}).status_code == 409
     assert a.get(base + "/context/0101").json()["revision"] == ["0101"]
+
+
+def test_stream(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    a, b = students
+    monkeypatch.setattr(settings, "ai_enabled", False)
+    cid = a.post(base + "/conversations", json={"title": "Study"}).json()["id"]
+    q = {"conversation_id": cid, "question": "Explain BFS", "topic": "0201"}
+    assert b.post(base + "/chat", json=q).status_code == 404
+    assert a.post(base + "/chat", json={**q, "use_ai": True}).status_code == 503
+    res = a.post(base + "/chat/stream", json=q)
+    assert res.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in res.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert [e["seq"] for e in events] == list(range(1, len(events) + 1))
+    assert events[-1]["kind"] == "run.completed"
+    rid = events[-1]["run_id"]
+    assert a.get(base + "/runs/" + rid + "/events").json() == events
+    assert b.get(base + "/runs/" + rid + "/events").status_code == 404
+    assert (
+        a.post(base + "/ai/feedback", json={"run_id": rid, "rating": 1}).status_code
+        == 204
+    )
+    path = base + "/conversations/" + cid
+    messages = a.get(path).json()["messages"]
+    assert messages[1]["components"][0]["sources"][0]["topic_id"] == "0201"
+    assert a.get(base + "/ai/usage").json()["requests"] == 1
+    assert (
+        a.post(base + "/chat", json={**q, "question": "Add BFS to revision"}).json()[
+            -1
+        ]["kind"]
+        == "run.completed"
+    )
+    action = a.get(path).json()["messages"][-1]["components"][0]
+    assert a.get(base + "/context/0201").json()["revision"] == []
+    assert (
+        a.post(base + "/actions/" + action["id"] + "/confirm", json={}).status_code
+        == 204
+    )
+    assert a.get(base + "/context/0201").json()["revision"] == ["0201"]
+    assert a.delete(path).status_code == 204
+    assert a.get(base + "/runs/" + rid).status_code == 404
+    assert a.get(base + "/ai/usage").json()["requests"] == 2
+
+
+def test_cancel_limit(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.ai.contracts import Ask
+    from app.ai.runs import begin
+    from app.auth import Account
+
+    a, b = students
+    monkeypatch.setattr(settings, "ai_requests_per_minute", 1)
+    cid = a.post(base + "/conversations", json={"title": "Test"}).json()["id"]
+    user = Account.model_validate(a.get(base + "/auth/me").json())
+    with app.state.db.begin() as db:
+        run = begin(
+            db, user, settings, Ask(conversation_id=cid, question="Explain BFS")
+        )
+    path = f"{base}/runs/{run.id}/cancel"
+    assert b.post(path).status_code == 404
+    assert a.post(path).json()["kind"] == "run.cancelled"
+    assert a.post(path).status_code == 404
+    assert (
+        a.post(
+            base + "/chat", json={"conversation_id": cid, "question": "Retry"}
+        ).status_code
+        == 429
+    )

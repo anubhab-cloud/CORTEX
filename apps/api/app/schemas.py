@@ -11,4 +11,4 @@ class Health(BaseModel):
 
 class Status(Health):
     database: DatabaseState
-    ai: Literal["unconfigured"] = "unconfigured"
+    ai: Literal["unconfigured", "disabled", "configured"] = "unconfigured"

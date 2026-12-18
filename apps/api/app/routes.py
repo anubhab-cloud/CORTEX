@@ -13,4 +13,6 @@ def health() -> Health:
 
 @router.get("/system/status")
 def status(request: Request) -> Status:
-    return Status(database=check(request.app.state.db))
+    return Status(
+        database=check(request.app.state.db), ai=request.app.state.settings.ai_state
+    )
