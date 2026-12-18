@@ -1,5 +1,5 @@
 # Evaluation plan
-All metrics below are targets or test definitions. No tests of a working application have been run.
+[Stage 3 measured results and replay commands](AI_EVALUATION_RESULTS.md) cover 60 local assistant cases. The 90-case cross-stage plan below remains a set of targets.
 
 ## Benchmark methodology
 Use fixed versioned synthetic sources and fixtures; record expected output before executing. Report numerator/denominator, language, model ID, dataset version, latency percentile and failures. Separate deterministic checks from human-rated generation. For language review, recruit consenting fluent reviewers; use correctness, clarity, terminology and meaning preservation rubric (0–2 each). Do not treat model self-rating as ground truth.

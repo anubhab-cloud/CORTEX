@@ -82,3 +82,30 @@ Each screenshot used a synthetic account at 900px viewport height. The dashboard
 | 1440px | [register](screens/stage2/register-1440.png) | [onboarding](screens/stage2/onboarding-1440.png) | [dashboard](screens/stage2/dashboard-1440.png) | [explorer](screens/stage2/explorer-1440.png) | [lesson](screens/stage2/lesson-1440.png) | [graph](screens/stage2/graph-1440.png) |
 
 Chromium-only checks, no physical devices or independent penetration test. No external provider, model, official university syllabus, deployment, mail, OAuth or translation quality evaluation. See [local security limits](SECURITY.md) and [API contract](../TRD.md#stage-2-implemented-api).
+
+## Stage 3 · 18 December 2026
+
+Audited the existing instructions, local skills, Stage 2 records, contracts and authentication at 023d744 on main. Before Stage 3 changes, 9 backend and 12 browser tests passed at revision 0002. The existing scoped session and academic context were reused. Standalone PostgreSQL 19 on loopback lacked pgvector. The local environment had no Gemini key or approved spend. Skip paid calls.
+
+| Final check | Observed outcome |
+|---|---|
+| Alembic current, seed and repeated lexical indexing | 0003 head, 17 synthetic topics, 85 chunks. Upgrade and downgrade tested in a transaction-local schema |
+| API system status | healthy, database connected, AI unconfigured |
+| Ruff, strict mypy | Passed across 28 Python files |
+| pytest -qs | 17 passed in 34.81 seconds, including two-account isolation, expired sessions, confirmation replay, expired proposals, cancellation, injection screening, provider fixtures, version refresh and local benchmark |
+| npm run typecheck, npm run lint, npm run build | Passed, Next.js production build generated 14 pages |
+| npm test against production build | 16 Chromium tests passed in 1.1 minutes, including three axe checks, failure recovery and Stage 2 workflows |
+| npm audit and uv audit --directory apps/api --locked | No known vulnerabilities reported. uv audit is experimental |
+| [Local benchmark](AI_EVALUATION_RESULTS.md) | 60/60 routing cases, 132 exact passage checks, zero provider tokens |
+
+The initial dependency selection reported four low-severity findings. The final renderer uses patched KaTeX directly. A SQLAlchemy deprecation warning in the benchmark was fixed before the last full run. Live generation, paid embeddings, provider health, translation accuracy and physical device testing are unverified. Stage 4 was not started.
+
+### Chromium evidence
+
+Synthetic AI101 account, 950px viewport height, reduced motion. Full-page captures show local output. Run the [README commands](../README.md#explore-and-test) with `$env:CORTEX_EVIDENCE='1'` in PowerShell or `CORTEX_EVIDENCE=1 npm test` in a POSIX shell to reproduce.
+
+| Width | Assistant and events | Evaluation |
+|---|---|---|
+| 360 | [Assistant](screens/stage3/assistant-360.png) | [Evaluation](screens/stage3/evaluation-360.png) |
+| 768 | [Assistant](screens/stage3/assistant-768.png) | [Evaluation](screens/stage3/evaluation-768.png) |
+| 1440 | [Assistant](screens/stage3/assistant-1440.png) and [lesson dock](screens/stage3/dock-1440.png) | [Evaluation](screens/stage3/evaluation-1440.png) |
