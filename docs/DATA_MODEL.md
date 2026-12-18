@@ -34,3 +34,11 @@ Use foreign keys, indexes for owner/course and row-level access as defense in de
 Completion is the rounded ratio of explicitly completed topics to eligible enrolled topics. An empty selection reports zero. Module and subject completion are derived from the same rows. Revision overrides the displayed status while preserving the completion flag. The latest access time determines resume. The dashboard toggle hides the timeline without deleting activity.
 
 The [seed](../apps/api/app/seed.py) inserts missing rows with conflict handling. It provides AI101 (five modules and 15 lessons) and DM101 (one module and two lessons), 17 recall cards and 15 prerequisite links. All are synthetic. Existing seed records are preserved on rerun. Change published content through reviewed versioned migrations.
+
+## Stage 3 · Alembic 0003
+
+[Migration](../apps/api/migrations/versions/0003_assistant.py) extends 0002. Conversations belong to users. Composite foreign keys bind ai_runs to conversations and pending_actions to runs with the same owner. A partial unique index permits one active turn per conversation. Each run has at most one message per role, ordered ai_run_events keyed by run and sequence, optional feedback and one pending action. Versioned JSON components store citations and cards. History rechecks source access.
+
+Deleting a thread cascades to messages, actions, runs and events. Confirmed academic changes remain separate. The ai_usage ledger clears the run reference and retains owner, counters, estimates and timings for accounting. User deletion cascades to usage. Knowledge_chunks references topics and optional resources. It stores section text, hash, version and optional model and real[] vector. No private study records enter the shared index. See [retrieval](RAG_PIPELINE.md).
+
+Upgrade with the README migration command. Downgrading to 0002 drops all seven assistant tables and their data. Back up first. Tests use a transaction-local schema for rollback.

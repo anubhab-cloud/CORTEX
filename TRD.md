@@ -61,3 +61,23 @@ Current endpoints live under `/api/v1`. The proposals above describe later stage
 | GET | /context/{topic} | Enrolled topic, module, subject, course and user references, learning language, resource IDs, progress summary, study budget, style and revision IDs |
 
 Auth failures return 401, forbidden origins or roles 403, absent or inaccessible records 404, conflicts 409, invalid bodies 422 and throttled requests 429. No message generation or tool invocation occurs. The small catalog and current dashboard are bounded by the seeded curriculum. Revisit pagination and query plans before expanding it.
+
+## Stage 3 assistant API
+
+All paths below require the Stage 2 session and use /api/v1. Writes require X-Cortex: web. Browser requests also supply X-Account to catch stale tabs. See [generated types](packages/contracts/api.ts) and [tool schemas](docs/TOOL_REGISTRY.md).
+
+| Verb | Path | Contract |
+|---|---|---|
+| GET | /ai/status?probe=false | Availability including model, retrieval mode, chunks and budget. Optional provider lookup |
+| GET | /ai/usage, /ai/evaluation | UTC daily owner usage or deterministic routing report |
+| POST | /conversations | Title → Thread, 201 |
+| GET | /conversations?q=&offset=0 | Own title and message search, 30 per page |
+| GET, PUT, DELETE | /conversations/{cid} | History with latest 40 messages and optional offset, Title → Thread or delete 204 |
+| POST | /chat, /chat/stream | Ask → PublicEvent array or authenticated text/event-stream |
+| GET | /runs/{rid}, /runs/{rid}/events?after=0 | Run or up to 500 ordered events |
+| POST | /runs/{rid}/cancel | Terminal cancellation event for running turn |
+| POST | /actions/{aid}/confirm, /actions/{aid}/cancel | Empty JSON object → 204 |
+| GET | /sources/{key} | Authorized Source for current course version |
+| POST | /ai/feedback | run_id and rating -1 or 1 → 204 |
+
+SSE uses id and JSON data containing run_id, seq, created_at, kind, summary, payload and status. Invalid configuration returns 503 for an opted-in turn. Conflicts return 409 and rate limits 429. After streaming begins check run.failed or run.cancelled even with HTTP 200. Local results explicitly identify lexical or workspace mode. No ingestion endpoint is exposed.

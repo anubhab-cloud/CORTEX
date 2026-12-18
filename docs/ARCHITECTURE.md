@@ -36,3 +36,7 @@ ADR-006: store minimal progress and reviewed citations; raw recordings off by de
 
 ## Failure cases
 Provider unavailable → deterministic lab remains usable; assistant reports unavailable, not a fake AI reply. Retrieval no evidence → ask for approved source or label general explanation. Tool fails → terminal failure event and retry option. Voice unavailable → text. Plan impossible → show unmet constraints. SSE interrupted → resume by sequence; never duplicate writes.
+
+## Stage 3
+
+[Assistant data flow](AI_ARCHITECTURE.md) connects the existing authenticated shell to FastAPI via POST and SSE. PostgreSQL holds private conversation state, ordered operations and reusable synthetic course chunks. Local workspace and course queries run without provider credentials. The provider boundary is app/ai/provider.py. See [setup](AI_PROVIDER_SETUP.md).

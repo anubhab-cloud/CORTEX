@@ -15,3 +15,17 @@ The term agent denotes a bounded module with objective, inputs, tools and constr
 PEAS: performance = supported correctness, task completion, latency, safety; environment = course graph, uploaded documents, workspace and sessions; actuators = answers, validated components, tool calls and confirmed updates; sensors = user text/audio, selected image, course progress and tool results.
 
 Loop: authenticate → normalize locale → resolve course/intent → plan bounded tool calls → authorize/validate → execute → check evidence and payload → render → store permitted state. Maximum four model-requested tools initially; prevent repeated identical calls. Untrusted sources may not change agent instructions. Tool effects and permission checks are server-enforced. No arbitrary shell, network or database access by model.
+
+## Stage 3 implemented PEAS roles
+
+Each row identifies the objective through its performance measure. Sensors are inputs and actuators are permitted outputs. These modules share a process. See [registry](docs/TOOL_REGISTRY.md).
+
+| Role | Performance | Environment | Actuators | Sensors | Failure boundary |
+|---|---|---|---|---|---|
+| Orchestrator | Correct intent and scoped context | Current request and session | Route or refuse, dispatch bounded reads | Ask, preferences, conversation and page | Reject bad ownership, options or repeated tools |
+| Tutor | Clear, supported explanation | Opted-in provider | Structured paragraphs and citation IDs | Language, style, evidence and limited history | Abstain or return sanitized failure |
+| Retrieval | Relevant authorized passages | Course index | Rank distinct sections | Query, filters and enrollment | Label lexical fallback or return empty evidence |
+| Workspace | Accurate academic records | Student database | Read cards, navigation and proposal previews | Authenticated profile, progress, graph and dates | Require explicit decision on each change |
+| Verification | Valid payloads and sources | Active turn | Validate or reject before persistence | Schema, source set, action state and session | Invalid IDs or unsafe markup fail the turn |
+
+Search, logic, planning, examinations and live tutoring are reserved protocols in app/ai/extensions.py. No executable future agent is registered.

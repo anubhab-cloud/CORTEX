@@ -30,3 +30,7 @@ flowchart TD
 | Camera denied | Continue with text or upload; no permission bypass |
 
 Persistent write confirmation must bind to exact proposal version, user and action. Reject stale proposals. Cancel invalidates pending action. Unknown locale falls back to requested supported text language or asks for preference.
+
+## Local Stage 3 flow
+
+Open Assistant from an enrolled lesson. Ask “Explain this more simply” for local passages or opt into configured Gemini under Privacy & provider. Inspect a source, open its lesson or review execution events. “Add BFS to revision” produces a preview. Confirm once or cancel. Rename, search or delete a saved thread in Conversation history. See [runtime flow](AI_ARCHITECTURE.md).
