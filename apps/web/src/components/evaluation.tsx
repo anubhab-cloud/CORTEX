@@ -1,12 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Models, api, message } from "@/lib/api";
+import { download } from "./replay";
 import { useStudent } from "./student";
 export function Evaluation() {
   const { account } = useStudent();
+  const [error, fail] = useState("");
+  const [bench, record] = useState<Record<string, number>>();
+  useEffect(() => {
+    api<Record<string, number>>("/lab/benchmark", "GET", undefined, account.id)
+      .then(record)
+      .catch((e) => fail(message(e)));
+  }, [account.id]);
   const [data, set] =
     useState<[Models["Evaluation"], Models["Usage"], Models["Availability"]]>();
-  const [error, fail] = useState("");
+
   useEffect(() => {
     let active = true;
     const get = <T,>(path: string) =>
@@ -38,6 +46,25 @@ export function Evaluation() {
     <div className="content">
       <div className="eyebrow">Cortex / Evaluation</div>
       <h1>Assistant checks</h1>
+      {bench && (
+        <article>
+          <h2>Laboratory · v1</h2>
+          <p>Deterministic examples · {(bench.ns / 1e6).toFixed(2)} ms</p>
+          {Object.entries(bench)
+            .filter(([k]) => k !== "ns")
+            .map(([k, v]) => (
+              <p key={k}>
+                {k} · {v}/1
+              </p>
+            ))}
+          <button
+            className="link"
+            onClick={() => download({ version: 1, bench })}
+          >
+            Export benchmark
+          </button>
+        </article>
+      )}
       <article>
         <h2>
           {score.passed} of {score.total} routing cases passed
