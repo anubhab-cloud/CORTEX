@@ -27,6 +27,7 @@ import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
 import { Dashboard, SettingsPage, Results } from "./desk";
 import { ExamWorkspace } from "./exam";
+import { LiveStudio } from "./live";
 import { Language, useLanguage } from "./language";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
@@ -148,6 +149,7 @@ export function Section({ id }: { id: Id }) {
   if (id === "lab") return <Lab />;
   if (id === "evaluation") return <Evaluation />;
   if (id === "exam") return <ExamWorkspace />;
+  if (id === "live") return <LiveStudio />;
   if (id === "knowledge")
     return (
       <Suspense fallback={<p>Loading map…</p>}>
@@ -166,7 +168,7 @@ export function Section({ id }: { id: Id }) {
     <div className="content">
       <div className="eyebrow">Cortex / Workspace</div>
       <h1>{sections[id][0]}</h1>
-      <article className={id === "live" ? "studio" : ""}>
+      <article>
         <h3>Planned feature</h3>
         <p>{sections[id][1]}</p>
         <Link href="/learn">Browse lessons →</Link>

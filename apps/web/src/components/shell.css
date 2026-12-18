@@ -128,11 +128,27 @@
 .content label {
   min-height: 42px;
 }
-.content input {
+.content input:is([type="checkbox"], [type="radio"]) {
   accent-color: var(--teal);
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+}
+.exam-center label:has(> .field),
+.live-center label:has(> .field, > input[type="file"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.live-center input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.live-center article,
+.live-center form {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .status {
   font-size: 13px;

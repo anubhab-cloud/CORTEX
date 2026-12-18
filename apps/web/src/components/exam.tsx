@@ -113,7 +113,7 @@ export function ExamWorkspace() {
     </>
   );
   return (
-    <div className="content">
+    <div className="content exam-center">
       <h1>Exam preparation</h1>
       <section>
         <Exams />

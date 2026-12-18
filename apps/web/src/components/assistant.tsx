@@ -39,6 +39,19 @@ export function Launcher() {
   );
 }
 
+export function AssistantDraftLink({ text }: { text: string }) {
+  const { setDraft } = useContext(Session);
+  return (
+    <Link
+      className="link"
+      href="/assistant"
+      onClick={() => setDraft(text.trim().slice(0, 2000))}
+    >
+      Review transcript in assistant →
+    </Link>
+  );
+}
+
 export function AssistantHost({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState(""),
     [language, setLanguage] = useState("auto"),
