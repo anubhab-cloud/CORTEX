@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import academic, auth, documents, exams, lab, live, study
+from . import academic, auth, documents, exams, lab, live, study, viva
 from .ai import actions, api, history
 from .core import Settings
 from .database import pool
@@ -43,6 +43,7 @@ app.include_router(lab.router, prefix="/api/v1")
 app.include_router(exams.router, prefix="/api/v1")
 app.include_router(documents.router, prefix="/api/v1")
 app.include_router(live.router, prefix="/api/v1")
+app.include_router(viva.router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 

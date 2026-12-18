@@ -15,8 +15,8 @@ pytestmark = pytest.mark.skipif(not settings.database_url, reason="PostgreSQL re
 
 @pytest.fixture
 def students() -> Iterator[tuple[TestClient, TestClient]]:
-    with TestClient(app, headers={"X-Cortex": "web"}) as a:
-        b = TestClient(app, headers={"X-Cortex": "web"})
+    with TestClient(app, headers={"X-Cortex": "web"}, client=(uuid4().hex, 50000)) as a:
+        b = TestClient(app, headers={"X-Cortex": "web"}, client=(uuid4().hex, 50000))
         ids = []
         try:
             with app.state.db.begin() as db:
