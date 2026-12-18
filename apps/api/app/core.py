@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     database_url: PostgresDsn | None = None
     ai_enabled: bool = False
     live_enabled: bool = False
+    vision_enabled: bool = False
     gemini_live_model: (
         Literal["gemini-live-1", "gemini-3.8-live", "gemini-4-live"] | None
     ) = None
