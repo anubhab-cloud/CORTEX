@@ -43,6 +43,14 @@ def ingest(db: Connection, cfg: Settings, provider: Provider | None = None) -> i
         .mappings()
         .all()
     )
+    # Old versions can share a section hash. Retire them before the unique-key insert.
+    db.execute(
+        text("""DELETE FROM knowledge_chunks k WHERE NOT EXISTS (
+    SELECT 1 FROM topics t JOIN modules m ON m.id=t.module_id JOIN subjects s ON s.id=m.subject_id
+    JOIN courses c ON c.id=s.course_id WHERE t.id=k.topic_id AND c.version=k.version)
+    OR (k.resource_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM resources r
+    WHERE r.id=k.resource_id AND r.approved AND r.topic_id=k.topic_id))""")
+    )
     keep = []
     for row in rows:
         header = f"{row.subject} / {row.module} / {row.title}"

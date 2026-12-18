@@ -43,6 +43,11 @@ def test_authorized_retrieval() -> None:
         assert retrieve(db, u, cfg, "disconnected quasar")[1] == []
         assert retrieve(db, u, cfg, "BFS", subject="DM101")[1] == []
         assert source(db, u, hits[0].id) == hits[0]
+        db.execute(text("UPDATE courses SET version=version+1"))
+        assert ingest(db, cfg) == count
+        assert source(db, u, hits[0].id) is None
+        fresh = retrieve(db, u, cfg, "BFS")[1][0]
+        assert fresh.version == hits[0].version + 1 and fresh.topic_id == "0201"
         from unittest.mock import Mock
 
         from app.ai.provider import Provider
