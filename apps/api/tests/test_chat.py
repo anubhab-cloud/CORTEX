@@ -56,3 +56,44 @@ def test_threads(students: tuple[TestClient, TestClient]) -> None:
     assert a.get(one).json()["messages"] == []
     assert a.delete(one).status_code == 204
     assert a.get(one).status_code == 404
+
+
+def test_actions(students: tuple[TestClient, TestClient]) -> None:
+    from app.ai.actions import Proposal, preview
+    from app.auth import Account
+
+    a, b = students
+    user = Account.model_validate(a.get(base + "/auth/me").json())
+    cid = a.post(base + "/conversations", json={"title": "Actions"}).json()["id"]
+    for state in ["confirm", "cancel", "expire"]:
+        with app.state.db.begin() as db:
+            rid = db.scalar(
+                text(
+                    "INSERT INTO ai_runs(owner_id,conversation_id,status,language) VALUES(:u,:c,'completed','en') RETURNING id"
+                ),
+                {"u": user.id, "c": cid},
+            )
+            action = preview(
+                db,
+                user,
+                rid,
+                Proposal(
+                    kind="revision",
+                    topic={"confirm": "0101", "cancel": "0102", "expire": "0103"}[
+                        state
+                    ],
+                ),
+                "Review",
+            )
+            if state == "expire":
+                db.execute(
+                    text("UPDATE pending_actions SET expires_at=now() WHERE id=:id"),
+                    {"id": action.id},
+                )
+        path = f"{base}/actions/{action.id}/"
+        assert b.post(path + "confirm", json={}).status_code == 404
+        assert a.post(path + "confirm", json={"topic": "0204"}).status_code == 422
+        if state != "expire":
+            assert a.post(path + state, json={}).status_code == 204
+        assert a.post(path + "confirm", json={}).status_code == 409
+    assert a.get(base + "/context/0101").json()["revision"] == ["0101"]

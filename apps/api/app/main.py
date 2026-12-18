@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from . import academic, auth, study
-from .ai import history
+from .ai import actions, history
 from .core import Settings
 from .database import pool
 from .routes import health, router
@@ -38,6 +38,7 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(academic.router, prefix="/api/v1")
 app.include_router(study.router, prefix="/api/v1")
 app.include_router(history.router, prefix="/api/v1")
+app.include_router(actions.router, prefix="/api/v1")
 
 
 def error(request: Request, status: int) -> JSONResponse:
