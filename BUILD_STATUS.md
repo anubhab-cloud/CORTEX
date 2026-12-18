@@ -9,7 +9,8 @@ Stage 2 passed local acceptance on Windows on 18 December 2026. [Commands, resul
 | 1 | Local foundation verified | 5 pytest cases and 8 browser cases passed, production build, lint, type checks and PostgreSQL verified |
 | 2 | Local personalized workspace verified | PostgreSQL 0002, 9 pytest cases, 12 browser cases, lint, type checks and production build passed |
 | 3 | Local pass, live gate open | 0003, 17 backend and 16 browser tests, 60 local benchmark turns, 132 source checks |
-| 4–8 | Not started | none |
+| 4 | Local lab verified, provider explanation pending | Revision 0004, 136 backend tests, 19 Chromium tests. [Evidence](docs/EVIDENCE.md#stage-4) |
+| 5–8 | Not started | none |
 
 Open decisions include faculty approval, initial course and material permissions, model availability, language review, budget, hosting, authentication provider, repository visibility and final design. No cloud resources were provisioned. No provider calls or accuracy measurements were made.
 

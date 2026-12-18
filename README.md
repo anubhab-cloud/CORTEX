@@ -88,3 +88,7 @@ Use a dedicated migrated, seeded test database. Playwright expects loopback port
 Student academic information and assistance, with an initial synthetic AI course and optional user-provided materials. No official college integration, attendance management or real student records. Faculty approval for expanded scope is pending.
 
 Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays. Live media, collaboration, executable algorithms and generated exams remain future work.
+
+## Stage 4 AI Laboratory
+
+Open [AI Laboratory](http://127.0.0.1:3000/lab) after logging in. Try graph search, truth tables, Horn inference or the cleaning simulator. Run the usual migration command to apply 0004 to an existing database. See the [laboratory guide](docs/AI_LABORATORY.md) and [course outcomes](docs/COURSE_OUTCOME_MAPPING.md).

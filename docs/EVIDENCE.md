@@ -109,3 +109,22 @@ Synthetic AI101 account, 950px viewport height, reduced motion. Full-page captur
 | 360 | [Assistant](screens/stage3/assistant-360.png) | [Evaluation](screens/stage3/evaluation-360.png) |
 | 768 | [Assistant](screens/stage3/assistant-768.png) | [Evaluation](screens/stage3/evaluation-768.png) |
 | 1440 | [Assistant](screens/stage3/assistant-1440.png) and [lesson dock](screens/stage3/dock-1440.png) | [Evaluation](screens/stage3/evaluation-1440.png) |
+
+## Stage 4
+
+Stage 3 baseline was 439a22d on main. The prior baseline passed 17 backend and 16 browser tests. Stage 4 reused its student authorization, chat history, streaming contracts, course links and evaluation screen. Gemini remained unconfigured.
+
+| Command | Exit and observed result |
+|---|---|
+| alembic current | 0, revision 0004. Rollback also covered in a transaction-local schema. |
+| ruff check app tests and mypy --strict app tests | 0, 37 Python source files checked |
+| pytest -q --tb=short | 0, 136 passed in 44.01 seconds, including 117 deterministic engine cases and cross-account history checks |
+| python -m app.ai.evaluate | 0, 60 of 60 Stage 3 routing cases |
+| npm run typecheck, npm run lint and npm run build | 0 after fixing an evaluation state declaration |
+| npm test | 0, 19 Chromium tests including Stage 1–3 regressions and lab at 1440, 768 and 360 pixels |
+
+The first suite run caught tutor requests routed to graph comparison. Comparison now requires a graph, example or lab cue. An early Chromium attempt ran before the server started. The first ready attempt timed out on a textarea label selector and passed after using its accessible textbox role and name.
+
+[Desktop search](screens/stage4/search-1440.png) · [Mobile search](screens/stage4/search-360.png) · [Tablet comparison](screens/stage4/compare-768.png) · [Inference](screens/stage4/forward-1440.png) · [Truth table](screens/stage4/logic-1440.png) · [Agent simulator](screens/stage4/agents-1440.png)
+
+Run with LAB_SHOTS=1 to regenerate synthetic lab captures. The lab uses bounded synchronous engine execution and English descriptions. Provider-generated multilingual and bilingual explanations remain unverified and are absent from this implementation. Proof replay shows a bounded dependency tree and a sequential log. Stage 5 requires separate approval and planning-specific fixtures and contracts.

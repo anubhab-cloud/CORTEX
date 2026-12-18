@@ -29,3 +29,7 @@ Each row identifies the objective through its performance measure. Sensors are i
 | Verification | Valid payloads and sources | Active turn | Validate or reject before persistence | Schema, source set, action state and session | Invalid IDs or unsafe markup fail the turn |
 
 Search, logic, planning, examinations and live tutoring are reserved protocols in app/ai/extensions.py. No executable future agent is registered.
+
+## Stage 4 deterministic laboratory dispatch
+
+An allowlisted intent selects a search, comparison, truth table, unification, Horn inference or grid simulation. The server validates experiment inputs and returns version 1 laboratory cards. Reopening a card reads the authenticated owner's original snapshot. No persistent project is created from an assistant turn. Text explanations in replay come from deterministic engine events.

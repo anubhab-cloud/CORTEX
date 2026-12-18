@@ -40,3 +40,7 @@ Provider unavailable → deterministic lab remains usable; assistant reports una
 ## Stage 3
 
 [Assistant data flow](AI_ARCHITECTURE.md) connects the existing authenticated shell to FastAPI via POST and SSE. PostgreSQL holds private conversation state, ordered operations and reusable synthetic course chunks. Local workspace and course queries run without provider credentials. The provider boundary is app/ai/provider.py. See [setup](AI_PROVIDER_SETUP.md).
+
+## Stage 4 Laboratory
+
+The protected Next.js workspace sends a typed Experiment to FastAPI. The lab dispatcher invokes pure Python engines for graph search, logic, Horn rules or grid simulation. A Snapshot carries inputs and verified results to the replay renderer. PostgreSQL stores private saved snapshots and existing chat history stores laboratory cards. See [laboratory guide](AI_LABORATORY.md).

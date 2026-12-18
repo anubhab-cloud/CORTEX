@@ -23,3 +23,7 @@ S01 BFS A→D on fixture returns two edges; S02 DFS visits reachable nodes once;
 Record time to first token and total response over at least 30 representative requests when quota permits; P95 target ≤3s first token. Deterministic small-graph target ≤200ms; voice turn target ≤2.5s under described network. These are project targets, not external SLA. Report cold/warm runs separately. Track citation precision (supported citations / total), answer correctness (correct / eligible), abstention (correct abstentions / unanswerable), planner feasibility and task completion. If sample too small, state it.
 
 Test layers: pytest pure functions; API integration against isolated test DB and provider stub; live provider smoke marked optional with budget; frontend unit and Playwright flows. Five-user usability target is proposed, no participant recruited. Keep evidence with date, commit, command, expected/actual, status, limitations. Use docs/EVIDENCE.md.
+
+## Stage 4 deterministic evaluation
+
+The evaluation screen executes a nine-check version 1 fixture and reports results and measured duration. Export preserves the fixture version. See [benchmarks](ALGORITHM_BENCHMARKS.md) for the observed scope and [evidence](EVIDENCE.md#stage-4) for test commands.

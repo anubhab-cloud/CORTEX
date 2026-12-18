@@ -22,3 +22,7 @@ The sheet labels all five outcomes L3. It requires identifying the problem and t
 | Total | 25 | No score guaranteed |
 
 Expected deliverables: working chatbot, demonstration, source code/configuration details and project report. This repository baseline is documentation only; working deliverables remain pending.
+
+## Stage 4 evidence
+
+The [course outcome mapping](COURSE_OUTCOME_MAPPING.md) links CO1 through CO4 to real runs, engine paths, inputs and evidence. CO5 is reserved for Stage 5.

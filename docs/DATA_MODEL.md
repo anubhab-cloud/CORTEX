@@ -42,3 +42,7 @@ The [seed](../apps/api/app/seed.py) inserts missing rows with conflict handling.
 Deleting a thread cascades to messages, actions, runs and events. Confirmed academic changes remain separate. The ai_usage ledger clears the run reference and retains owner, counters, estimates and timings for accounting. User deletion cascades to usage. Knowledge_chunks references topics and optional resources. It stores section text, hash, version and optional model and real[] vector. No private study records enter the shared index. See [retrieval](RAG_PIPELINE.md).
 
 Upgrade with the README migration command. Downgrading to 0002 drops all seven assistant tables and their data. Back up first. Tests use a transaction-local schema for rollback.
+
+## Stage 4 migration 0004
+
+The lab_projects table stores UUID, owner foreign key, displayed name, creation time and the versioned JSONB snapshot. The owner and creation index supports pagination. Renames change metadata. A copy gets a new UUID. Deleting the owner cascades to projects. Chat traces use the existing assistant message component column. Downgrade removes lab_projects and its saved runs. [Migration](../apps/api/migrations/versions/0004_lab.py).

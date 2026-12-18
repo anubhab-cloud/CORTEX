@@ -30,3 +30,7 @@ Create directories when implementation starts; do not add meaningless placeholde
 
 ## Stage instructions
 See docs/STAGE_PROMPTS.md. After each stage, update BUILD_STATUS.md and docs/EVIDENCE.md, run tests and commit coherent work. No activity-only commits.
+
+## Stage 4 checkpoint
+
+Local laboratory engines, UI and authenticated replay are implemented. Live provider explanations remain pending. Review the [course outcomes](docs/COURSE_OUTCOME_MAPPING.md) and [evidence](docs/EVIDENCE.md#stage-4) before authorizing Stage 5.
