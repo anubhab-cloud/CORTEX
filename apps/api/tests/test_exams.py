@@ -1,0 +1,48 @@
+from datetime import date, timedelta
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from test_chat import students as students  # noqa: PLC0414 - pytest fixture export
+
+
+def test_private_plans_and_grades(students: tuple[TestClient, TestClient]) -> None:
+    a, b = students
+    deadline = (date.today() + timedelta(days=7)).isoformat()
+    payload = {
+        "deadline": deadline,
+        "topics": ["0201"],
+        "weekday_minutes": 50,
+        "weekend_minutes": 50,
+    }
+    url = "/api/v1"
+    preview = a.post(url + "/plans/preview", json=payload)
+    assert preview.status_code == 200, preview.text
+    p = preview.json()
+    assert p["schedule"]["status"] == "feasible" and p["id"]
+    assert a.get(url + "/plans").json() == []
+    confirmation = url + "/plans/" + p["id"] + "/confirm"
+    key = {"key": str(uuid4())}
+    assert b.post(confirmation, json=key).status_code == 404
+    assert a.post(confirmation, json=key).json() == p
+    assert a.post(confirmation, json=key).json() == p
+    assert a.post(confirmation, json={"key": str(uuid4())}).status_code == 409
+    assert a.get(url + "/plans").json() == [p]
+    assert b.get(url + "/plans").json() == []
+    latest = a.post(url + "/plans/preview", json=payload).json()
+    assert a.put(url + "/progress/0201", json={"completed": True}).status_code == 204
+    assert (
+        a.post(url + "/plans/" + latest["id"] + "/confirm", json=key).status_code == 409
+    )
+    quiz = a.post(url + "/quizzes", json={"topics": ["0201"]})
+    assert quiz.status_code == 201, quiz.text
+    q = quiz.json()
+    assert "answer" not in q["questions"][0]
+    attempt = url + "/quizzes/" + q["id"] + "/attempts"
+    assert b.post(attempt, json={"choices": [0]}).status_code == 404
+    assert a.post(attempt, json={"choices": [99]}).status_code == 422
+    grade = a.post(attempt, json={"choices": [0]}).json()
+    assert grade["total"] == 1
+    assert a.post(attempt, json={"choices": [0]}).json() == grade
+    assert a.post(attempt, json={"choices": [1]}).status_code == 409
+    assert a.get(url + "/quizzes/attempts").json() == [grade]
+    assert b.get(url + "/quizzes/attempts").json() == []
