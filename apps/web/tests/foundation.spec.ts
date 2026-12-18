@@ -149,7 +149,9 @@ test("locales and full screen draft", async ({ page }) => {
     "Sample question",
   );
   await expect(page.getByLabel("Conversation language")).toHaveValue("kn");
-  await expect(page.getByLabel("Send unavailable")).toBeDisabled();
+  await expect(page.getByLabel("Send question")).toBeEnabled();
+  await expect(page.getByLabel("Microphone unavailable")).toBeDisabled();
+  await expect(page.locator(".contextLine")).toContainText("Local search");
 });
 test("outage and invalid route", async ({ page }) => {
   await page.route("**/system/status", (route) => route.abort());

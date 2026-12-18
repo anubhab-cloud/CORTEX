@@ -2,14 +2,15 @@
 import { createContext, useState, useContext, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Sparkles, Paperclip, Mic, ArrowUp, Maximize2, X } from "lucide-react";
+import { Sparkles, Maximize2, X } from "lucide-react";
 import {
   MotionConfig,
   AnimatePresence,
   motion,
   useReducedMotion,
 } from "motion/react";
-import { languages } from "./language";
+import dynamic from "next/dynamic";
+import { ids } from "@/lib/sections";
 import "./assistant.css";
 
 const Session = createContext({
@@ -17,7 +18,11 @@ const Session = createContext({
   setDraft: (s: string) => {
     void s;
   },
-  language: "en",
+  thread: "",
+  setThread: (s: string) => {
+    void s;
+  },
+  language: "auto",
   setLanguage: (s: string) => {
     void s;
   },
@@ -36,7 +41,8 @@ export function Launcher() {
 
 export function AssistantHost({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState(""),
-    [language, setLanguage] = useState("en"),
+    [language, setLanguage] = useState("auto"),
+    [thread, setThread] = useState(""),
     [open, set] = useState(false);
   const path = usePathname();
   const reduced = useReducedMotion();
@@ -71,7 +77,16 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <Session.Provider
-        value={{ draft, setDraft, language, setLanguage, open, toggle }}
+        value={{
+          thread,
+          setThread,
+          draft,
+          setDraft,
+          language,
+          setLanguage,
+          open,
+          toggle,
+        }}
       >
         <div className="flex items-start">
           <div className="flex-1 min-w-0" inert={visible && small}>
@@ -114,74 +129,28 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
     </MotionConfig>
   );
 }
+const Chat = dynamic(() => import("./chat").then((m) => m.Chat), {
+  loading: () => <p>Opening assistant…</p>,
+});
 export function Conversation() {
-  const { draft, setDraft, language, setLanguage } = useContext(Session);
-  const field = useRef<HTMLTextAreaElement>(null);
+  const s = useContext(Session);
+  const path = usePathname();
+  if (![...ids, "assistant"].some((id) => path === "/" + id))
+    return (
+      <div className="conversation">
+        <h2>Study assistant</h2>
+        <p>Sign in to search your courses and review progress.</p>
+        <Link className="btn" href="/assistant" onClick={s.toggle}>
+          Open assistant
+        </Link>
+      </div>
+    );
   return (
-    <div className="conversation">
-      <details>
-        <summary>Conversation history</summary>
-        <p>No saved conversations.</p>
-      </details>
-      <div className="my-auto py-6">
-        <Sparkles className="text-[var(--teal)] mb-4" />
-        <h2>AI assistant</h2>
-        <p className="my-4">
-          AI is unavailable. Draft a question here. Nothing is sent or saved.
-        </p>
-        {[
-          "How do I compare two search paths?",
-          "What makes a heuristic useful?",
-        ].map((q) => (
-          <button
-            className="idea"
-            key={q}
-            onClick={() => {
-              setDraft(q);
-              field.current?.focus();
-            }}
-          >
-            {q}
-          </button>
-        ))}
-      </div>
-      {["Interactive responses", "Sources", "Execution events"].map((label) => (
-        <details key={label}>
-          <summary>{label}</summary>
-          <p>No {label.toLowerCase()} yet.</p>
-        </details>
-      ))}
-      <div className="composer">
-        <textarea
-          ref={field}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Draft a question…"
-          aria-label="Draft question"
-        />
-        <div className="flex items-center justify-between">
-          <button disabled aria-label="Attachments unavailable">
-            <Paperclip size={18} />
-          </button>
-          <select
-            aria-label="Conversation language preference"
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-          >
-            {Object.entries(languages).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-          <button disabled aria-label="Microphone unavailable">
-            <Mic size={18} />
-          </button>
-          <button disabled aria-label="Send unavailable">
-            <ArrowUp />
-          </button>
-        </div>
-      </div>
-    </div>
+    <Chat
+      {...s}
+      close={() => {
+        if (s.open) s.toggle();
+      }}
+    />
   );
 }

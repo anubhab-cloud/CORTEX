@@ -1,0 +1,160 @@
+.conversation {
+  overflow-wrap: anywhere;
+  gap: 7px;
+  line-height: 1.55;
+}
+.conversation > * {
+  min-width: 0;
+}
+.chatBar,
+.chatBar span,
+.chatTools,
+.resultLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chatBar,
+.resultLink {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.chatBar {
+  font-size: 18px;
+  padding-top: 15px;
+}
+.chatBar svg,
+.contextLine,
+.response small,
+.chatTools,
+.resultLink {
+  color: #205951;
+}
+.contextLine,
+.response small,
+.chatTools {
+  font-size: 13px;
+}
+.contextLine {
+  padding: 6px 0;
+}
+.thread {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 9px;
+  border-radius: 8px;
+}
+.thread[aria-pressed="true"],
+.thread:hover,
+.chatTools button:hover,
+.idea:hover,
+.resultLink:hover {
+  background: #e1f2ec;
+}
+.question {
+  padding: 12px 17px;
+  border-radius: 18px 18px 4px 18px;
+  align-self: flex-end;
+  background: #114e48;
+  color: white;
+  max-width: 90%;
+  white-space: pre-wrap;
+}
+.response {
+  padding: 6px 0 15px;
+}
+.rich p,
+.rich li,
+.response .source p,
+.conversation details p {
+  margin: 8px 0;
+}
+.rich ul,
+.rich ol {
+  padding-left: 22px;
+  list-style: revert;
+}
+.rich th,
+.rich td {
+  padding: 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.rich pre,
+.response pre,
+.formula {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  padding: 9px;
+}
+.rich h1,
+.rich h2,
+.rich h3 {
+  font-size: 22px;
+  letter-spacing: normal;
+}
+.response .source,
+.resultLink {
+  padding: 13px 15px;
+  background: #f1f6f3;
+  border: 1px solid #d6e6df;
+  border-radius: 12px;
+  margin: 9px 0;
+}
+.source summary {
+  font-weight: 600;
+}
+.source .link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.chatTools {
+  flex-wrap: wrap;
+}
+.chatTools button,
+.chatBar button,
+.composer button {
+  padding: 10px;
+  border-radius: 50px;
+}
+.chatTools button:last-child {
+  margin-left: auto;
+}
+.composer {
+  box-shadow: 0 5px 24px #163a3210;
+}
+.composer:focus-within {
+  border-color: #277568;
+}
+.composer .send {
+  color: white;
+  background: #10554b;
+}
+.composer select {
+  min-width: 0;
+}
+.conversation details summary {
+  cursor: pointer;
+}
+.conversation [role="alert"] {
+  color: #942d1c;
+}
+.dock .conversation h2 {
+  font-size: 33px;
+}
+@media (max-width: 480px) {
+  .conversation h2 {
+    font-size: 34px;
+  }
+  .composer {
+    padding: 9px;
+  }
+  .composer button {
+    padding: 8px;
+  }
+}
