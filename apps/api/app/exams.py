@@ -22,6 +22,10 @@ class PlanRequest(Input):
     topics: Topics
     weekday_minutes: int = Field(ge=0, le=600)
     weekend_minutes: int = Field(ge=0, le=600)
+    reserved_minutes: int = Field(default=0, ge=0, le=600)
+    durations: dict[str, Annotated[int, Field(ge=5, le=240)]] = Field(
+        default_factory=dict, max_length=17
+    )
 
 
 class Confirmation(Input):
@@ -70,22 +74,60 @@ def lock(db: DB, user: User) -> None:
     db.execute(text("SELECT id FROM users WHERE id=:u FOR UPDATE"), {"u": user.id})
 
 
+def latest_saved(db: DB, user: User) -> UUID | None:
+    value = db.scalar(
+        text(
+            "SELECT id FROM study_plans WHERE owner_id=:u AND saved_at IS NOT NULL ORDER BY saved_at DESC,id LIMIT 1"
+        ),
+        {"u": user.id},
+    )
+    return UUID(str(value)) if value else None
+
+
 @router.post("/plans/preview")
 def preview(data: PlanRequest, db: DB, user: User) -> Plan:
+    return build_preview(data, db, user, None)
+
+
+@router.post("/plans/{pid}/recalculate")
+def recalculate(pid: UUID, data: PlanRequest, db: DB, user: User) -> Plan:
+    lock(db, user)
+    if not db.scalar(
+        text(
+            "SELECT id FROM study_plans WHERE id=:id AND owner_id=:u AND saved_at IS NOT NULL"
+        ),
+        {"id": pid, "u": user.id},
+    ):
+        raise HTTPException(404)
+    if latest_saved(db, user) != pid:
+        raise HTTPException(409)
+    return build_preview(data, db, user, pid)
+
+
+def build_preview(data: PlanRequest, db: DB, user: User, parent: UUID | None) -> Plan:
     today = date.today()
     span = (data.deadline - today).days
     if not 1 <= span <= 60:
         raise HTTPException(422)
     actions, known, edges = curriculum(db, user)
-    if not set(data.topics) <= actions.keys():
+    if not (set(data.topics) | data.durations.keys()) <= actions.keys():
         raise HTTPException(404)
+    for topic, minutes in data.durations.items():
+        actions[topic] = Action(topic, minutes, actions[topic].requires)
     days = [today + timedelta(days=i) for i in range(span)]
     result = schedule(
         actions,
         set(data.topics),
         known,
         [
-            (d, data.weekend_minutes if d.weekday() >= 5 else data.weekday_minutes)
+            (
+                d,
+                max(
+                    0,
+                    (data.weekend_minutes if d.weekday() >= 5 else data.weekday_minutes)
+                    - data.reserved_minutes,
+                ),
+            )
             for d in days
         ],
     )
@@ -105,7 +147,15 @@ def preview(data: PlanRequest, db: DB, user: User) -> Plan:
             {
                 "u": user.id,
                 "s": Jsonb(result.model_dump(mode="json")),
-                "b": Jsonb([today.isoformat(), sorted(actions), sorted(known), edges]),
+                "b": Jsonb(
+                    [
+                        today.isoformat(),
+                        sorted(actions),
+                        sorted(known),
+                        edges,
+                        str(parent) if parent else None,
+                    ]
+                ),
                 "d": data.deadline,
             },
         )
@@ -114,6 +164,7 @@ def preview(data: PlanRequest, db: DB, user: User) -> Plan:
 
 @router.post("/plans/{pid}/confirm")
 def confirm(pid: UUID, data: Confirmation, db: DB, user: User) -> Plan:
+    lock(db, user)
     row = db.execute(
         text("""SELECT *,created_at>=now()-interval '30 minutes' AS fresh
         FROM study_plans WHERE id=:id AND owner_id=:u FOR UPDATE"""),
@@ -126,12 +177,18 @@ def confirm(pid: UUID, data: Confirmation, db: DB, user: User) -> Plan:
             raise HTTPException(409)
     else:
         actions, known, edges = curriculum(db, user)
-        if not row.fresh or row.basis != [
+        if not row.fresh or row.basis[:4] != [
             date.today().isoformat(),
             sorted(actions),
             sorted(known),
             edges,
         ]:
+            raise HTTPException(409)
+        if (
+            len(row.basis) > 4
+            and row.basis[4]
+            and row.basis[4] != str(latest_saved(db, user))
+        ):
             raise HTTPException(409)
         db.execute(
             text("UPDATE study_plans SET saved_at=now(),confirm_key=:k WHERE id=:id"),
@@ -292,4 +349,42 @@ def attempts(db: DB, user: User) -> list[Grade]:
             ),
             {"u": user.id},
         )
+    ]
+
+
+class TopicEvidence(BaseModel):
+    topic: str
+    attempts: int
+    correct: int
+    recommendation: str
+
+
+@router.get("/analytics/learning")
+def analytics(db: DB, user: User) -> list[TopicEvidence]:
+    rows = db.execute(
+        text("""WITH recent AS (
+      SELECT a.topic_id, a.correct,
+        row_number() OVER(PARTITION BY a.topic_id ORDER BY a.id DESC) AS attempt
+      FROM activity_events a JOIN topics t ON t.id=a.topic_id
+      JOIN modules m ON m.id=t.module_id
+      JOIN enrollments e ON e.owner_id=a.owner_id AND e.subject_id=m.subject_id
+      WHERE a.owner_id=:u AND a.correct IS NOT NULL
+    )
+    SELECT topic_id, count(*) AS attempts, count(*) FILTER(WHERE correct) AS correct
+    FROM recent WHERE attempt<=5 GROUP BY topic_id
+    ORDER BY (count(*) FILTER(WHERE correct))::float/count(*), topic_id"""),
+        {"u": user.id},
+    )
+    return [
+        TopicEvidence(
+            topic=r.topic_id,
+            attempts=r.attempts,
+            correct=r.correct,
+            recommendation="Review foundations"
+            if r.correct * 2 < r.attempts
+            else "Try an application example"
+            if r.attempts >= 3 and r.correct == r.attempts
+            else "Continue concept practice",
+        )
+        for r in rows
     ]

@@ -28,6 +28,18 @@ def test_private_plans_and_grades(students: tuple[TestClient, TestClient]) -> No
     assert a.post(confirmation, json={"key": str(uuid4())}).status_code == 409
     assert a.get(url + "/plans").json() == [p]
     assert b.get(url + "/plans").json() == []
+    recalculate = url + "/plans/" + p["id"] + "/recalculate"
+    assert b.post(recalculate, json=payload).status_code == 404
+    revised = a.post(recalculate, json=payload).json()
+    sibling = a.post(recalculate, json=payload).json()
+    assert (
+        a.post(url + "/plans/" + revised["id"] + "/confirm", json=key).status_code
+        == 200
+    )
+    assert (
+        a.post(url + "/plans/" + sibling["id"] + "/confirm", json=key).status_code
+        == 409
+    )
     latest = a.post(url + "/plans/preview", json=payload).json()
     assert a.put(url + "/progress/0201", json={"completed": True}).status_code == 204
     assert (
@@ -46,3 +58,12 @@ def test_private_plans_and_grades(students: tuple[TestClient, TestClient]) -> No
     assert a.post(attempt, json={"choices": [1]}).status_code == 409
     assert a.get(url + "/quizzes/attempts").json() == [grade]
     assert b.get(url + "/quizzes/attempts").json() == []
+    evidence = a.get(url + "/analytics/learning").json()
+    assert evidence[0]["topic"] == "0201" and evidence[0]["attempts"] == 1
+    assert evidence[0]["correct"] == grade["score"]
+    assert b.get(url + "/analytics/learning").json() == []
+    blocked = a.post(
+        url + "/plans/preview",
+        json={**payload, "reserved_minutes": 45, "durations": {"0201": 60}},
+    ).json()
+    assert blocked["schedule"]["status"] == "infeasible"
