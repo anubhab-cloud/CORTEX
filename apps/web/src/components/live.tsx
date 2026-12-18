@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, message, Models } from "@/lib/api";
 import { Documents } from "./documents";
+import { VisualStudio } from "./visual";
 import { AssistantDraftLink } from "./assistant";
 import { useStudent } from "./student";
 type Language = Models["Consent"]["language"];
@@ -394,6 +395,7 @@ export function LiveStudio() {
           </Link>
         </p>
       </article>
+      <VisualStudio />
       <Documents />
     </div>
   );
