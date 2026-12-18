@@ -1,5 +1,6 @@
 "use client";
 import { Suspense } from "react";
+import { Evaluation } from "./evaluation";
 import { Graph } from "./graph";
 import { Learn } from "./learn";
 import Link from "next/link";
@@ -142,6 +143,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 export function Section({ id }: { id: Id }) {
+  if (id === "evaluation") return <Evaluation />;
   if (id === "knowledge")
     return (
       <Suspense fallback={<p>Loading map…</p>}>

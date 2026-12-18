@@ -105,7 +105,7 @@ export default function Home() {
             </h1>
             <p>
               Bring your lessons, notes and exam prep into one workspace, with
-              personalized AI guidance and multilingual learning on the way.
+              course search and optional Gemini tutoring.
             </p>
             <div className="actions">
               <Link className="btn" href="/workspace">
@@ -196,9 +196,8 @@ export default function Home() {
               <div className="eyebrow">Privacy & responsible AI</div>
               <h2>Your study space.</h2>
               <p>
-                Explore with sample material. Drafts stay in memory and your
-                microphone stays off. Future answers should show their sources
-                and ask before saving changes.
+                Search course sources locally. Sent messages are saved to your
+                account. Review proposed study changes before confirming.
               </p>
             </div>
             <div>

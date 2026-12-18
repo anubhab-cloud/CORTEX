@@ -1,0 +1,96 @@
+"use client";
+import { useState, useEffect } from "react";
+import { Models, api, message } from "@/lib/api";
+import { useStudent } from "./student";
+export function Evaluation() {
+  const { account } = useStudent();
+  const [data, set] =
+    useState<[Models["Evaluation"], Models["Usage"], Models["Availability"]]>();
+  const [error, fail] = useState("");
+  useEffect(() => {
+    let active = true;
+    const get = <T,>(path: string) =>
+      api<T>("/ai/" + path, "GET", undefined, account.id);
+    Promise.all([
+      get<Models["Evaluation"]>("evaluation"),
+      get<Models["Usage"]>("usage"),
+      get<Models["Availability"]>("status"),
+    ])
+      .then((value) => {
+        if (active) set(value);
+      })
+      .catch((e) => {
+        if (active) fail(message(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [account.id]);
+  if (!data)
+    return (
+      <div className="content">
+        <h1>Evaluation</h1>
+        <p role="status">{error || "Loading results…"}</p>
+      </div>
+    );
+  const [score, u, status] = data;
+  return (
+    <div className="content">
+      <div className="eyebrow">Cortex / Evaluation</div>
+      <h1>Assistant checks</h1>
+      <article>
+        <h2>
+          {score.passed} of {score.total} routing cases passed
+        </h2>
+        <p>
+          These questions check intent, language and named topics. Answer
+          accuracy and translation quality still need live review.
+        </p>
+        <div className="flex flex-wrap gap-4 my-4">
+          {Object.entries(score.languages).map(([k, v]) => (
+            <span key={k}>
+              <b>{k.toUpperCase()}</b> · {v}
+            </span>
+          ))}
+        </div>
+        {score.failures.length > 0 && (
+          <p>Failed cases {score.failures.join(", ")}</p>
+        )}
+      </article>
+      <article>
+        <h2>Your activity today</h2>
+        <p>
+          {u.requests} requests · {u.failures} failures · UTC
+        </p>
+        <dl className="my-4">
+          {Object.entries({
+            "Input tokens": u.input_tokens,
+            "Output tokens": u.output_tokens,
+            "Embedding tokens": u.embedding_tokens,
+            "Reserved tokens": u.reserved_tokens,
+            "Estimated cost": "$" + u.estimated_usd.toFixed(6),
+            "First answer (ms)": u.average_first_ms,
+            "Retrieval (ms)": u.average_retrieval_ms,
+            "Tool calls (ms)": u.average_tool_ms,
+            "Total (ms)": u.average_total_ms,
+          }).map(([key, value]) => (
+            <div
+              key={key}
+              className="flex justify-between border-b border-[var(--line)] py-2"
+            >
+              <dt>{key}</dt>
+              <dd>{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          Times are averages. A dash means no measurement. Estimates exclude
+          indexing and may differ from billing.
+        </p>
+      </article>
+      <p className="py-4">
+        {status.model} · {status.state} · {status.chunks} indexed passages
+      </p>
+    </div>
+  );
+}

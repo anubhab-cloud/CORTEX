@@ -19,7 +19,7 @@ export const sections = {
   ],
   evaluation: [
     "Evaluation",
-    "No benchmark runs yet. Results will include evidence, sample sizes and limitations.",
+    "Check assistant routing, usage and response times.",
   ],
   rooms: [
     "Study rooms",
