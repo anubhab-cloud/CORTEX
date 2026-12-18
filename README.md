@@ -92,3 +92,7 @@ Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_P
 ## Stage 4 AI Laboratory
 
 Open [AI Laboratory](http://127.0.0.1:3000/lab) after logging in. Try graph search, truth tables, Horn inference or the cleaning simulator. Run the usual migration command to apply 0004 to an existing database. See the [laboratory guide](docs/AI_LABORATORY.md) and [course outcomes](docs/COURSE_OUTCOME_MAPPING.md).
+
+## Phase 5 and 6 local demo
+
+Open /exam for study planning, quiz feedback, evidence-based recommendations and text viva. Open /live for the private PDF library, page citations and optional realtime voice. Apply migrations through 0008. [Exam workflow](docs/EXAMS.md) · [Voice setup and privacy](docs/LIVE_DOCUMENTS.md).

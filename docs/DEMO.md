@@ -10,3 +10,11 @@ Use a synthetic course, clearly labeled. No official policy or real student reco
 7. Evaluation (45s): show actual test results, accuracy denominators, latency, limitations and privacy controls.
 
 Viva talking points: provider handles language; deterministic engines handle actual graph search, inference and state planning. Trace is tool execution, not hidden model reasoning. Horn subset is not full FOL. RAG can still be wrong; source quality matters. Group rooms are optional, not promised if untested.
+
+## Phase 5 and 6 faculty demo
+
+1. Start the local services and apply migration 0008. Sign in with a synthetic student.
+2. Open /exam, choose BFS, set a date next week and preview with zero minutes. Increase the time, preview the resulting prerequisite schedule and confirm. Change the duration and confirm a revised schedule.
+3. Start a quiz, submit an answer, and inspect the explanation, recent score and topic evidence. Start a text viva and provide a brief answer to see the course reference and follow-up.
+4. Open /live. With Gemini disabled, confirm that the text assistant is available. Upload a synthetic text PDF, search for a phrase and open the linked page. Delete it and check that it is gone.
+5. Demonstrate actual voice only with an approved working Gemini Live project. Follow the [provider checklist](LIVE_DOCUMENTS.md) and record the observed languages, transcript behavior and latency.

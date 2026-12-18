@@ -46,3 +46,7 @@ Upgrade with the README migration command. Downgrading to 0002 drops all seven a
 ## Stage 4 migration 0004
 
 The lab_projects table stores UUID, owner foreign key, displayed name, creation time and the versioned JSONB snapshot. The owner and creation index supports pagination. Renames change metadata. A copy gets a new UUID. Deleting the owner cascades to projects. Chat traces use the existing assistant message component column. Downgrade removes lab_projects and its saved runs. [Migration](../apps/api/migrations/versions/0004_lab.py).
+
+## Phase 5 and 6 migrations
+
+Revision 0005 adds study plans and quiz snapshots. Revision 0006 adds private documents with cascading page rows. Revision 0007 adds consented live session issuance and closure metadata. Revision 0008 adds private viva prompts and turn snapshots. All rows with user-level state are owned by an account. No raw PDF or audio bytes are retained by CORTEX.

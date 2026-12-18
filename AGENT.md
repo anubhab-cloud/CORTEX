@@ -33,3 +33,7 @@ Search, logic, planning, examinations and live tutoring are reserved protocols i
 ## Stage 4 deterministic laboratory dispatch
 
 An allowlisted intent selects a search, comparison, truth table, unification, Horn inference or grid simulation. The server validates experiment inputs and returns version 1 laboratory cards. Reopening a card reads the authenticated owner's original snapshot. No persistent project is created from an assistant turn. Text explanations in replay come from deterministic engine events.
+
+## Planning, assessment and voice workflows
+
+Schedule actions run in the bounded Python planner. Confirmation persists the exact feasible proposal. Quiz keys and viva reference text come from the course catalog. Viva's lexical cue check selects follow-up questions and awards no grades. Reviewed live transcript text can become an editable assistant draft. The existing text assistant validates tools and persistent actions when the student submits that draft.

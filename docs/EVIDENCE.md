@@ -128,3 +128,24 @@ The first suite run caught tutor requests routed to graph comparison. Comparison
 [Desktop search](screens/stage4/search-1440.png) · [Mobile search](screens/stage4/search-360.png) · [Tablet comparison](screens/stage4/compare-768.png) · [Inference](screens/stage4/forward-1440.png) · [Truth table](screens/stage4/logic-1440.png) · [Agent simulator](screens/stage4/agents-1440.png)
 
 Run with LAB_SHOTS=1 to regenerate synthetic lab captures. The lab uses bounded synchronous engine execution and English descriptions. Provider-generated multilingual and bilingual explanations remain unverified and are absent from this implementation. Proof replay shows a bounded dependency tree and a sequential log. Stage 5 requires separate approval and planning-specific fixtures and contracts.
+
+## Phases 5 and 6
+
+Baseline d00d672 had 136 backend and 19 Chromium cases. The unified audit reused its authentication, student persistence, grounded text assistant and lab. The initial Phase 5 regression passed 140 backend cases and 22 browser cases. The expanded suite passed 143 backend cases in 54.29 s and 24 browser cases in 1.6 min. A test-only authentication rate-limit collision was corrected by assigning isolated client identities. The application limit was preserved.
+
+| Verification | Observed outcome |
+|---|---|
+| alembic upgrade head and alembic current | 0008 at head on local PostgreSQL |
+| ruff check app tests and mypy --strict app tests | Passed, 48 Python source files |
+| pytest -q --tb=short | 143 passed. Targeted reschedule and viva tests also passed after the last plan API change. |
+| npm run lint, npm run typecheck and npm run build | Passed |
+| npm test | 24 passed. Focused exam and live suite passed again after provider, viva and plan changes. |
+| uv audit --directory apps/api --locked and npm audit --omit=dev | Initial PDF parser findings resolved by upgrading pypdf to 6.21.4. No known advisories in the final audit. |
+| External voice evaluation | Skipped. No configured approved Gemini Live project. No external audio request or charge was made. |
+
+[Desktop exam](screens/stage5/exam-1440.png) · [Tablet exam](screens/stage5/exam-768.png) · [Mobile exam](screens/stage5/exam-360.png) · [Private document citation](screens/stage6/documents-360.png)
+
+The browser document flow records real extraction time in the UI. The English local viva uses reference cues and shows its criteria. Timed mock exams, model-generated and descriptively graded assessments, drag-and-drop scheduling, vector document ingestion, assistant-led spoken tool execution, document conversation and voice viva remain pending. Voice token minting was tested with a fixture. Audio, language quality, interruption, resumption and voice latency need a real provider test. Both full phase gates remain open. Prior to Phase 7, finish the Phase 5 assessment scope and verify two spoken languages, session cleanup and the integrated planning-to-voice-viva demonstration.
+
+The final responsive feature rerun passed all five cases in 13.0 s after correcting the mobile file-input overflow. The one-page synthetic PDF shown in the captured browser run took 496 ms to extract. This is one local observation. GitHub reported that the repository is public and uses main as its default branch. Screenshots and fixtures contain synthetic inputs only.
+The final backend tree with the patched PDF parser passed all 143 tests in 53.87 s.

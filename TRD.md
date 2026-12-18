@@ -85,3 +85,7 @@ SSE uses id and JSON data containing run_id, seq, created_at, kind, summary, pay
 ## Stage 4 Laboratory API
 
 All routes are authenticated under /api/v1. POST /lab/run validates an Experiment and returns a versioned Snapshot. Validation of malformed schema returns 422. A syntactically valid experiment with invalid engine inputs returns a safe error in the snapshot. POST /lab/projects computes and saves a new snapshot. GET /lab/projects?offset=0 returns up to 20 metadata entries. GET, PUT and DELETE /lab/projects/{id} reopen, rename and delete owned projects. POST /lab/projects/{id}/copy duplicates an owned result with a new ID. GET /lab/chat/{rid} restores a verified conversation card and enforces ownership. GET /lab/examples serves synthetic inputs. GET /lab/benchmark computes the version 1 examples and measured timing. [Generated TypeScript contracts](packages/contracts/api.ts).
+
+## Phase 5 and 6 contracts
+
+[Exam contracts](docs/EXAMS.md#api) cover saved schedules and formative testing. [Live and document contracts](docs/LIVE_DOCUMENTS.md#contracts) cover consent, limited token issuance and private page retrieval. The [OpenAPI types](packages/contracts/api.ts) are generated from the local API.

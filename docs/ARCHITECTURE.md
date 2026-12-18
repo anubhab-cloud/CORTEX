@@ -44,3 +44,7 @@ Provider unavailable → deterministic lab remains usable; assistant reports una
 ## Stage 4 Laboratory
 
 The protected Next.js workspace sends a typed Experiment to FastAPI. The lab dispatcher invokes pure Python engines for graph search, logic, Horn rules or grid simulation. A Snapshot carries inputs and verified results to the replay renderer. PostgreSQL stores private saved snapshots and existing chat history stores laboratory cards. See [laboratory guide](AI_LABORATORY.md).
+
+## Phase 5 and 6 data flow
+
+The exam center sends typed inputs to FastAPI. The planner, quiz scorer and viva handlers produce locally computed results and owner-scoped snapshots. The PDF worker returns extracted pages to the API. The document viewer queries them with ownership checks before rendering text and citations. Gemini Live uses a consent-gated session mint and a browser WebSocket with scoped credentials. Voice audio remains outside CORTEX persistence.

@@ -26,3 +26,11 @@ Under /api/v1, all routes require a signed-in user.
 | GET /quizzes/attempts | Ten most recent submitted quiz results |
 
 Migration 0005 creates owner-scoped study_plans and exam_quizzes, with indexes for recent history. The rollback drops both tables. Dates follow the server's civil day. Availability is expressed as two recurring daily budgets. Fixed review blocks, the local synthetic bank and synchronous search bound the scope. Timed exams, generated questions and viva are outside this workflow.
+
+## Rescheduling and assessment evidence
+
+Reserve minutes per day and override individual selected-topic durations before previewing. Edits produce a fresh preview. Once a plan exists, the exam center posts to /plans/{id}/recalculate with the current constraints and shows the count of newly added or moved blocks. A revision can only replace the latest saved version. If another proposal is confirmed first, stale revisions are rejected. Saved snapshots remain in history.
+
+GET /analytics/learning counts up to five recent scored submissions per enrolled topic and gives a deterministic recommendation. Below half correct recommends foundational review. At least three consecutive correct attempts recommends an application example. Other evidence recommends continued concept practice.
+
+POST /viva/sessions opens a locally curated text viva for up to three topics, prioritizing topics with weaker recorded performance. POST /viva/{id}/answer records an ordered response and returns a course reference and cue feedback. A missing reference cue can trigger a concrete-example follow-up once per topic. The cue check does not grade paraphrases and cannot establish conceptual correctness. Viva answers remain private.

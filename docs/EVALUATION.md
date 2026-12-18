@@ -27,3 +27,7 @@ Test layers: pytest pure functions; API integration against isolated test DB and
 ## Stage 4 deterministic evaluation
 
 The evaluation screen executes a nine-check version 1 fixture and reports results and measured duration. Export preserves the fixture version. See [benchmarks](ALGORITHM_BENCHMARKS.md) for the observed scope and [evidence](EVIDENCE.md#stage-4) for test commands.
+
+## Phase 5 and 6 evaluation
+
+Verify feasible and exhausted plans independently, stale confirmations, reuse of quiz results, viva follow-up and PDF isolation. Live session fixture tests cover consent, model scope, per-student quota and closure. Browser tests cover microphone denial before minting. Real voice latency and recognition quality require project access and must be evaluated separately. See the [evidence](EVIDENCE.md#phases-5-and-6).
