@@ -60,8 +60,30 @@ for (const width of [360, 768, 1440])
     await expect(
       page.getByRole("heading", { name: /Score [01] of 1/ }),
     ).toBeVisible();
+    if (width === 1440) {
+      await page.getByRole("button", { name: "Start text viva" }).click();
+      await page
+        .getByRole("textbox", { name: /in your own words/ })
+        .fill("It is a graph traversal.");
+      await page.getByRole("button", { name: "Review response" }).click();
+      await expect(
+        page.getByRole("textbox", { name: /Try a concrete example/ }),
+      ).toBeVisible();
+      await page
+        .getByRole("textbox", { name: /Try a concrete example/ })
+        .fill("Expand the next level.");
+      await page.getByRole("button", { name: "Review response" }).click();
+      await expect(page.getByText(/Viva complete/)).toBeVisible();
+      await page
+        .getByRole("spinbutton", { name: /breadth.first.*block minutes/i })
+        .fill("30");
+      await page.getByRole("button", { name: "Preview plan" }).click();
+      await expect(page.getByText(/1 new or moved blocks/)).toBeVisible();
+      await page.getByRole("button", { name: "Confirm and save" }).click();
+      await expect(page.getByText(/Exam on .* blocks/)).toHaveCount(2);
+    }
     await page.reload();
-    await expect(page.getByText(/Exam on .* blocks/)).toBeVisible();
+    await expect(page.getByText(/Exam on .* blocks/).first()).toBeVisible();
     await expect(page.getByText(/^[01] of 1 correct$/)).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
