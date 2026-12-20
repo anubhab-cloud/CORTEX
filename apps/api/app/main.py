@@ -14,6 +14,7 @@ from . import academic, auth, documents, exams, lab, live, rooms, study, vision,
 from .ai import actions, api, history
 from .core import Settings
 from .database import pool
+from .room_calls import router as room_calls_router
 from .routes import health, router
 
 settings = Settings()
@@ -46,6 +47,7 @@ app.include_router(live.router, prefix="/api/v1")
 app.include_router(viva.router, prefix="/api/v1")
 app.include_router(vision.router, prefix="/api/v1")
 app.include_router(rooms.router, prefix="/api/v1")
+app.include_router(room_calls_router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 
