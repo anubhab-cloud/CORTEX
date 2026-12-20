@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api, ApiError, message, Models } from "@/lib/api";
 import { useStudent } from "./student";
 import { TeachingBoard } from "./teaching-board";
+import { RoomAudio } from "./room-audio";
 
 type Room = Models["RoomView"];
 export function Rooms() {
@@ -114,7 +115,10 @@ export function Rooms() {
         Host an invitation-only study space with shared graph cards and text
         discussion.
       </p>
-      <p>Room audio, video and translated captions are unavailable.</p>
+      <p>
+        Direct audio is available between two members on a reachable network.
+        Video and translated captions remain unavailable.
+      </p>
       {error && <p role="alert">{error}</p>}
       <div className="grid gap-4 md:grid-cols-2 py-4">
         <form
@@ -304,6 +308,12 @@ export function Rooms() {
               </button>
             </div>
           )}
+          <RoomAudio
+            key={room.id + "/audio"}
+            room={room.id}
+            account={account.id}
+            peers={room.members.filter((m) => m.id !== room.self_id)}
+          />
           <TeachingBoard
             key={room.id}
             items={room.board.elements}

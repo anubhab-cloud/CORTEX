@@ -32,6 +32,7 @@ export function TeachingBoard({
     [error, fail] = useState(""),
     [trace, show] = useState<Models["Snapshot"]>();
   const [removed, remember] = useState<Card>();
+  const [editing, setEditing] = useState<{ id: string; content: string }>();
   async function add(card: Card) {
     if (await apply({ action: "add", card })) {
       text("");
@@ -69,10 +70,61 @@ export function TeachingBoard({
       </p>
       {error && <p role="alert">{error}</p>}
       <div className="grid gap-3">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <article key={item.id} className="rounded-xl border p-4 break-words">
             {item.card.type === "note" ? (
-              <p className="whitespace-pre-wrap">{item.card.content}</p>
+              editing?.id === item.id ? (
+                <form
+                  className="grid gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (
+                      await apply({
+                        action: "edit_note",
+                        id: item.id,
+                        content: editing.content,
+                      })
+                    )
+                      setEditing(undefined);
+                  }}
+                >
+                  <label>
+                    Edit teaching note
+                    <textarea
+                      className="field"
+                      required
+                      maxLength={1200}
+                      value={editing.content}
+                      onChange={(e) =>
+                        setEditing({ ...editing, content: e.target.value })
+                      }
+                    />
+                  </label>
+                  <button className="btn" disabled={!editing.content.trim()}>
+                    Save note edit
+                  </button>
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => setEditing(undefined)}
+                  >
+                    Cancel note edit
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <p className="whitespace-pre-wrap">{item.card.content}</p>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      if (item.card.type === "note")
+                        setEditing({ id: item.id, content: item.card.content });
+                    }}
+                  >
+                    Edit note
+                  </button>
+                </>
+              )
             ) : item.card.type === "practice" ? (
               <>
                 <h3>{item.card.title}</h3>
@@ -128,16 +180,49 @@ export function TeachingBoard({
                 </div>
               </>
             )}
-            <button
-              className="link mt-3"
-              disabled={item.card.type === "practice" && !host}
-              onClick={async () => {
-                if (await apply({ action: "remove", id: item.id }))
-                  remember(item.card);
-              }}
-            >
-              Remove card
-            </button>
+            <div className="flex flex-wrap gap-3 mt-3">
+              <button
+                className="link"
+                disabled={
+                  index === 0 || (item.card.type === "practice" && !host)
+                }
+                onClick={() =>
+                  void apply({
+                    action: "move",
+                    id: item.id,
+                    position: index - 1,
+                  })
+                }
+              >
+                Move up
+              </button>
+              <button
+                className="link"
+                disabled={
+                  index === items.length - 1 ||
+                  (item.card.type === "practice" && !host)
+                }
+                onClick={() =>
+                  void apply({
+                    action: "move",
+                    id: item.id,
+                    position: index + 1,
+                  })
+                }
+              >
+                Move down
+              </button>
+              <button
+                className="link mt-3"
+                disabled={item.card.type === "practice" && !host}
+                onClick={async () => {
+                  if (await apply({ action: "remove", id: item.id }))
+                    remember(item.card);
+                }}
+              >
+                Remove card
+              </button>
+            </div>
           </article>
         ))}
       </div>

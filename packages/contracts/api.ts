@@ -1310,6 +1310,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rooms/{room}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current */
+        get: operations["current_api_v1_rooms__room__call_get"];
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_rooms__room__call_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{room}/call/{call}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_api_v1_rooms__room__call__call__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rooms/{room}/call/{call}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End */
+        delete: operations["end_api_v1_rooms__room__call__call__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -1520,7 +1572,7 @@ export interface components {
             /** Revision */
             revision: number;
             /** Change */
-            change: components["schemas"]["Add"] | components["schemas"]["Remove"];
+            change: components["schemas"]["Add"] | components["schemas"]["Remove"] | components["schemas"]["MoveCard"] | components["schemas"]["EditBoardNote"];
         };
         /** BoardNote */
         BoardNote: {
@@ -1696,6 +1748,11 @@ export interface components {
         };
         /** Decision */
         Decision: Record<string, never>;
+        /** Description */
+        Description: {
+            /** Sdp */
+            sdp: string;
+        };
         /** Document */
         Document: {
             /**
@@ -1726,6 +1783,21 @@ export interface components {
              * @default 1
              */
             w: number;
+        };
+        /** EditBoardNote */
+        EditBoardNote: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "edit_note";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Content */
+            content: string;
         };
         /** Element */
         Element: {
@@ -2263,6 +2335,21 @@ export interface components {
             /** Action */
             action: string;
         };
+        /** MoveCard */
+        MoveCard: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            action: "move";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+        };
         /** Node */
         Node: {
             /** Id */
@@ -2288,6 +2375,16 @@ export interface components {
             topic_id: string;
             /** Body */
             body: string;
+        };
+        /** Offer */
+        Offer: {
+            /** Sdp */
+            sdp: string;
+            /**
+             * Recipient
+             * Format: uuid
+             */
+            recipient: string;
         };
         /** Passage */
         Passage: {
@@ -2507,6 +2604,35 @@ export interface components {
             /** Difficult */
             difficult: boolean;
         };
+        /** RoomCall */
+        RoomCall: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Caller
+             * Format: uuid
+             */
+            caller: string;
+            /**
+             * Recipient
+             * Format: uuid
+             */
+            recipient: string;
+            /** Offer */
+            offer: string;
+            /** Answer */
+            answer: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Incoming */
+            incoming: boolean;
+        };
         /** RoomItem */
         RoomItem: {
             /**
@@ -2544,6 +2670,11 @@ export interface components {
             title: string;
             /** Host */
             host: boolean;
+            /**
+             * Self Id
+             * Format: uuid
+             */
+            self_id: string;
             /** Members */
             members: components["schemas"]["Member"][];
             /** Messages */
@@ -5618,6 +5749,136 @@ export interface operations {
             header?: never;
             path: {
                 room: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_api_v1_rooms__room__call_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomCall"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_rooms__room__call_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Offer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomCall"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_v1_rooms__room__call__call__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room: string;
+                call: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Description"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_api_v1_rooms__room__call__call__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room: string;
+                call: string;
             };
             cookie?: never;
         };
