@@ -1,0 +1,45 @@
+name: cortex-production
+services:
+  api:
+    build:
+      context: ../apps/api
+    env_file:
+      - ${CORTEX_API_ENV:?Provide an ignored API environment file}
+    environment:
+      APP_ENV: production
+    expose: ["8000"]
+    networks: [backend]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/ready',timeout=3).close()"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+  proxy:
+    image: caddy:2.10-alpine
+    environment:
+      CORTEX_API_HOST: ${CORTEX_API_HOST:?Set the HTTPS API hostname}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports: ["80:80", "443:443", "443:443/udp"]
+    networks:
+      backend:
+        ipv4_address: 172.29.253.2
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - proxy_config:/config
+    restart: unless-stopped
+volumes:
+  tls:
+  proxy_config:
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: 172.29.253.0/24

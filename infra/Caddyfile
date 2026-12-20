@@ -1,0 +1,13 @@
+{$CORTEX_API_HOST} {
+    header Strict-Transport-Security "max-age=31536000"
+    request_body {
+        max_size 3MB
+    }
+    reverse_proxy api:8000 {
+        flush_interval -1
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 75s
+        }
+    }
+}

@@ -1,0 +1,78 @@
+name: Quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_DB: cortex
+          POSTGRES_USER: cortex
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cortex -d cortex"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://cortex:synthetic-ci-only@127.0.0.1:5432/cortex
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install uv==0.12.13
+      - run: npm ci
+      - run: uv sync --directory apps/api --locked
+      - name: Migrate and seed isolated test database
+        working-directory: apps/api
+        run: |
+          uv run --locked alembic upgrade head
+          uv run --locked python -m app.seed
+          uv run --locked python -m app.ai.retrieval
+      - name: Python checks
+        working-directory: apps/api
+        run: |
+          uv run --locked ruff check app tests
+          uv run --locked mypy --strict app tests
+          uv run --locked pytest -q
+          uv run --locked python -m app.verification
+          uv audit --locked
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Browser integration
+        run: |
+          uv run --directory apps/api --locked uvicorn app.main:app --no-access-log > api-ci.log 2>&1 &
+          npm run start -w apps/web -- --hostname 127.0.0.1 > web-ci.log 2>&1 &
+          trap 'jobs -pr | xargs -r kill' EXIT
+          curl --fail --silent --retry 25 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/v1/ready
+          curl --fail --silent --retry 25 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ > /dev/null
+          npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: quality-diagnostics
+          path: |
+            api-ci.log
+            web-ci.log
+            apps/web/test-results
