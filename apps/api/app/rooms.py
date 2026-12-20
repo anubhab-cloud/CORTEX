@@ -97,9 +97,23 @@ class Remove(Input):
     id: UUID
 
 
+class MoveCard(Input):
+    action: Literal["move"]
+    id: UUID
+    position: int = Field(ge=0, le=19)
+
+
+class EditBoardNote(Input):
+    action: Literal["edit_note"]
+    id: UUID
+    content: Body
+
+
 class BoardAction(Input):
     revision: int = Field(ge=0)
-    change: Annotated[Add | Remove, Field(discriminator="action")]
+    change: Annotated[
+        Add | Remove | MoveCard | EditBoardNote, Field(discriminator="action")
+    ]
 
 
 class Board(BaseModel):
@@ -108,6 +122,7 @@ class Board(BaseModel):
 
 
 class RoomView(RoomItem):
+    self_id: UUID
     members: list[Member]
     messages: list[RoomMessage]
     board: Board
@@ -273,6 +288,10 @@ def state(room: UUID, db: DB, user: User) -> RoomView:
     ]
     return RoomView(
         **item.model_dump(),
+        self_id=db.scalar(
+            text("SELECT id FROM study_room_members WHERE room_id=:r AND user_id=:u"),
+            {"r": room, "u": user.id},
+        ),
         members=members,
         messages=list(reversed(messages)),
         board=Board(
@@ -306,7 +325,17 @@ def board(room: UUID, data: BoardAction, db: DB, user: User) -> Board:
             raise HTTPException(404)
         if isinstance(target.card, PracticeCard) and not member.host:
             raise HTTPException(403)
-        cards = [c for c in cards if c.id != data.change.id]
+        if isinstance(data.change, MoveCard):
+            if data.change.position >= len(cards):
+                raise HTTPException(422)
+            cards.remove(target)
+            cards.insert(data.change.position, target)
+        elif isinstance(data.change, EditBoardNote):
+            if not isinstance(target.card, BoardNote):
+                raise HTTPException(422)
+            target.card.content = data.change.content
+        else:
+            cards = [c for c in cards if c.id != data.change.id]
     db.execute(
         text("UPDATE study_rooms SET revision=revision+1,board=:b WHERE id=:r"),
         {"r": room, "b": Jsonb([c.model_dump(mode="json") for c in cards])},
