@@ -16,6 +16,7 @@ from .core import Settings
 from .database import pool
 from .room_calls import router as room_calls_router
 from .routes import health, router
+from .verification import router as verification_router
 
 settings = Settings()
 
@@ -31,7 +32,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             engine.dispose()
 
 
-app = FastAPI(title="CORTEX", version="1.0", lifespan=lifespan)
+app = FastAPI(
+    title="CORTEX",
+    version="1.0",
+    lifespan=lifespan,
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
+)
 app.add_api_route("/health", health, methods=["GET"])
 app.include_router(router, prefix="/api/v1")
 app.state.settings = settings
@@ -48,6 +56,7 @@ app.include_router(viva.router, prefix="/api/v1")
 app.include_router(vision.router, prefix="/api/v1")
 app.include_router(rooms.router, prefix="/api/v1")
 app.include_router(room_calls_router, prefix="/api/v1")
+app.include_router(verification_router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 
@@ -90,6 +99,9 @@ async def observe(
         response = error(request, 500)
     response.headers["X-Request-ID"] = request.state.id
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
     logging.getLogger("uvicorn.error").info(
         json.dumps(
             {

@@ -53,6 +53,18 @@ class Settings(BaseSettings):
             raise ValueError("Overlap must be smaller than the chunk size")
         return self
 
+    @model_validator(mode="after")
+    def production_requirements(self) -> "Settings":
+        if self.app_env == "production":
+            if self.database_url is None:
+                raise ValueError("Production requires DATABASE_URL")
+            if any(
+                not origin.startswith("https://")
+                for origin in self.cors_allowed_origins.split(",")
+            ):
+                raise ValueError("Production requires explicit HTTPS browser origins")
+        return self
+
     @property
     def ai_state(self) -> str:
         if (
