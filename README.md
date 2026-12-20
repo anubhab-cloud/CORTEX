@@ -96,3 +96,7 @@ Open [AI Laboratory](http://127.0.0.1:3000/lab) after logging in. Try graph sear
 ## Phase 5 and 6 local demo
 
 Open /exam for study planning, quiz feedback, evidence-based recommendations and text viva. Open /live for the private PDF library, page citations and optional realtime voice. Apply migrations through 0008. [Exam workflow](docs/EXAMS.md) · [Voice setup and privacy](docs/LIVE_DOCUMENTS.md).
+
+## Phase 7 local preview
+
+Open /live for selected visual frames or /rooms for invite-only discussion, shared graph cards and direct audio. Apply migrations through 0010. [Phase 7 guide](docs/PHASE7.md).

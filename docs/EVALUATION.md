@@ -31,3 +31,7 @@ The evaluation screen executes a nine-check version 1 fixture and reports result
 ## Phase 5 and 6 evaluation
 
 Verify feasible and exhausted plans independently, stale confirmations, reuse of quiz results, viva follow-up and PDF isolation. Live session fixture tests cover consent, model scope, per-student quota and closure. Browser tests cover microphone denial before minting. Real voice latency and recognition quality require project access and must be evaluated separately. See the [evidence](EVIDENCE.md#phases-5-and-6).
+
+## Phase 7 deterministic and browser checks
+
+Use two independent synthetic accounts. Test invitation expiry and single use, board revision conflict, shared board updates, deterministic graph replay and membership removal. Use a synthetic capture track for browser permission and cleanup tests. Measure provider, camera hardware and multi-device media behavior only through separately approved live checks.

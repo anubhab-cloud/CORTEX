@@ -89,3 +89,7 @@ All routes are authenticated under /api/v1. POST /lab/run validates an Experimen
 ## Phase 5 and 6 contracts
 
 [Exam contracts](docs/EXAMS.md#api) cover saved schedules and formative testing. [Live and document contracts](docs/LIVE_DOCUMENTS.md#contracts) cover consent, limited token issuance and private page retrieval. The [OpenAPI types](packages/contracts/api.ts) are generated from the local API.
+
+## Phase 7 contracts
+
+[Visual and room contracts](docs/PHASE7.md#api-and-data) define one-frame extraction, room membership, optimistic board writes and discussion. Optional provider use defaults off.

@@ -29,3 +29,7 @@ Each data view supports loading, empty, error, offline, permission denied and re
 
 ## Acceptance
 Check 360, 768, 1440 widths; keyboard all main workflows; no mock success state in live/demo modes; real vs fixture mode visually distinct. Use evidence rather than invented claims on landing page.
+
+## Phase 7 review controls
+
+Use /live to preview a local source, explicitly select a frame and choose analysis. Keep the browser capture status distinct from provider availability. The room prioritizes graph and note cards, with a compact membership list and discussion. Study data remains readable when a service is unavailable.

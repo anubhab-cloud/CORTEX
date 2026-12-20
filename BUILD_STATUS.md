@@ -12,7 +12,8 @@ Stage 2 passed local acceptance on Windows on 18 December 2026. [Commands, resul
 | 4 | Local lab verified, provider explanation pending | Revision 0004, 136 backend tests, 19 Chromium tests. [Evidence](docs/EVIDENCE.md#stage-4) |
 | 5 | Local planning, quiz and formative viva verified. Expanded assessment pending. | Confirmed plan revisions, server-side scoring, response-derived recommendations and text viva |
 | 6 | Private documents and voice setup verified locally. Live provider gate open. | Page citations, private deletion, consent, token fixture and mic-denied fallback |
-| 7–8 | Not started | none |
+| 7 | Local visual canvas, private collaboration and direct audio. Full gate open. | 0010, validated frames, invitations, synchronized cards, private practice, room calls |
+| 8 | Not started | none |
 
 Open decisions include faculty approval, initial course and material permissions, model availability, language review, budget, hosting, authentication provider, repository visibility and final design. No cloud resources were provisioned. No provider calls or accuracy measurements were made.
 

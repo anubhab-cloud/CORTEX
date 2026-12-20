@@ -37,3 +37,7 @@ An allowlisted intent selects a search, comparison, truth table, unification, Ho
 ## Planning, assessment and voice workflows
 
 Schedule actions run in the bounded Python planner. Confirmation persists the exact feasible proposal. Quiz keys and viva reference text come from the course catalog. Viva's lexical cue check selects follow-up questions and awards no grades. Reviewed live transcript text can become an editable assistant draft. The existing text assistant validates tools and persistent actions when the student submits that draft.
+
+## Phase 7 constrained visual extraction
+
+Visual input is untrusted. The provider emits bounded structured extraction and uncertainty notes, with no tool bindings. A learner reviews graph inputs before dispatch to the deterministic lab. Room board commands are explicit, typed user submissions.

@@ -49,3 +49,7 @@ P0 is the grading-safe core; P1 is the flagship demonstration expansion. P2 foll
 
 ## Release gates
 No fabricated results, misleading live traces or unreviewed official data. All P0 acceptance criteria must pass; any missing P1/P2 features clearly labeled. Faculty scope approval, model availability, budget and data permissions remain open.
+
+## Phase 7 local checkpoint
+
+Two signed-in students can study in a shared room, exchange text and run deterministic graphs. Selected camera and screen frames require a separate analysis action. The complete multilingual media demonstration remains an acceptance goal.

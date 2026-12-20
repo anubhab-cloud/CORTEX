@@ -149,3 +149,27 @@ The browser document flow records real extraction time in the UI. The English lo
 
 The final responsive feature rerun passed all five cases in 13.0 s after correcting the mobile file-input overflow. The one-page synthetic PDF shown in the captured browser run took 496 ms to extract. This is one local observation. GitHub reported that the repository is public and uses main as its default branch. Screenshots and fixtures contain synthetic inputs only.
 The final backend tree with the patched PDF parser passed all 143 tests in 53.87 s.
+
+## Phase 7
+
+The audit started at 73c647f on main. The local baseline passed 143 backend tests at migration 0008. Prior Phase 6 evidence verified the document library and disabled voice fallback. No configured project could verify live voice or multimodal calls.
+
+| Verification | Observed result |
+|---|---|
+| alembic current | 0009 on local PostgreSQL |
+| ruff check app tests and mypy --strict app tests | Passed |
+| pytest -q --tb=short | 145 passed in 57.59 s. Final targeted room tests independently passed with the private practice card extension. |
+| npm run lint, npm run typecheck and npm run build | Passed after renaming room schema components that collided with existing chat and notes types. |
+| npm test | 28 passed in 2.3 minutes. First Phase 7 run selected both the page alerts and route announcer. Exact text selectors resolved the test failures. |
+| Room board propagation | 1,426 ms at 360 px, 1,398 ms at 768 px and 1,423 ms at 1440 px. Measured from user click until a new note became visible in a second Chromium context on the same machine. Poll cadence is two seconds. |
+| Provider visual analysis | Used a controlled server fixture for output and limits. Actual model media, translated captions and provider charges were not measured. |
+
+[Mobile room](screens/stage7/rooms-360.png) · [Tablet room](screens/stage7/rooms-768.png) · [Desktop room](screens/stage7/rooms-1440.png) · [Local capture canvas](screens/stage7/visual-1440.png)
+
+Screenshots contain synthetic accounts and media. Local capture cleanup was exercised using a synthetic MediaStream track. Physical cameras and a supported browser screen picker require manual verification. Room media transport, translated captions, room AI participation and the complete group assessment and media demonstration remain pending. [Reproduction instructions](DEMO.md#phase-7-local-faculty-demo).
+
+### Phase 7 continuation
+
+The backend suite passed 146 tests at migration 0010. The final focused room suite passed both tests, including stale edit rejection, board reordering, signaling isolation and call revocation. The production build, lint and TypeScript checks passed again.
+
+The final Phase 7 Chromium run passed four tests in 56.4 s. The desktop test used two local Chromium contexts with separate student accounts, real WebRTC transport and a synthetic oscillator as microphone input. The measured time from opening the audio call to receipt of an unmuted remote track was 3,829 ms in that single run. Ending the call stopped the microphone track. Mobile, tablet and desktop room note propagation measured 1,409 ms, 1,466 ms and 1,424 ms respectively in the new run. Different-device hardware and network traversal, translated captions, camera-provider extraction and provider billing remain unverified.

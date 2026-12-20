@@ -50,3 +50,9 @@ The lab_projects table stores UUID, owner foreign key, displayed name, creation 
 ## Phase 5 and 6 migrations
 
 Revision 0005 adds study plans and quiz snapshots. Revision 0006 adds private documents with cascading page rows. Revision 0007 adds consented live session issuance and closure metadata. Revision 0008 adds private viva prompts and turn snapshots. All rows with user-level state are owned by an account. No raw PDF or audio bytes are retained by CORTEX.
+
+## Phase 7 migration 0009
+
+Study rooms store a title, owner, versioned board and creation timestamp. Membership has a room-local ID and alias, linked to an authenticated account. Single-use invites store digests and expiration. Room messages store plaintext and an alias. Deleting a room cascades to membership, invitations and discussion. Visual frames have no storage path.
+
+Migration 0010 adds a single active audio invitation per room with caller and recipient member IDs. Composite foreign keys revoke signaling on member removal. Offers and answers expire after fifteen minutes and are deleted when either participant ends the call. CORTEX does not retain audio.

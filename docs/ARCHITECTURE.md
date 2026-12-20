@@ -48,3 +48,7 @@ The protected Next.js workspace sends a typed Experiment to FastAPI. The lab dis
 ## Phase 5 and 6 data flow
 
 The exam center sends typed inputs to FastAPI. The planner, quiz scorer and viva handlers produce locally computed results and owner-scoped snapshots. The PDF worker returns extracted pages to the API. The document viewer queries them with ownership checks before rendering text and citations. Gemini Live uses a consent-gated session mint and a browser WebSocket with scoped credentials. Voice audio remains outside CORTEX persistence.
+
+## Phase 7
+
+The client captures video locally and encodes one reviewed JPEG. Authenticated FastAPI calls a separately enabled Gemini adapter. Pydantic validates the extraction, and the existing lab operates on the reviewed graph. Study rooms use authenticated polling and transactional board revisions. [Architecture and limits](PHASE7.md).

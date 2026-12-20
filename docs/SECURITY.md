@@ -29,3 +29,7 @@ Treat all content as untrusted. Intent filters and evidence screening are partia
 ## Phase 5 and 6 privacy
 
 Study proposals expire after 30 minutes. Assessment snapshots constrain grading to the issued questions and signed-in user. PDF parsing runs with a reduced environment and a subprocess timeout. Page search and deletion enforce ownership and raw PDF bytes are discarded after extraction. Avoid uploading sensitive records to the local demo. Live issuance requires explicit opt-in and a scoped ephemeral token. Audio goes directly to Gemini. A microphone indicator only appears when capture is active. Browser transcripts can be cleared, and text submitted through the assistant then follows the existing conversation retention policy. [Provider and parser details](LIVE_DOCUMENTS.md).
+
+## Phase 7 privacy
+
+Room creation and every read or write require authenticated membership or a valid invitation as appropriate. Only the host revokes participants or closes a room. Capture requires a browser gesture and permission. Stopping or unmounting stops the video tracks. Only approved one-shot visual requests can transmit a frame. Provider mode is disabled by default. [Limits and remaining gates](PHASE7.md).
