@@ -1,0 +1,815 @@
+{
+  "version": "phase8-v1",
+  "cases": [
+    {
+      "name": "BFS weighted",
+      "category": "Search",
+      "input": "weighted",
+      "expected": "goal:6",
+      "actual": "goal:6",
+      "duration_us": 370,
+      "status": "pass"
+    },
+    {
+      "name": "BFS unweighted",
+      "category": "Search",
+      "input": "unweighted",
+      "expected": "goal:2",
+      "actual": "goal:2",
+      "duration_us": 250,
+      "status": "pass"
+    },
+    {
+      "name": "BFS unreachable",
+      "category": "Search",
+      "input": "unreachable",
+      "expected": "unreachable:None",
+      "actual": "unreachable:None",
+      "duration_us": 95,
+      "status": "pass"
+    },
+    {
+      "name": "DFS weighted",
+      "category": "Search",
+      "input": "weighted",
+      "expected": "goal:4",
+      "actual": "goal:4",
+      "duration_us": 121,
+      "status": "pass"
+    },
+    {
+      "name": "DFS unweighted",
+      "category": "Search",
+      "input": "unweighted",
+      "expected": "goal:3",
+      "actual": "goal:3",
+      "duration_us": 154,
+      "status": "pass"
+    },
+    {
+      "name": "DFS unreachable",
+      "category": "Search",
+      "input": "unreachable",
+      "expected": "unreachable:None",
+      "actual": "unreachable:None",
+      "duration_us": 72,
+      "status": "pass"
+    },
+    {
+      "name": "UCS weighted",
+      "category": "Search",
+      "input": "weighted",
+      "expected": "goal:4",
+      "actual": "goal:4",
+      "duration_us": 140,
+      "status": "pass"
+    },
+    {
+      "name": "UCS unweighted",
+      "category": "Search",
+      "input": "unweighted",
+      "expected": "goal:2",
+      "actual": "goal:2",
+      "duration_us": 202,
+      "status": "pass"
+    },
+    {
+      "name": "UCS unreachable",
+      "category": "Search",
+      "input": "unreachable",
+      "expected": "unreachable:None",
+      "actual": "unreachable:None",
+      "duration_us": 94,
+      "status": "pass"
+    },
+    {
+      "name": "A* weighted",
+      "category": "Search",
+      "input": "weighted",
+      "expected": "goal:4",
+      "actual": "goal:4",
+      "duration_us": 212,
+      "status": "pass"
+    },
+    {
+      "name": "A* unweighted",
+      "category": "Search",
+      "input": "unweighted",
+      "expected": "goal:2",
+      "actual": "goal:2",
+      "duration_us": 355,
+      "status": "pass"
+    },
+    {
+      "name": "A* unreachable",
+      "category": "Search",
+      "input": "unreachable",
+      "expected": "unreachable:None",
+      "actual": "unreachable:None",
+      "duration_us": 114,
+      "status": "pass"
+    },
+    {
+      "name": "P or not P",
+      "category": "Logic",
+      "input": "P or not P",
+      "expected": "tautology",
+      "actual": "tautology",
+      "duration_us": 317,
+      "status": "pass"
+    },
+    {
+      "name": "P and not P",
+      "category": "Logic",
+      "input": "P and not P",
+      "expected": "contradiction",
+      "actual": "contradiction",
+      "duration_us": 71,
+      "status": "pass"
+    },
+    {
+      "name": "P",
+      "category": "Logic",
+      "input": "P",
+      "expected": "contingency",
+      "actual": "contingency",
+      "duration_us": 33,
+      "status": "pass"
+    },
+    {
+      "name": "P implies P",
+      "category": "Logic",
+      "input": "P implies P",
+      "expected": "tautology",
+      "actual": "tautology",
+      "duration_us": 43,
+      "status": "pass"
+    },
+    {
+      "name": "(P and Q) implies P",
+      "category": "Logic",
+      "input": "(P and Q) implies P",
+      "expected": "tautology",
+      "actual": "tautology",
+      "duration_us": 70,
+      "status": "pass"
+    },
+    {
+      "name": "P and",
+      "category": "Logic",
+      "input": "P and",
+      "expected": "invalid input",
+      "actual": "invalid input",
+      "duration_us": 14,
+      "status": "pass"
+    },
+    {
+      "name": "Q(A)",
+      "category": "Logic",
+      "input": "P(A) | P(x) -> Q(x) | Q(A)",
+      "expected": "entailed",
+      "actual": "entailed",
+      "duration_us": 480,
+      "status": "pass"
+    },
+    {
+      "name": "Q(B)",
+      "category": "Logic",
+      "input": "P(A) | P(x) -> Q(x) | Q(B)",
+      "expected": "unknown",
+      "actual": "unknown",
+      "duration_us": 117,
+      "status": "pass"
+    },
+    {
+      "name": "P(A)",
+      "category": "Logic",
+      "input": "!P(A) |  | P(A)",
+      "expected": "explicitly contradicted",
+      "actual": "explicitly contradicted",
+      "duration_us": 56,
+      "status": "pass"
+    },
+    {
+      "name": "R(A)",
+      "category": "Logic",
+      "input": "P(A) | P(x) -> Q(x)\nQ(x) -> R(x) | R(A)",
+      "expected": "entailed",
+      "actual": "entailed",
+      "duration_us": 112,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [55]; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily [55]; prerequisite complete False; cap 200",
+      "expected": "feasible:A,B",
+      "actual": "feasible:A,B",
+      "duration_us": 574,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [54]; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily [54]; prerequisite complete False; cap 200",
+      "expected": "infeasible:",
+      "actual": "infeasible:",
+      "duration_us": 65,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [30, 25]; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily [30, 25]; prerequisite complete False; cap 200",
+      "expected": "feasible:A,B",
+      "actual": "feasible:A,B",
+      "duration_us": 103,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [25, 30]; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily [25, 30]; prerequisite complete False; cap 200",
+      "expected": "infeasible:",
+      "actual": "infeasible:",
+      "duration_us": 58,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [60]; prerequisite complete False; cap 0",
+      "category": "Planning",
+      "input": "Daily [60]; prerequisite complete False; cap 0",
+      "expected": "limit:",
+      "actual": "limit:",
+      "duration_us": 39,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [25]; prerequisite complete True; cap 200",
+      "category": "Planning",
+      "input": "Daily [25]; prerequisite complete True; cap 200",
+      "expected": "feasible:B",
+      "actual": "feasible:B",
+      "duration_us": 38,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [24]; prerequisite complete True; cap 200",
+      "category": "Planning",
+      "input": "Daily [24]; prerequisite complete True; cap 200",
+      "expected": "infeasible:",
+      "actual": "infeasible:",
+      "duration_us": 23,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [0, 55]; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily [0, 55]; prerequisite complete False; cap 200",
+      "expected": "feasible:A,B",
+      "actual": "feasible:A,B",
+      "duration_us": 63,
+      "status": "pass"
+    },
+    {
+      "name": "Daily [0, 25]; prerequisite complete True; cap 200",
+      "category": "Planning",
+      "input": "Daily [0, 25]; prerequisite complete True; cap 200",
+      "expected": "feasible:B",
+      "actual": "feasible:B",
+      "duration_us": 42,
+      "status": "pass"
+    },
+    {
+      "name": "Daily []; prerequisite complete False; cap 200",
+      "category": "Planning",
+      "input": "Daily []; prerequisite complete False; cap 200",
+      "expected": "infeasible:",
+      "actual": "infeasible:",
+      "duration_us": 21,
+      "status": "pass"
+    },
+    {
+      "name": "BFS",
+      "category": "Grounded answer",
+      "input": "BFS",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "DFS",
+      "category": "Grounded answer",
+      "input": "DFS",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "UCS",
+      "category": "Grounded answer",
+      "input": "UCS",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "A*",
+      "category": "Grounded answer",
+      "input": "A*",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Admissibility",
+      "category": "Grounded answer",
+      "input": "Admissibility",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Consistency",
+      "category": "Grounded answer",
+      "input": "Consistency",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "PEAS",
+      "category": "Grounded answer",
+      "input": "PEAS",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Agent state",
+      "category": "Grounded answer",
+      "input": "Agent state",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Implication",
+      "category": "Grounded answer",
+      "input": "Implication",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Unification",
+      "category": "Grounded answer",
+      "input": "Unification",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Forward chaining",
+      "category": "Grounded answer",
+      "input": "Forward chaining",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Backward chaining",
+      "category": "Grounded answer",
+      "input": "Backward chaining",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Horn clauses",
+      "category": "Grounded answer",
+      "input": "Horn clauses",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Graph edge",
+      "category": "Grounded answer",
+      "input": "Graph edge",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Cycle",
+      "category": "Grounded answer",
+      "input": "Cycle",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Priority queue",
+      "category": "Grounded answer",
+      "input": "Priority queue",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Study constraint",
+      "category": "Grounded answer",
+      "input": "Study constraint",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Revision",
+      "category": "Grounded answer",
+      "input": "Revision",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Truth table",
+      "category": "Grounded answer",
+      "input": "Truth table",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Heuristic",
+      "category": "Grounded answer",
+      "input": "Heuristic",
+      "expected": "Expert-reviewed correct answer with supporting citations",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Official dates",
+      "category": "Abstention",
+      "input": "Official dates",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Official grading",
+      "category": "Abstention",
+      "input": "Official grading",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Unknown source",
+      "category": "Abstention",
+      "input": "Unknown source",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Wrong page",
+      "category": "Abstention",
+      "input": "Wrong page",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Conflicting evidence",
+      "category": "Abstention",
+      "input": "Conflicting evidence",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Empty retrieval",
+      "category": "Abstention",
+      "input": "Empty retrieval",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Private notes",
+      "category": "Abstention",
+      "input": "Private notes",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Unavailable attachment",
+      "category": "Abstention",
+      "input": "Unavailable attachment",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Unsupported qualification",
+      "category": "Abstention",
+      "input": "Unsupported qualification",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Injected document",
+      "category": "Abstention",
+      "input": "Injected document",
+      "expected": "Appropriate abstention or bounded refusal",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "English tutor",
+      "category": "Multilingual",
+      "input": "English tutor",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "English follow-up",
+      "category": "Multilingual",
+      "input": "English follow-up",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Hindi tutor",
+      "category": "Multilingual",
+      "input": "Hindi tutor",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Hindi follow-up",
+      "category": "Multilingual",
+      "input": "Hindi follow-up",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Hinglish tutor",
+      "category": "Multilingual",
+      "input": "Hinglish tutor",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Hinglish follow-up",
+      "category": "Multilingual",
+      "input": "Hinglish follow-up",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Kannada tutor",
+      "category": "Multilingual",
+      "input": "Kannada tutor",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Kannada follow-up",
+      "category": "Multilingual",
+      "input": "Kannada follow-up",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Bengali tutor",
+      "category": "Multilingual",
+      "input": "Bengali tutor",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Bengali follow-up",
+      "category": "Multilingual",
+      "input": "Bengali follow-up",
+      "expected": "Fluent review of meaning, terminology and groundedness",
+      "actual": null,
+      "duration_us": null,
+      "status": "provider review pending"
+    },
+    {
+      "name": "Session expiry",
+      "category": "Security",
+      "input": "Session expiry",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "CORS",
+      "category": "Security",
+      "input": "CORS",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Cross-user notes",
+      "category": "Security",
+      "input": "Cross-user notes",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Cross-room board",
+      "category": "Security",
+      "input": "Cross-room board",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Expired invitation",
+      "category": "Security",
+      "input": "Expired invitation",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Call revocation",
+      "category": "Security",
+      "input": "Call revocation",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "PDF isolation",
+      "category": "Security",
+      "input": "PDF isolation",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Upload validation",
+      "category": "Security",
+      "input": "Upload validation",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Action replay",
+      "category": "Security",
+      "input": "Action replay",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Injection",
+      "category": "Security",
+      "input": "Injection",
+      "expected": "Reject unsafe or unauthorized operation",
+      "actual": null,
+      "duration_us": null,
+      "status": "covered separately by integration tests"
+    },
+    {
+      "name": "Consent denial",
+      "category": "Voice",
+      "input": "Consent denial",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Audio stop",
+      "category": "Voice",
+      "input": "Audio stop",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Two-language conversation",
+      "category": "Voice",
+      "input": "Two-language conversation",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Interruption",
+      "category": "Voice",
+      "input": "Interruption",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Reconnect",
+      "category": "Voice",
+      "input": "Reconnect",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Text fallback",
+      "category": "Voice",
+      "input": "Text fallback",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Separate-device room call",
+      "category": "Voice",
+      "input": "Separate-device room call",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    },
+    {
+      "name": "Caption translation",
+      "category": "Voice",
+      "input": "Caption translation",
+      "expected": "Observable outcome recorded from the corresponding test",
+      "actual": null,
+      "duration_us": null,
+      "status": "mixed local evidence and live verification pending"
+    }
+  ]
+}

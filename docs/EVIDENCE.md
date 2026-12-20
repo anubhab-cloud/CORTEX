@@ -173,3 +173,26 @@ Screenshots contain synthetic accounts and media. Local capture cleanup was exer
 The backend suite passed 146 tests at migration 0010. The final focused room suite passed both tests, including stale edit rejection, board reordering, signaling isolation and call revocation. The production build, lint and TypeScript checks passed again.
 
 The final Phase 7 Chromium run passed four tests in 56.4 s. The desktop test used two local Chromium contexts with separate student accounts, real WebRTC transport and a synthetic oscillator as microphone input. The measured time from opening the audio call to receipt of an unmuted remote track was 3,829 ms in that single run. Ending the call stopped the microphone track. Mobile, tablet and desktop room note propagation measured 1,409 ms, 1,466 ms and 1,424 ms respectively in the new run. Different-device hardware and network traversal, translated captions, camera-provider extraction and provider billing remain unverified.
+
+## Phase 8
+
+The audit began with local Phase 7 commit cfbf985 and a 146-test backend baseline. No external provider sessions or hosted deployment were made.
+
+| Command or measurement | Actual result |
+|---|---|
+| pytest -q --tb=short | 149 passed in 58.52 seconds |
+| npm test | 32 passed in 3.2 minutes, including the faculty fallback and three viewport widths |
+| Ruff, mypy, ESLint, TypeScript and production build | Passed |
+| python -m app.verification | 32 executed, 32 passed. 58 registered with separate or pending evidence |
+| uv audit --directory apps/api --locked and npm audit --omit=dev | No known advisories reported |
+| Initial /workspace scripts | 822,343 to 745,114 uncompressed bytes, 9.4% reduction |
+| docker compose config --quiet and workflow YAML parse | Passed using synthetic paths and hostname |
+| docker build and local container smoke | Passed with locked API dependencies, fresh PostgreSQL migrations, non-root runtime, readiness, HTTPS-origin CORS and closed schema |
+| Caddy isolated configuration validation | Passed. No real certificate was requested |
+| GitHub Actions, hosted TLS and live provider | No run. Hosted configuration and approval are pending |
+
+Initial Docker CLI checks found the engine offline. Starting Docker Desktop resolved the local blocker. The smoke poll observed an expected startup refusal and then a working readiness response. Local production templates were verified in parts, with no public listener or hosted proxy chain tested.
+
+[Desktop demo](screens/stage8/demo-1440.png) · [Mobile demo](screens/stage8/demo-360.png) · [Tablet demo](screens/stage8/demo-768.png) · [Evaluation](screens/stage8/evaluation-1440.png)
+
+The faculty fallback used the real A* engine, the authenticated planner with explicit confirmation and the formative text viva. Real model-generated Hinglish explanation, voice viva, hosted CI and deployment remain acceptance gaps. [Audit](FEATURE_AUDIT.md) · [Report](PROJECT_REPORT.md) · [Deployment runbook](DEPLOYMENT.md).

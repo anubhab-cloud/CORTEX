@@ -52,3 +52,7 @@ The exam center sends typed inputs to FastAPI. The planner, quiz scorer and viva
 ## Phase 7
 
 The client captures video locally and encodes one reviewed JPEG. Authenticated FastAPI calls a separately enabled Gemini adapter. Pydantic validates the extraction, and the existing lab operates on the reviewed graph. Study rooms use authenticated polling and transactional board revisions. [Architecture and limits](PHASE7.md).
+
+## Phase 8 release boundary
+
+The workspace lazily loads lab, graph, lesson, exam, live, rooms and evaluation views. The local faculty route links to those real features. /health serves as process liveness and /api/v1/ready probes PostgreSQL. The proposed hosted topology uses a same-site HTTPS Vercel frontend and a Caddy-proxied persistent API with private PostgreSQL. The locally tested container runs as UID 10001. GitHub Actions defines quality checks and has no deployment job. [Deployment and rollback](DEPLOYMENT.md).

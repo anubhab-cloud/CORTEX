@@ -100,3 +100,7 @@ Open /exam for study planning, quiz feedback, evidence-based recommendations and
 ## Phase 7 local preview
 
 Open /live for selected visual frames or /rooms for invite-only discussion, shared graph cards and direct audio. Apply migrations through 0010. [Phase 7 guide](docs/PHASE7.md).
+
+## Phase 8 faculty and release checklist
+
+Open [Faculty Demo](http://127.0.0.1:3000/demo) for the synthetic walkthrough. [Feature audit](docs/FEATURE_AUDIT.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Project report](docs/PROJECT_REPORT.md) · [Viva questions](docs/VIVA_QUESTIONS.md) · [Evidence](docs/EVIDENCE.md#phase-8). No public service has been deployed.

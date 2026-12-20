@@ -9,3 +9,7 @@
 | CO5 | Classical planning | Pending Stage 5 | State, action, precondition and effect contracts still needed |
 
 The observed results and test commands are linked from the [evidence register](EVIDENCE.md#stage-4).
+
+## Phase 8 CO5 demonstration
+
+At /exam, choose BFS and set a three-day deadline with zero minutes per day. The planner returns infeasible. Increase available time and preview again. The returned schedule orders unmet prerequisites before the requested topic. Explicit confirmation stores the exact schedule. [Planner implementation](../apps/api/app/engines/planning.py) · [Confirmation handler](../apps/api/app/exams.py) · [Faculty walkthrough](DEMO_SCRIPT.md).
