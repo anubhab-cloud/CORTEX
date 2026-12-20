@@ -3,19 +3,16 @@ export const sections = {
   learn: ["Learn", "Read a sample lesson and try a question."],
   live: [
     "Live studio",
-    "Voice sessions, visual explanations and translated captions are planned. Your microphone is off.",
+    "Review visual frames and search private documents. Voice availability depends on provider configuration.",
   ],
-  knowledge: [
-    "Knowledge",
-    "No documents yet. A source library and topic graph are planned.",
-  ],
+  knowledge: ["Knowledge", "Explore prerequisite links in the course graph."],
   exam: [
     "Exam",
-    "No scheduled exams. Study plans, quizzes and viva practice are planned.",
+    "Preview study plans, practice quizzes and review course-based viva prompts.",
   ],
   lab: [
     "AI Laboratory",
-    "Compare search methods, follow proofs and inspect plans. Algorithm execution is planned.",
+    "Run search algorithms, compare traces and inspect logic proofs.",
   ],
   evaluation: [
     "Evaluation",
@@ -23,7 +20,7 @@ export const sections = {
   ],
   rooms: [
     "Study rooms",
-    "No rooms available. Invites and collaborative sessions are planned.",
+    "Join private discussions, edit shared boards and start direct audio.",
   ],
   settings: [
     "Settings",

@@ -1,9 +1,6 @@
 "use client";
 import { Suspense } from "react";
-import { Evaluation } from "./evaluation";
-import { Lab } from "./lab";
-import { Graph } from "./graph";
-import { Learn } from "./learn";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -26,14 +23,39 @@ import {
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
 import { Dashboard, SettingsPage, Results } from "./desk";
-import { ExamWorkspace } from "./exam";
-import { LiveStudio } from "./live";
-import { Rooms } from "./rooms";
 import { Language, useLanguage } from "./language";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { Status } from "./status";
 import "./shell.css";
+const routeLoading = () => (
+  <p className="content" aria-live="polite">
+    Loading workspace…
+  </p>
+);
+const Evaluation = dynamic(
+  () => import("./evaluation").then((m) => m.Evaluation),
+  { loading: routeLoading },
+);
+const Lab = dynamic(() => import("./lab").then((m) => m.Lab), {
+  loading: routeLoading,
+});
+const Graph = dynamic(() => import("./graph").then((m) => m.Graph), {
+  loading: routeLoading,
+});
+const Learn = dynamic(() => import("./learn").then((m) => m.Learn), {
+  loading: routeLoading,
+});
+const ExamWorkspace = dynamic(
+  () => import("./exam").then((m) => m.ExamWorkspace),
+  { loading: routeLoading },
+);
+const LiveStudio = dynamic(() => import("./live").then((m) => m.LiveStudio), {
+  loading: routeLoading,
+});
+const Rooms = dynamic(() => import("./rooms").then((m) => m.Rooms), {
+  loading: routeLoading,
+});
 const icons = {
   workspace: LayoutGrid,
   learn: BookOpen,

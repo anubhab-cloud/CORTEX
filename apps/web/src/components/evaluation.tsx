@@ -7,6 +7,26 @@ export function Evaluation() {
   const { account } = useStudent();
   const [error, fail] = useState("");
   const [bench, record] = useState<Record<string, number>>();
+  const [report, setReport] = useState<Models["Report"]>();
+  const [running, setRunning] = useState(false);
+  async function runCases() {
+    setRunning(true);
+    fail("");
+    try {
+      setReport(
+        await api<Models["Report"]>(
+          "/evaluation/cases",
+          "GET",
+          undefined,
+          account.id,
+        ),
+      );
+    } catch (e) {
+      fail(message(e));
+    } finally {
+      setRunning(false);
+    }
+  }
   useEffect(() => {
     api<Record<string, number>>("/lab/benchmark", "GET", undefined, account.id)
       .then(record)
@@ -46,6 +66,54 @@ export function Evaluation() {
     <div className="content">
       <div className="eyebrow">Cortex / Evaluation</div>
       <h1>Assistant checks</h1>
+      <article>
+        <h2>Cross-stage evaluation</h2>
+        <p>
+          The local suite runs search, logic and planning cases. Other
+          categories show their verification status.
+        </p>
+        <button className="btn" disabled={running} onClick={runCases}>
+          {running ? "Running cases…" : "Run local evaluation"}
+        </button>
+        {error && <p role="alert">{error}</p>}
+        {report && (
+          <>
+            <p>
+              {report.cases.filter((c) => c.status === "pass").length} passed ·{" "}
+              {report.cases.filter((c) => c.status === "fail").length} failed ·{" "}
+              {report.cases.filter((c) => c.duration_us == null).length} without
+              a local run
+            </p>
+            <button className="link" onClick={() => download(report)}>
+              Export case results
+            </button>
+            {Array.from(new Set(report.cases.map((c) => c.category))).map(
+              (category) => (
+                <details key={category}>
+                  <summary>{category}</summary>
+                  <ul className="space-y-3">
+                    {report.cases
+                      .filter((c) => c.category === category)
+                      .map((c, i) => (
+                        <li key={i}>
+                          <strong>{c.name}</strong>
+                          <p>{c.input}</p>
+                          <p>Expected · {c.expected}</p>
+                          {c.actual != null && (
+                            <p>
+                              Observed · {c.actual} · {c.duration_us} µs
+                            </p>
+                          )}
+                          <p>{c.status}</p>
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              ),
+            )}
+          </>
+        )}
+      </article>
       {bench && (
         <article>
           <h2>Laboratory · v1</h2>
