@@ -1,5 +1,5 @@
 # Stage-based development roadmap
-No application code is implemented in this baseline. Complete gates sequentially and keep P2 behind explicit approval.
+Stages 1–8 have local implementations; complete external provider, container and release gates sequentially and keep P2 behind explicit approval.
 
 | Stage | Scope | Exit gate |
 |---|---|---|

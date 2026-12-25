@@ -18,3 +18,10 @@ Stage 2 passed local acceptance on Windows on 18 December 2026. [Commands, resul
 Open decisions include faculty approval, initial course and material permissions, model availability, language review, budget, hosting, authentication provider, repository visibility and final design. No cloud resources were provisioned. No provider calls or accuracy measurements were made.
 
 Docker Desktop was offline. Compose configuration validated and standalone PostgreSQL 19 handled migrations and real API checks. Container startup remains unverified. Keep all data synthetic. Local email/password accounts use saved recovery codes. Supabase, SMTP and Google OAuth remain unconfigured. Before Stage 4, verify real Gemini access, consent, spend, live multilingual tutoring, citations and embeddings. Review the results and authorize Stage 4 separately.
+
+## Audit & fixes · 25 December 2026
+
+- **Backend fixes:** Trimmed/validated `CORS_ALLOWED_ORIGINS` (`Settings.allowed_origins`), added stale-key eviction to the in-memory auth rate limiter, made DB pool sizing configurable (`db_pool_size=10`, `db_max_overflow=10`, `db_pool_timeout=5`), and surfaced safe field-level 422 validation messages. Verified with `ruff check app tests` (0), `mypy --strict app tests` (0, 57 files), and `pytest -q tests/test_api.py -k "not test_postgres"` (4 passed, 1 deselected).
+- **Frontend fixes:** Surfaced backend error messages in `ApiError`, added `NEXT_PUBLIC_ICE_SERVERS` support and adaptive polling in `RoomAudio`, and stopped silently swallowing `/live/status` failures in `LiveStudio`.
+- **Docs alignment:** Merged remote docs checklists (`caa9224`..`3d8a724`) and updated `README.md` and `ROADMAP.md` to reflect Stages 1–8 implemented locally.
+- **Still requiring external setup/services:** PostgreSQL running locally for DB-backed pytest and Playwright E2E, Docker Desktop running for container startup smoke test, Gemini API key & live model verification (`AI_ENABLED=true`, `AI_DAILY_COST_LIMIT > 0`), STUN/TURN URLs for cross-network WebRTC audio, and SMTP/OAuth/Supabase for email-based account recovery.
