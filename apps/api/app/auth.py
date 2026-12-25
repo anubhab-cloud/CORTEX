@@ -100,8 +100,14 @@ def derive(password: str, salt: str) -> str:
 def throttle(request: Request) -> None:
     key = request.client.host if request.client else "unknown"
     with lock:
-        hits = attempts.setdefault(key, deque())
         now = time.monotonic()
+        if len(attempts) > 1024:
+            stale = [
+                ip for ip, dq in attempts.items() if not dq or dq[-1] < now - 60
+            ]
+            for ip in stale:
+                del attempts[ip]
+        hits = attempts.setdefault(key, deque())
         while hits and hits[0] < now - 60:
             hits.popleft()
         if len(hits) >= 30:

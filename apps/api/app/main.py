@@ -60,11 +60,11 @@ app.include_router(verification_router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 
-def error(request: Request, status: int) -> JSONResponse:
+def error(request: Request, status: int, message: str = "Request failed") -> JSONResponse:
     return JSONResponse(
         {
             "code": f"http_{status}",
-            "message": "Request failed",
+            "message": message,
             "request_id": request.state.id,
         },
         status_code=status,
@@ -78,7 +78,14 @@ async def http_error(request: Request, exc: HTTPException) -> Response:
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request: Request, exc: RequestValidationError) -> Response:
-    return error(request, 422)
+    fields: list[str] = []
+    for item in exc.errors()[:5]:
+        loc = [str(part) for part in item.get("loc", ()) if part != "body"]
+        label = ".".join(loc) if loc else "request"
+        msg = str(item.get("msg", "Invalid value"))
+        fields.append(f"{label}: {msg}")
+    summary = "; ".join(fields) if fields else "Request failed"
+    return error(request, 422, summary)
 
 
 @app.middleware("http")
@@ -90,7 +97,7 @@ async def observe(
         origin = request.headers.get("origin")
         if request.method not in {"GET", "HEAD", "OPTIONS"} and (
             request.headers.get("x-cortex") != "web"
-            or (origin and origin not in settings.cors_allowed_origins.split(","))
+            or (origin and origin not in settings.allowed_origins)
         ):
             response: Response = error(request, 403)
         else:
@@ -117,7 +124,7 @@ async def observe(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_allowed_origins.split(","),
+    allow_origins=settings.allowed_origins,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_credentials=True,
     allow_headers=["X-Cortex", "X-Account", "Content-Type"],

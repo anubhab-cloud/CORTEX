@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     ai_requests_per_minute: int = Field(default=12, ge=1, le=60)
     ai_top_k: int = Field(default=4, ge=1, le=8)
     ai_threshold: float = Field(default=0.14, gt=0, le=1)
+    db_pool_size: int = Field(default=10, ge=1, le=30)
+    db_max_overflow: int = Field(default=10, ge=0, le=40)
+    db_pool_timeout: int = Field(default=5, ge=1, le=30)
     chunk_size: int = Field(default=700, ge=128, le=1800)
     chunk_overlap: int = Field(default=60, ge=0, le=250)
 
@@ -59,11 +62,16 @@ class Settings(BaseSettings):
             if self.database_url is None:
                 raise ValueError("Production requires DATABASE_URL")
             if any(
-                not origin.startswith("https://")
-                for origin in self.cors_allowed_origins.split(",")
+                not origin.startswith("https://") for origin in self.allowed_origins
             ):
                 raise ValueError("Production requires explicit HTTPS browser origins")
         return self
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [
+            item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()
+        ]
 
     @property
     def ai_state(self) -> str:
@@ -92,8 +100,11 @@ class Settings(BaseSettings):
     @field_validator("cors_allowed_origins")
     @classmethod
     def origins(cls, value: str) -> str:
-        for item in value.split(","):
+        items = [item.strip() for item in value.split(",") if item.strip()]
+        if not items:
+            raise ValueError("Provide at least one allowed HTTP origin")
+        for item in items:
             url = AnyHttpUrl(item)
             if "*" in item or url.username or url.password or str(url) != item + "/":
                 raise ValueError("Use exact HTTP origins without trailing slash")
-        return value
+        return ",".join(items)

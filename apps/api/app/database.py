@@ -14,9 +14,9 @@ def pool(settings: Settings) -> Engine | None:
     return create_engine(
         str(settings.database_url),
         pool_pre_ping=True,
-        pool_size=4,
-        max_overflow=2,
-        pool_timeout=2,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+        pool_timeout=settings.db_pool_timeout,
         connect_args={"connect_timeout": 2, "options": "-c statement_timeout=2000"},
     )
 
