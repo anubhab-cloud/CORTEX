@@ -4,7 +4,20 @@
 An academic workspace for engineering students. Read synthetic lessons, track progress, search approved passages and review study changes in the assistant.
 
 ## Status
-Stage 3 works locally with PostgreSQL and lexical retrieval. Gemini tutoring and embeddings are opt-in and await live verification. See [build status](BUILD_STATUS.md), [results](docs/AI_EVALUATION_RESULTS.md), [screenshots](docs/screens/stage3) and [private provider setup](docs/AI_PROVIDER_SETUP.md). Use synthetic accounts only. No public deployment.
+
+**Stages 1–8 implemented locally; external provider, container and hosted release gates remain open.** The academic workspace, grounded text assistant, deterministic AI lab, study planning, formative practice, private PDF citations, teaching board/rooms and faculty demo have local verification. External Gemini text, embedding, live voice, STUN/TURN and hosted deployment still require approved configuration and testing.
+
+| Workspace | What to explore | Local status |
+|---|---|---|
+| `/workspace` | Personalized study dashboard, progress and revision | Verified |
+| `/assistant` | Course-grounded answers, source evidence and confirmed actions | Lexical mode verified; live provider pending |
+| `/lab` | BFS/DFS/A*, logic inference and replayable simulations | Deterministic engines verified |
+| `/exam` | Plan preview and revision, quiz feedback and text viva | Local workflows verified; expanded assessment pending |
+| `/live` | Private text PDF library, page citations and consent-based voice setup | PDF and voice-token fixtures verified; real voice pending |
+| `/rooms` | Invite-only discussion, shared graph cards and direct audio | Local preview; configure STUN/TURN for cross-network calls |
+| `/demo` | Synthetic faculty demo and evaluation report | Local walkthrough verified |
+
+See [build status](BUILD_STATUS.md), [evidence register](docs/EVIDENCE.md) and [provider setup](docs/AI_PROVIDER_SETUP.md). Use synthetic accounts only.
 
 ![Learning studio with synthetic content](docs/screens/stage2/lesson-1440.png)
 
@@ -87,7 +100,7 @@ Use a dedicated migrated, seeded test database. Playwright expects loopback port
 ## Initial scope
 Student academic information and assistance, with an initial synthetic AI course and optional user-provided materials. No official college integration, attendance management or real student records. Faculty approval for expanded scope is pending.
 
-Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays. Live media, collaboration, executable algorithms and generated exams remain future work.
+Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays. The local algorithm lab, classical planner, quiz and formative text viva are implemented. Private PDF search supports lexical page citations. Real voice acceptance, collaboration and generated exams remain open.
 
 ## Stage 4 AI Laboratory
 
@@ -95,12 +108,28 @@ Open [AI Laboratory](http://127.0.0.1:3000/lab) after logging in. Try graph sear
 
 ## Phase 5 and 6 local demo
 
-Open /exam for study planning, quiz feedback, evidence-based recommendations and text viva. Open /live for the private PDF library, page citations and optional realtime voice. Apply migrations through 0008. [Exam workflow](docs/EXAMS.md) · [Voice setup and privacy](docs/LIVE_DOCUMENTS.md).
+Open `/exam` for study planning, quiz feedback, evidence-based recommendations and text viva. Open `/live` for the private PDF library, page citations and optional realtime voice. Apply migrations through 0008 and sign in using a synthetic account.
+
+1. Open `/exam`, select BFS and preview a plan with a limited daily budget. Confirm a feasible schedule, then change the constraints and preview a revision.
+2. Submit a quiz to inspect course feedback and learning recommendations. Try the reference-based text viva; it provides formative feedback, not official grades.
+3. Open `/live`, upload a synthetic text-layer PDF, search for a phrase, open its cited page and delete the document.
+4. Keep voice disabled unless provider availability, consent and budget have been approved. The text assistant remains the fallback.
+
+[Exam workflow](docs/EXAMS.md) · [Voice setup and privacy](docs/LIVE_DOCUMENTS.md) · [Faculty demo walkthrough](docs/DEMO.md)
 
 ## Phase 7 local preview
 
-Open /live for selected visual frames or /rooms for invite-only discussion, shared graph cards and direct audio. Apply migrations through 0010. [Phase 7 guide](docs/PHASE7.md).
+Open `/live` for selected visual frames or `/rooms` for invite-only discussion, shared graph cards and direct audio. Apply migrations through 0010. [Phase 7 guide](docs/PHASE7.md).
 
 ## Phase 8 faculty and release checklist
 
 Open [Faculty Demo](http://127.0.0.1:3000/demo) for the synthetic walkthrough. [Feature audit](docs/FEATURE_AUDIT.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Project report](docs/PROJECT_REPORT.md) · [Viva questions](docs/VIVA_QUESTIONS.md) · [Evidence](docs/EVIDENCE.md#phase-8). No public service has been deployed.
+
+### Remaining acceptance gates
+
+- Complete the expanded Phase 5 assessment scope.
+- Verify actual provider audio, two spoken languages, session cleanup and voice latency.
+- Configure STUN/TURN (`NEXT_PUBLIC_ICE_SERVERS`) for cross-network WebRTC room audio.
+- Verify Docker container startup, SMTP/OAuth account recovery and HTTPS production deployment.
+
+See the [roadmap](ROADMAP.md) for the remaining scope.
