@@ -2,7 +2,7 @@ name: cortex
 services:
   db:
     image: postgres:19.0
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     environment:
       POSTGRES_DB: cortex
       POSTGRES_USER: cortex
