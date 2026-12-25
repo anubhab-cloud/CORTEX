@@ -35,6 +35,7 @@ type Connection = {
 export function LiveStudio() {
   const { account, dashboard, profile } = useStudent();
   const [enabled, configure] = useState(false),
+    [statusError, setStatusError] = useState(""),
     [consent, approve] = useState(false);
   const [language, setLanguage] = useState<Language>(
     (
@@ -87,9 +88,17 @@ export function LiveStudio() {
     let active = true;
     api<Models["LiveStatus"]>("/live/status", "GET", undefined, account.id)
       .then((r) => {
-        if (active) configure(r.ready);
+        if (active) {
+          configure(r.ready);
+          setStatusError("");
+        }
       })
-      .catch(() => {});
+      .catch((e) => {
+        if (active) {
+          configure(false);
+          setStatusError(message(e));
+        }
+      });
     return () => {
       active = false;
       end();
@@ -305,7 +314,12 @@ export function LiveStudio() {
       <h1>Live studio</h1>
       <article className="space-y-3">
         <p role="status">{state}</p>
-        {!enabled && (
+        {statusError && (
+          <p role="alert">
+            Could not check live voice status: {statusError}
+          </p>
+        )}
+        {!enabled && !statusError && (
           <p>
             Voice is unavailable until a Gemini Live provider is configured.
             Text and private document search are available below.

@@ -13,6 +13,22 @@ type Session = {
 };
 type Participant = { id: string; alias: string };
 
+function configuredIceServers(): RTCIceServer[] {
+  const raw = process.env.NEXT_PUBLIC_ICE_SERVERS?.trim();
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed as RTCIceServer[];
+  } catch {
+    return raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => item.startsWith("stun:") || item.startsWith("turn:") || item.startsWith("turns:"))
+      .map((urls) => ({ urls }));
+  }
+  return [];
+}
+
 function description(peer: RTCPeerConnection): Promise<string> {
   return new Promise((resolve, reject) => {
     function finish() {
@@ -71,11 +87,14 @@ export function RoomAudio({
     let disposed = false,
       timer: ReturnType<typeof setTimeout>;
     async function poll() {
+      let delay = 2500;
       try {
         const found = await api<Call | null>(path, "GET", undefined, account);
         if (disposed) return;
         show(found);
         const session = current.current;
+        if (session) delay = 1200;
+        else if (document.hidden) delay = 6000;
         if (session && Date.now() > session.until)
           stop("Audio session timed out.");
         else if (
@@ -97,13 +116,14 @@ export function RoomAudio({
           });
         }
       } catch {
+        delay = 4000;
         if (!disposed) {
           show(null);
           if (current.current)
             stop("Audio disconnected. Start again when the room returns.");
         }
       } finally {
-        if (!disposed) timer = setTimeout(poll, 1200);
+        if (!disposed) timer = setTimeout(poll, delay);
       }
     }
     void poll();
@@ -133,7 +153,7 @@ export function RoomAudio({
         return;
       }
       session.input = input;
-      const peer = new RTCPeerConnection({ iceServers: [] });
+      const peer = new RTCPeerConnection({ iceServers: configuredIceServers() });
       session.peer = peer;
       for (const track of input.getAudioTracks()) {
         track.onended = () => {

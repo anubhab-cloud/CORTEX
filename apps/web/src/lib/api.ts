@@ -11,18 +11,23 @@ export type Snapshot = {
 export const base =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
 export class ApiError extends Error {
-  constructor(public status: number) {
+  constructor(
+    public status: number,
+    detail?: string,
+  ) {
     super(
-      (
-        {
-          401: "Check your credentials or recovery code.",
-          403: "Access denied. Check the site address.",
-          409: "Record already exists. Refresh or sign in.",
-          422: "Check your entries and try again.",
-          429: "Too many attempts. Wait one minute.",
-          404: "This item is unavailable.",
-        } as Record<number, string>
-      )[status] ?? "Service unavailable. Please retry.",
+      detail && detail !== "Request failed"
+        ? detail
+        : ((
+            {
+              401: "Check your credentials or recovery code.",
+              403: "Access denied. Check the site address.",
+              409: "Record already exists. Refresh or sign in.",
+              422: "Check your entries and try again.",
+              429: "Too many attempts. Wait one minute.",
+              404: "This item is unavailable.",
+            } as Record<number, string>
+          )[status] ?? "Service unavailable. Please retry."),
     );
   }
 }
@@ -44,7 +49,18 @@ export async function api<T>(
     body: data === undefined ? undefined : JSON.stringify(data),
     signal: AbortSignal.timeout(12000),
   });
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    let detail: string | undefined;
+    try {
+      const body = (await res.json()) as { message?: unknown };
+      if (typeof body?.message === "string" && body.message.trim()) {
+        detail = body.message.trim();
+      }
+    } catch {
+      detail = undefined;
+    }
+    throw new ApiError(res.status, detail);
+  }
   return res.status === 204 ? (undefined as T) : res.json();
 }
 export const message = (e: unknown) =>
