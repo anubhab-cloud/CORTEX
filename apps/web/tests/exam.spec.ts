@@ -1,11 +1,43 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+
+test("Private exam subject and print layout on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto("/exam");
+  await page.getByLabel("Subject name").fill("Synthetic data structures");
+  await page.getByLabel("Syllabus topics, one per line").fill("Queues\nStacks");
+  await page.getByRole("button", { name: "Create private subject" }).click();
+  const sheet = page.locator("#personal-revision-sheet");
+  await expect(sheet.getByRole("heading")).toHaveText(
+    "Synthetic data structures revision sheet",
+  );
+  await expect(sheet.getByText("Untested syllabus topics")).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("combobox", { name: "Private subject", exact: true })
+    .selectOption({ label: "Synthetic data structures" });
+  await expect(sheet.getByRole("heading")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.emulateMedia({ media: "print" });
+  await expect(sheet.getByRole("heading")).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: "Print revision sheet" }),
+  ).toBeHidden();
+});
+
 test.beforeEach(async ({ page }) => {
   const post = (path: string, data: unknown) =>
-    page.request.post("http://127.0.0.1:8000/api/v1/" + path, {
-      headers: { "X-Cortex": "web" },
-      data,
-    });
+    page.request.post(
+      (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1") +
+        "/" +
+        path,
+      {
+        headers: { "X-Cortex": "web" },
+        data,
+      },
+    );
   expect(
     (
       await post("auth/register", {

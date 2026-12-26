@@ -49,6 +49,29 @@ export function Chat({
   const path = usePathname();
   const [status, configure] = useState<Models["Availability"]>();
   const [mode, select] = useState("local");
+  const [privateSubjects, setPrivateSubjects] = useState<
+    { id: string; title: string }[]
+  >([]);
+  const [privateSubject, choosePrivateSubject] = useState("");
+  useEffect(() => {
+    if (path !== "/exam" && path !== "/assistant") return;
+    let active = true;
+    void api<{ id: string; title: string }[]>(
+      "/cram/subjects",
+      "GET",
+      undefined,
+      account.id,
+    )
+      .then((items) => {
+        if (active) setPrivateSubjects(items);
+      })
+      .catch(() => {
+        if (active) setPrivateSubjects([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [account.id, path]);
   const [threads, list] = useState<Models["Thread"][]>([]),
     [query, search] = useState("");
   const [messages, display] = useState<Models["Message"][]>([]);
@@ -211,10 +234,11 @@ export function Chat({
           language: language as Models["Ask"]["language"],
           lab: path.startsWith("/lab") ? activeLab.current : undefined,
           page: path.split("/")[1] as Models["Ask"]["page"],
-          topic: topicId ? current?.id : undefined,
-          subject: params.get("subject"),
-          use_ai: mode !== "local",
-          advanced: mode === "advanced",
+          topic: !privateSubject && topicId ? current?.id : undefined,
+          subject: privateSubject ? null : params.get("subject"),
+          personal_subject_id: privateSubject || null,
+          use_ai: !privateSubject && mode !== "local",
+          advanced: !privateSubject && mode === "advanced",
         },
         account.id,
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
@@ -531,6 +555,24 @@ export function Chat({
           void send(draft);
         }}
       >
+        {!!privateSubjects.length && (
+          <label className="block w-full">
+            Answer from{" "}
+            <select
+              className="field max-w-full"
+              disabled={running}
+              value={privateSubject}
+              onChange={(e) => choosePrivateSubject(e.target.value)}
+            >
+              <option value="">Course and workspace</option>
+              {privateSubjects.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title} · private sources
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <textarea
           ref={field}
           value={draft}

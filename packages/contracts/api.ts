@@ -1396,6 +1396,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cram/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subjects */
+        get: operations["subjects_api_v1_cram_subjects_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_cram_subjects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_v1_cram_subjects__sid__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sources */
+        get: operations["sources_api_v1_cram_subjects__sid__sources_get"];
+        put?: never;
+        /** Attach */
+        post: operations["attach_api_v1_cram_subjects__sid__sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Study */
+        post: operations["study_api_v1_cram_subjects__sid__study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/practice/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grade */
+        post: operations["grade_api_v1_cram_subjects__sid__practice__pid__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence */
+        get: operations["evidence_api_v1_cram_subjects__sid__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -1565,6 +1669,8 @@ export interface components {
             topic?: string | null;
             /** Subject */
             subject?: string | null;
+            /** Personal Subject Id */
+            personal_subject_id?: string | null;
             /**
              * Use Ai
              * @default false
@@ -2453,6 +2559,56 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["Source"][];
         };
+        /** PassageHit */
+        PassageHit: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Name */
+            name: string;
+            /** Page */
+            page: number;
+            /** Excerpt */
+            excerpt: string;
+            /** Paper Year */
+            paper_year?: number | null;
+            /** Marks */
+            marks?: number | null;
+        };
+        /** PersonalSource */
+        PersonalSource: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "theory" | "pyq";
+            /** Paper Year */
+            paper_year?: number | null;
+            /** Name */
+            name: string;
+        };
+        /** PersonalSubject */
+        PersonalSubject: {
+            /** Title */
+            title: string;
+            /**
+             * Syllabus
+             * @default
+             */
+            syllabus: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** Plan */
         Plan: {
             /** Id */
@@ -2492,6 +2648,11 @@ export interface components {
             /** Choice */
             choice: number;
         };
+        /** PracticeAnswer */
+        PracticeAnswer: {
+            /** Answer */
+            answer: string;
+        };
         /** PracticeCard */
         PracticeCard: {
             /**
@@ -2503,6 +2664,24 @@ export interface components {
             title: string;
             /** Topics */
             topics: string[];
+        };
+        /** PracticePrompt */
+        PracticePrompt: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
+        };
+        /** PracticeResult */
+        PracticeResult: {
+            /** Correct */
+            correct: boolean;
+            /** Answer */
+            answer: string;
+            source: components["schemas"]["PassageHit"];
         };
         /** Profile */
         Profile: {
@@ -2860,6 +3039,21 @@ export interface components {
             /** Page */
             page?: number | null;
         };
+        /** SourceInput */
+        SourceInput: {
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "theory" | "pyq";
+            /** Paper Year */
+            paper_year?: number | null;
+        };
         /** State */
         State: {
             /** Topic Id */
@@ -2927,6 +3121,33 @@ export interface components {
             /** Ns */
             ns: number;
         };
+        /** StudyEvidence */
+        StudyEvidence: {
+            /** Topic */
+            topic: string;
+            /** Attempted */
+            attempted: number;
+            /** Correct */
+            correct: number;
+            /** First Correct */
+            first_correct: boolean;
+            /** Latest Correct */
+            latest_correct: boolean;
+            reminder?: components["schemas"]["PassageHit"] | null;
+        };
+        /** StudyInput */
+        StudyInput: {
+            /** Topic */
+            topic: string;
+        };
+        /** StudyResult */
+        StudyResult: {
+            /** Theory */
+            theory: components["schemas"]["PassageHit"][];
+            /** Questions */
+            questions: components["schemas"]["PassageHit"][];
+            practice?: components["schemas"]["PracticePrompt"] | null;
+        };
         /** Subject */
         Subject: {
             /** Id */
@@ -2937,6 +3158,16 @@ export interface components {
             description: string;
             /** Course Id */
             course_id: string;
+        };
+        /** SubjectInput */
+        SubjectInput: {
+            /** Title */
+            title: string;
+            /**
+             * Syllabus
+             * @default
+             */
+            syllabus: string;
         };
         /** Submission */
         Submission: {
@@ -6006,6 +6237,254 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    subjects_api_v1_cram_subjects_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalSubject"][];
+                };
+            };
+        };
+    };
+    create_api_v1_cram_subjects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalSubject"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_cram_subjects__sid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sources_api_v1_cram_subjects__sid__sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalSource"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_api_v1_cram_subjects__sid__sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_api_v1_cram_subjects__sid__study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grade_api_v1_cram_subjects__sid__practice__pid__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_api_v1_cram_subjects__sid__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyEvidence"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

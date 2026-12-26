@@ -41,6 +41,7 @@ class Ask(Input):
     page: Page = "assistant"
     topic: Short | None = None
     subject: Short | None = None
+    personal_subject_id: UUID | None = None
     use_ai: bool = False
     lab: Experiment | None = None
     advanced: bool = False

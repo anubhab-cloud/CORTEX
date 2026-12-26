@@ -251,3 +251,24 @@
     padding: 10px;
   }
 }
+@media print {
+  body:has(#personal-revision-sheet) * {
+    visibility: hidden;
+    overflow: visible !important;
+  }
+  body #personal-revision-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-width: 100%;
+    padding: 16px;
+    color: black;
+    background: white;
+  }
+  body #personal-revision-sheet,
+  body #personal-revision-sheet * {
+    visibility: visible;
+  }
+  body #personal-revision-sheet .cram-print-control {
+    display: none;
+  }
+}

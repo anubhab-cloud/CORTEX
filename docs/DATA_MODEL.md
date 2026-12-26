@@ -56,3 +56,9 @@ Revision 0005 adds study plans and quiz snapshots. Revision 0006 adds private do
 Study rooms store a title, owner, versioned board and creation timestamp. Membership has a room-local ID and alias, linked to an authenticated account. Single-use invites store digests and expiration. Room messages store plaintext and an alias. Deleting a room cascades to membership, invitations and discussion. Visual frames have no storage path.
 
 Migration 0010 adds a single active audio invitation per room with caller and recipient member IDs. Composite foreign keys revoke signaling on member removal. Offers and answers expire after fifteen minutes and are deleted when either participant ends the call. CORTEX does not retain audio.
+
+## Private exam preparation
+
+Migration `0011` adds `personal_subjects` (owner, title and syllabus), `personal_sources` (links to existing private PDFs, source type and optional paper year) and `personal_practice` (recall prompt, cited note, grade and timestamps). Subject ownership is checked before accessing its sources or attempts. The document join checks the same owner before exposing excerpts, including in the revision sheet and assistant. Subject deletion cascades to links and attempts. Deleting a library document removes links and makes its stored practice excerpt unavailable through the exam API. Private assistant conversations follow existing history retention.
+
+The `/api/v1/cram/subjects` endpoints list, create and delete subjects. Subroutes `/sources`, `/study`, `/practice/{id}` and `/evidence` attach and list source PDFs, retrieve topic matches and a recall prompt, grade an answer, and summarize study evidence. The assistant accepts an optional `personal_subject_id` in its existing chat contract, which selects local private-source retrieval for that turn.

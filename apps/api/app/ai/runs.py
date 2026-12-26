@@ -10,6 +10,7 @@ from sqlalchemy import Connection, Engine, text
 from ..academic import access, profile
 from ..auth import Account
 from ..core import Settings
+from ..cram import authorize
 from .contracts import Ask, Component, PublicEvent, Run
 from .history import owned, usage
 from .provider import Meter, estimate
@@ -30,6 +31,8 @@ def begin(db: Connection, user: Account, cfg: Settings, ask: Ask) -> Run:
         {"u": uid, "days": cfg.ai_retention_days},
     )
     owned(db, user, ask.conversation_id)
+    if ask.personal_subject_id:
+        authorize(ask.personal_subject_id, db, user)
     p = profile(db, user)
     if not p:
         raise HTTPException(409)
@@ -47,7 +50,7 @@ def begin(db: Connection, user: Account, cfg: Settings, ask: Ask) -> Run:
         >= cfg.ai_requests_per_minute
     ):
         raise HTTPException(429)
-    if ask.use_ai and cfg.ai_state != "configured":
+    if ask.use_ai and not ask.personal_subject_id and cfg.ai_state != "configured":
         raise HTTPException(503)
     locale = language(ask.question, ask.language, p.language)
     row = (

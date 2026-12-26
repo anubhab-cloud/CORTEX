@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, message, Models } from "@/lib/api";
+import { CramWorkspace } from "./cram";
 import { Exams } from "./desk";
 import { useStudent } from "./student";
 
@@ -115,6 +116,7 @@ export function ExamWorkspace() {
   return (
     <div className="content exam-center">
       <h1>Exam preparation</h1>
+      <CramWorkspace />
       <section>
         <Exams />
       </section>

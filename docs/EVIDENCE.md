@@ -1,4 +1,21 @@
 # Evidence register
+
+## Last-day exam prep
+
+Verified on local Windows with PostgreSQL and synthetic accounts only.
+
+| Command or method | Exit | Observed result |
+|---|---:|---|
+| `alembic upgrade head` and `alembic current` | 0 | Database at `0011 (head)`. The first attempt inside the network sandbox timed out. |
+| `pytest -q --tb=short` | 0 | 151 passed after qualifying the practice-row ID in the revision query. The preceding run caught the ambiguous SQL column (150 passed, 1 failed). |
+| `pytest -q tests/test_cram.py tests/test_chat.py --tb=short` | 0 | 10 passed following the final prompt rotation and reuse changes. |
+| `ruff check app tests` and `mypy --strict app tests` | 0 | No findings across 59 checked Python files. |
+| `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` | 0 | Lint and type checks passed, and the build generated 15 static pages. |
+| `npx.cmd playwright test --config apps/web/playwright.config.ts exam.spec.ts` | 0 | Four browser tests passed, covering private-subject persistence, print controls and the existing exam flow at 360, 768 and 1440 px. The first run timed out on a test locator, then passed using the combobox role. |
+
+The API tests check same-account source access, two-account isolation, question-year and marks metadata, repeated submissions, revision evidence and private-source assistant turns. Scanned papers still require a selectable text layer. No hosted environment or model training was exercised.
+
+## Original evidence
 Stage 1 observations follow the original planning register. Later P0, provider and release evaluations remain pending.
 
 | ID | Requirement | Commit / environment | Command or method | Actual result | Artifact | Status |

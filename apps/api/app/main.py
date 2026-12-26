@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from . import academic, auth, documents, exams, lab, live, rooms, study, vision, viva
 from .ai import actions, api, history
 from .core import Settings
+from .cram import router as cram_router
 from .database import pool
 from .room_calls import router as room_calls_router
 from .routes import health, router
@@ -57,10 +58,13 @@ app.include_router(vision.router, prefix="/api/v1")
 app.include_router(rooms.router, prefix="/api/v1")
 app.include_router(room_calls_router, prefix="/api/v1")
 app.include_router(verification_router, prefix="/api/v1")
+app.include_router(cram_router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 
-def error(request: Request, status: int, message: str = "Request failed") -> JSONResponse:
+def error(
+    request: Request, status: int, message: str = "Request failed"
+) -> JSONResponse:
     return JSONResponse(
         {
             "code": f"http_{status}",

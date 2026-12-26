@@ -11,6 +11,7 @@ from sqlalchemy import text
 
 from ..academic import profile
 from ..core import Settings
+from ..cram import find_passages
 from ..study import context
 from .contracts import Action, Ask, Comparison, Passage, PublicEvent
 from .provider import Answer, Gemini, Provider
@@ -104,6 +105,23 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
     rid = w.run.id
     try:
         yield w.emit("run.started", "Request accepted")
+        if ask.personal_subject_id:
+            with w.engine.connect() as db:
+                theory, questions = find_passages(
+                    ask.personal_subject_id, ask.question, db, w.user
+                )
+            private_hits = theory[:3] + questions[:3]
+            w.mode = "private sources"
+            body = "\n\n".join(
+                f"{hit.name}, p. {hit.page}\n{hit.excerpt}" for hit in private_hits
+            )
+            yield w.emit(
+                "answer.delta",
+                "Private source matches",
+                delta=body or "No matching passages. Try a topic name from your notes.",
+            )
+            yield w.finish()
+            return
         intent = route(ask.question)
         named = explicit(
             ask.question.split(":")[0] if intent == "note_action" else ask.question

@@ -1,4 +1,6 @@
 # Build status
+
+Last-day exam prep is implemented in the Exam workspace. Local PostgreSQL is at `0011`. The workflow covers private subjects and PDFs, previous-year question matching, locally grounded assistant turns, rotating recall prompts and a printable revision sheet. See the [exam-prep verification record](docs/EVIDENCE.md#last-day-exam-prep).
 Stage 3 local implementation verified on 18 December 2026. **Live provider acceptance pending.** No key or approved provider spend was available. [Results](docs/AI_EVALUATION_RESULTS.md) and [setup](docs/AI_PROVIDER_SETUP.md).
 
 Stage 2 passed local acceptance on Windows on 18 December 2026. [Commands, results and screenshots](docs/EVIDENCE.md#stage-2--18-december-2026) and [setup](README.md) are available.
