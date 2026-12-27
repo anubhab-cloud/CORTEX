@@ -62,6 +62,7 @@ for (const width of [1440, 768, 360])
       });
     };
     await page.goto("/lab/search");
+    await expect(page.locator(".status")).toHaveCSS("pointer-events", "none");
     await page.getByLabel("Node ID").fill("Z");
     await click("Add node");
     await page.getByLabel("To", { exact: true }).selectOption("Z");
