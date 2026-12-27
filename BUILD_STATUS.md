@@ -1,5 +1,7 @@
 # Build status
 
+Audit follow-up adds migration `0012`, a question-tagging and page-preview workflow, private PDF excerpt cleanup, and a public synthetic exam walkthrough. Windows verification and remaining hosted checks are recorded in [the audit follow-up evidence](docs/EVIDENCE.md#exam-audit-follow-up).
+
 ## Redesign and production audit · 27 December 2026
 
 The revised interface and performance/security changes are recorded in the [release audit](docs/RELEASE_AUDIT_2026-12-27.md). Local PostgreSQL-backed pytest passed 161 tests; the first complete independent GitHub Quality run is green. Later evaluation fallback and Lab replay control regressions passed targeted local browser checks. Controlled staging is recommended; live-provider, real-device, data lifecycle and final exact-SHA CI gates remain open.

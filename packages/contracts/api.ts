@@ -570,6 +570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/private-source-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Redact Private Replies */
+        delete: operations["redact_private_replies_api_v1_conversations_private_source_replies_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -1443,6 +1460,23 @@ export interface paths {
         put?: never;
         /** Attach */
         post: operations["attach_api_v1_cram_subjects__sid__sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/sources/{doc}/pages/{page}/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Paper Question */
+        put: operations["save_paper_question_api_v1_cram_subjects__sid__sources__doc__pages__page__question_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2542,6 +2576,13 @@ export interface components {
              * Format: uuid
              */
             recipient: string;
+        };
+        /** PaperQuestion */
+        PaperQuestion: {
+            /** Question */
+            question: string;
+            /** Marks */
+            marks?: number | null;
         };
         /** Passage */
         Passage: {
@@ -4503,6 +4544,24 @@ export interface operations {
             };
         };
     };
+    redact_private_replies_api_v1_conversations_private_source_replies_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     threads_api_v1_conversations_get: {
         parameters: {
             query?: {
@@ -6366,6 +6425,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SourceInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_paper_question_api_v1_cram_subjects__sid__sources__doc__pages__page__question_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+                doc: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperQuestion"];
             };
         };
         responses: {

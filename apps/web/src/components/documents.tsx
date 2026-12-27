@@ -116,6 +116,31 @@ export function Documents() {
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
+      <p>
+        Saved assistant replies may still contain excerpts from deleted PDFs.
+      </p>
+      <button
+        className="btn secondary"
+        disabled={busy}
+        onClick={() => {
+          if (
+            confirm(
+              "Remove PDF excerpts from all saved private-source assistant replies?",
+            )
+          ) {
+            void act(() =>
+              api<void>(
+                "/conversations/private-source-replies",
+                "DELETE",
+                undefined,
+                account.id,
+              ),
+            );
+          }
+        }}
+      >
+        Remove saved PDF excerpts
+      </button>
       {busy && <p role="status">Working with your documents…</p>}
       {docs.length === 0 && <p>No uploaded documents.</p>}
       <ul>

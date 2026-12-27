@@ -1,5 +1,19 @@
 # Evidence register
 
+## Exam audit follow-up
+
+| Check | Exit | Observed result |
+|---|---:|---|
+| `uv sync --directory apps/api --locked` | 0 | Installed the merged parser dependency `pypdf==7.4.2`. |
+| `uv audit --directory apps/api --locked` | 0 | No known vulnerabilities or adverse project statuses across 57 packages. The earlier GitHub check failed on the old parser. |
+| `alembic upgrade head` and `alembic current` | 0 | Local database advanced to `0012 (head)`. |
+| `pytest -q tests/test_cram.py tests/test_pdf_worker.py --tb=short` | 0 | 6 passed and 1 Linux-only resource-limit test skipped on Windows. The first run found a 500 after a manual tag was saved, which the rerun verified as fixed. |
+| `ruff check app tests` and `mypy --strict app tests` | 0 | No findings across 60 checked Python files. |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | 0 | Build generated 16 static pages including the public exam walkthrough. |
+| `npx.cmd playwright test --config apps/web/playwright.config.ts exam-demo.spec.ts` | 0 | Mobile Chromium verified the path from the landing page through wrong-to-correct feedback without a login. |
+
+OCR and hosted staging acceptance remain open. The tagging workflow uses selectable PDF text or a question the student types in. A student can clear saved PDF excerpts across private-source replies from the PDF library.
+
 ## Last-day exam prep
 
 Verified on local Windows with PostgreSQL and synthetic accounts only.

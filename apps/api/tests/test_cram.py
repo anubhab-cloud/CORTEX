@@ -56,6 +56,17 @@ def test_private_exam_flow(students: tuple[TestClient, TestClient]) -> None:
     assert len(result["theory"]) == len(result["questions"]) == 1
     assert result["questions"][0]["marks"] == 5
     assert result["questions"][0]["paper_year"] == 2025
+    paper_id = result["questions"][0]["document_id"]
+    tag = path + f"/sources/{paper_id}/pages/1/question"
+    manual = {"question": "Describe the BFS frontier", "marks": 8}
+    assert other.put(tag, json=manual).status_code == 404
+    assert owner.put(tag, json=manual).status_code == 204
+    assert any(
+        row["marks"] == 8
+        for row in owner.post(path + "/study", json={"topic": "BFS"}).json()[
+            "questions"
+        ]
+    )
     practice = path + "/practice/" + result["practice"]["id"]
     assert (
         owner.post(path + "/study", json={"topic": "BFS"}).json()["practice"]
@@ -93,3 +104,18 @@ def test_private_exam_flow(students: tuple[TestClient, TestClient]) -> None:
         if client is owner:
             assert "BFS uses a queue" in reply.text
             assert "pyq.pdf" in reply.text
+            cleanup = base + "/conversations/private-source-replies"
+            assert other.delete(cleanup).status_code == 204
+            assert "BFS uses a queue" in owner.get(base + "/conversations/" + cid).text
+            assert owner.delete(cleanup).status_code == 204
+            history = owner.get(base + "/conversations/" + cid).text
+            assert "Private PDF excerpts removed." in history
+            assert "BFS uses a queue" not in history
+    assert (
+        owner.delete(
+            base + "/documents/" + result["theory"][0]["document_id"]
+        ).status_code
+        == 204
+    )
+    assert owner.get(path + "/evidence").json()[0]["reminder"] is None
+    assert owner.post(practice, json={"answer": "BFS"}).status_code == 404

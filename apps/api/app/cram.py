@@ -34,6 +34,11 @@ class PersonalSource(SourceInput):
     name: str
 
 
+class PaperQuestion(Input):
+    question: str = Field(min_length=3, max_length=700)
+    marks: int | None = Field(default=None, ge=1, le=100)
+
+
 class StudyInput(Input):
     topic: str = Field(min_length=2, max_length=160)
 
@@ -166,7 +171,35 @@ def sources(sid: UUID, db: DB, user: User) -> list[PersonalSource]:
     ]
 
 
-QUESTION = re.compile(r"(?im)(?=^[ \t]*(?:q(?:uestion)?[ \t]*)?\d{1,2}[.)][ \t]+)")
+@router.put("/subjects/{sid}/sources/{doc}/pages/{page}/question", status_code=204)
+def save_paper_question(
+    sid: UUID, doc: UUID, page: int, data: PaperQuestion, db: DB, user: User
+) -> None:
+    authorize(sid, db, user)
+    row = db.scalar(
+        text("""INSERT INTO personal_paper_questions(subject_id,document_id,page,question,marks)
+            SELECT s.subject_id,s.document_id,p.page,:question,:marks
+            FROM personal_sources s JOIN study_documents d ON d.id=s.document_id
+            JOIN study_document_pages p ON p.document_id=d.id
+            WHERE s.subject_id=:s AND s.document_id=:d AND p.page=:p AND s.kind='pyq' AND d.owner_id=:u
+            ON CONFLICT (subject_id,document_id,page) DO UPDATE
+            SET question=excluded.question,marks=excluded.marks RETURNING page"""),
+        {
+            "s": sid,
+            "d": doc,
+            "p": page,
+            "u": user.id,
+            "question": data.question,
+            "marks": data.marks,
+        },
+    )
+    if row is None:
+        raise HTTPException(404)
+
+
+QUESTION = re.compile(
+    r"(?im)(?=^[ \t]*(?:q(?:uestion)?[ \t]*\.?[ \t]*)?(?:\(\d{1,2}\)|\d{1,2}[a-z]?[.):])[ \t]+)"
+)
 MARKS = re.compile(r"(?i)(\d{1,2})\s*(?:marks?|pts?)\b")
 
 
@@ -186,12 +219,20 @@ def find_passages(
         return [], []
     matched: dict[str, list[tuple[int, PassageHit]]] = {"theory": [], "pyq": []}
     for row in db.execute(
-        text("""SELECT d.id,d.name,p.page,p.body,s.kind,s.paper_year
+        text("""SELECT d.id,d.name,p.page,p.body,s.kind,s.paper_year,q.question,q.marks
         FROM personal_sources s JOIN study_documents d ON d.id=s.document_id JOIN study_document_pages p ON p.document_id=d.id
+        LEFT JOIN personal_paper_questions q ON q.subject_id=s.subject_id AND q.document_id=d.id AND q.page=p.page
         WHERE s.subject_id=:s AND d.owner_id=:u ORDER BY d.id,p.page"""),
         {"s": sid, "u": user.id},
     ):
-        for excerpt in excerpts(row.body, row.kind):
+        tagged = (
+            [(row.question, row.marks)] if row.kind == "pyq" and row.question else []
+        )
+        for excerpt, tagged_marks in tagged + [
+            (item, None)
+            for item in excerpts(row.body, row.kind)
+            if item != row.question
+        ]:
             score = len(words & terms(excerpt))
             if score:
                 mark = MARKS.search(excerpt) if row.kind == "pyq" else None
@@ -204,7 +245,11 @@ def find_passages(
                             page=row.page,
                             excerpt=excerpt,
                             paper_year=row.paper_year,
-                            marks=int(mark[1]) if mark else None,
+                            marks=tagged_marks
+                            if tagged_marks is not None
+                            else int(mark[1])
+                            if mark
+                            else None,
                         ),
                     )
                 )
@@ -268,6 +313,13 @@ def study(sid: UUID, data: StudyInput, db: DB, user: User) -> StudyResult:
         clue, (source, answer_text) = list(candidates.items())[
             (attempted or 0) % len(candidates)
         ]
+        if not db.scalar(
+            text(
+                "SELECT id FROM study_documents WHERE id=:d AND owner_id=:u FOR KEY SHARE"
+            ),
+            {"d": source.document_id, "u": user.id},
+        ):
+            return StudyResult(theory=[], questions=[])
         identifier = db.scalar(
             text(
                 """INSERT INTO personal_practice(subject_id,topic,prompt,answer) VALUES(:s,:t,:p,:a) RETURNING id"""
@@ -297,6 +349,8 @@ def grade(
         {"p": pid, "s": sid},
     ).one_or_none()
     if row is None:
+        raise HTTPException(404)
+    if "source" not in row.prompt:
         raise HTTPException(404)
     source = PassageHit.model_validate(row.prompt["source"])
     if not db.scalar(

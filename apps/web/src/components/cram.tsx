@@ -123,6 +123,8 @@ function SubjectWorkspace({
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<Study>();
   const [grade, setGrade] = useState<Grade>();
+  const [preview, setPreview] = useState<Models["Citation"]>();
+  const [notice, setNotice] = useState("");
   const [minutes, setMinutes] = useState(45);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
@@ -301,10 +303,112 @@ function SubjectWorkspace({
               {source.name} ·{" "}
               {source.kind === "pyq" ? "Previous-year paper" : "Theory notes"}
               {source.paper_year ? " · " + source.paper_year : ""}
+              {source.kind === "pyq" && (
+                <details className="my-2">
+                  <summary>Preview and tag a question</summary>
+                  <form
+                    className="space-y-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = new FormData(event.currentTarget);
+                      const page = Number(form.get("page"));
+                      const doc = source.document_id;
+                      const button = (event.nativeEvent as SubmitEvent)
+                        .submitter;
+                      setNotice("");
+                      void act(async () => {
+                        if (button?.getAttribute("value") === "preview") {
+                          setPreview(
+                            await api<Models["Citation"]>(
+                              "/documents/" + doc + "/pages/" + page,
+                              "GET",
+                              undefined,
+                              accountId,
+                            ),
+                          );
+                          return;
+                        }
+                        await api<void>(
+                          path +
+                            "/sources/" +
+                            doc +
+                            "/pages/" +
+                            page +
+                            "/question",
+                          "PUT",
+                          {
+                            question: String(form.get("question") ?? "").trim(),
+                            marks: form.get("marks")
+                              ? Number(form.get("marks"))
+                              : null,
+                          },
+                          accountId,
+                        );
+                        setNotice(
+                          "Question saved. Run a topic search to include it.",
+                        );
+                      });
+                    }}
+                  >
+                    <label>
+                      Paper page{" "}
+                      <input
+                        className="field"
+                        type="number"
+                        name="page"
+                        min={1}
+                        max={30}
+                        defaultValue={1}
+                        required
+                      />
+                    </label>
+                    <button
+                      className="btn secondary"
+                      value="preview"
+                      disabled={busy}
+                    >
+                      Preview page text
+                    </button>
+                    {preview?.document_id === source.document_id && (
+                      <div>
+                        <p>Extracted text · page {preview.page}</p>
+                        <p className="max-h-64 overflow-auto whitespace-pre-wrap break-words">
+                          {preview.excerpt || "No text on this page."}
+                        </p>
+                      </div>
+                    )}
+                    <label>
+                      Question as printed{" "}
+                      <textarea
+                        className="field"
+                        name="question"
+                        maxLength={700}
+                      />
+                    </label>
+                    <label>
+                      Marks, if known{" "}
+                      <input
+                        className="field"
+                        type="number"
+                        name="marks"
+                        min={1}
+                        max={100}
+                      />
+                    </label>
+                    <button className="btn" disabled={busy}>
+                      Save question for this page
+                    </button>
+                    <p>
+                      Saving again replaces your previous tag for the same page.
+                    </p>
+                  </form>
+                </details>
+              )}
             </li>
           ))}
         </ul>
       </details>
+      {notice && <p role="status">{notice}</p>}
       <form
         className="space-y-3"
         onSubmit={(e) => {

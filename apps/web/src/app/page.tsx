@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  ArrowDown,
   Menu,
   X,
   BookOpen,
@@ -114,9 +113,9 @@ export default function Home() {
               <Link className="btn" href="/workspace">
                 Enter Workspace <ArrowRight size={18} />
               </Link>
-              <a className="btn secondary" href="#platform">
-                Explore Platform <ArrowDown size={16} />
-              </a>
+              <Link className="btn secondary" href="/demo/exam">
+                Try Exam Prep <ArrowRight size={16} />
+              </Link>
             </div>
             <div className="hero-footnote">
               <span>

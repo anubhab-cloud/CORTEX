@@ -76,7 +76,9 @@ def parse_pdf(data: bytes) -> list[str]:
     if (
         not isinstance(pages, list)
         or not 1 <= len(pages) <= MAX_PAGES
-        or not all(isinstance(page, str) and len(page) <= MAX_PAGE_CHARS for page in pages)
+        or not all(
+            isinstance(page, str) and len(page) <= MAX_PAGE_CHARS for page in pages
+        )
         or not any(pages)
     ):
         raise HTTPException(422)
@@ -197,3 +199,9 @@ def delete_document(doc: UUID, db: DB, user: User) -> None:
         {"id": doc, "u": user.id},
     ):
         raise HTTPException(404)
+    db.execute(
+        text("""UPDATE personal_practice p SET prompt='{}', answer=''
+            FROM personal_subjects s WHERE s.id=p.subject_id AND s.owner_id=:u
+            AND p.prompt->'source'->>'document_id'=CAST(:id AS text)"""),
+        {"id": doc, "u": user.id},
+    )

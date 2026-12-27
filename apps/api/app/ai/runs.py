@@ -55,9 +55,15 @@ def begin(db: Connection, user: Account, cfg: Settings, ask: Ask) -> Run:
     locale = language(ask.question, ask.language, p.language)
     row = (
         db.execute(
-            text("""INSERT INTO ai_runs(owner_id,conversation_id,language,topic_id)
-    VALUES(:u,:cid,:lang,:t) ON CONFLICT DO NOTHING RETURNING *"""),
-            {"u": uid, "cid": ask.conversation_id, "lang": locale, "t": ask.topic},
+            text("""INSERT INTO ai_runs(owner_id,conversation_id,language,topic_id,mode)
+    VALUES(:u,:cid,:lang,:t,:mode) ON CONFLICT DO NOTHING RETURNING *"""),
+            {
+                "u": uid,
+                "cid": ask.conversation_id,
+                "lang": locale,
+                "t": ask.topic,
+                "mode": "private sources" if ask.personal_subject_id else "workspace",
+            },
         )
         .mappings()
         .first()
@@ -153,7 +159,7 @@ class Writer:
         self.meter = Meter()
         self.body = ""
         self.blocks: list[Component] = []
-        self.mode = "workspace"
+        self.mode = run.mode
         self.called = False
 
     def elapsed(self) -> int:

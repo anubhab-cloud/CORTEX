@@ -21,11 +21,15 @@ See [build status](BUILD_STATUS.md), [evidence register](docs/EVIDENCE.md) and [
 
 ## Last-day exam prep
 
+Open **Try Exam Prep** on the running CORTEX site for a synthetic walkthrough without an account. It covers a BFS lesson, a sample paper question, recall practice and feedback.
+
 Open **Exam preparation → Last-day exam prep**. Create a private subject and list syllabus topics on separate lines. Add selectable-text PDFs as theory notes or previous-year papers. To see matching excerpts, enter a topic from the course. Previous-year questions include the source filename and page, paper year when supplied, and marks when the text explicitly identifies them.
 
 Practice prompts reuse sentences from your notes. Your revision sheet uses recorded attempts to show recent misses, topics with a correct answer after an initial miss, and syllabus topics you have yet to test. Enter the minutes you have available to split that time across up to three review priorities. Use **Print revision sheet** to print or save to PDF.
 
 In the assistant on the Exam and Assistant pages, select your private subject under **Answer from**. CORTEX matches passages locally and cites the filename and page. Answer excerpts appear in your private conversation history. Scanned PDFs require a text layer and previous-year extraction expects numbered questions. Search uses keyword matching.
+
+For an irregular paper, open **Preview and tag a question** on an attached previous-year paper. Review the extracted text and save one custom question and its optional marks per page. Use **Remove saved PDF excerpts** in the private PDF library to clear excerpts across your saved private-source assistant answers. This keeps the conversation and its questions.
 
 ![Learning studio with synthetic content](docs/screens/stage2/lesson-1440.png)
 

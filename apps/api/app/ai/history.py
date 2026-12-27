@@ -22,6 +22,27 @@ router = APIRouter()
 Offset = Annotated[int, Query(ge=0)]
 
 
+@router.delete("/conversations/private-source-replies", status_code=204)
+def redact_private_replies(db: DB, user: User) -> None:
+    runs = """SELECT id FROM ai_runs WHERE owner_id=:u AND mode='private sources'
+        AND status<>'running'"""
+    params = {"u": user.id}
+    db.execute(
+        text(
+            "UPDATE messages SET body='Private PDF excerpts removed.', components='[]' "
+            "WHERE role='assistant' AND run_id IN (" + runs + ")"
+        ),
+        params,
+    )
+    db.execute(
+        text(
+            "UPDATE ai_run_events SET payload=payload - 'delta' "
+            "WHERE kind='answer.delta' AND run_id IN (" + runs + ")"
+        ),
+        params,
+    )
+
+
 def owned(db: Connection, user: Account, cid: UUID) -> Thread:
     row = (
         db.execute(
