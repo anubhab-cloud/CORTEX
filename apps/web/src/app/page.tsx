@@ -12,6 +12,9 @@ import {
   Network,
   FlaskConical,
   ListChecks,
+  ShieldCheck,
+  Sparkles,
+  Layers3,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Brand } from "@/components/brand";
@@ -22,31 +25,31 @@ const pillars = [
   [
     BookOpen,
     "Learning",
-    "Read short lessons and try a question on paper.",
+    "Read course lessons, practice concepts, and track your learning.",
     "learn",
   ],
   [
     Languages,
     "Languages",
-    "Choose a familiar interface language. Live captions are planned.",
+    "Choose a familiar interface language; supported live features depend on configuration.",
     "live",
   ],
   [
     Network,
     "Knowledge",
-    "A planned library will connect notes to the topics they explain.",
+    "Connect your notes, course topics, and relationships in a knowledge graph.",
     "knowledge",
   ],
   [
     FlaskConical,
     "AI Laboratory",
-    "Explore examples of search, inference and planning below.",
+    "Run and compare search, logic, planning, and robotics algorithms.",
     "lab",
   ],
   [
     ListChecks,
     "Assessment",
-    "Practice quizzes and revision plans are on the roadmap.",
+    "Build revision plans, practice quizzes, and review assessment results.",
     "exam",
   ],
 ] as const;
@@ -115,6 +118,17 @@ export default function Home() {
                 Explore Platform <ArrowDown size={16} />
               </a>
             </div>
+            <div className="hero-footnote">
+              <span>
+                <Layers3 size={14} /> Connected study tools
+              </span>
+              <span>
+                <ShieldCheck size={14} /> Private workspace
+              </span>
+              <span>
+                <Sparkles size={14} /> AI-assisted learning
+              </span>
+            </div>
           </motion.div>
           <Figure />
         </div>
@@ -159,7 +173,8 @@ export default function Home() {
               <h3 lang="hi">पथ क्या है?</h3>
               <h3 lang="bn">পথ কী?</h3>
               <p>
-                Illustrative translations. Live voice and captions are planned.
+                Illustrative translations. Live voice and captions require a
+                configured provider.
               </p>
             </article>
           </div>
@@ -170,8 +185,8 @@ export default function Home() {
               <div className="eyebrow">AI Laboratory</div>
               <h2>Think through a problem.</h2>
               <p>
-                Choose an example to try by hand. Interactive algorithm runs are
-                planned.
+                Choose an example here, or open the lab to run and compare
+                algorithms step by step.
               </p>
             </div>
             <article className="example">

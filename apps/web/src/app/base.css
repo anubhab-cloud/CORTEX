@@ -1,115 +1,59 @@
 @import "tailwindcss";
 :root {
-  --paper: #f6f5f0;
-  --ink: #151b23;
-  --teal: #126b68;
-  --line: #d8dbd4;
-  --muted: #515d60;
-  --gold: #c58b38;
-  --dark: #111821;
-  --serif: "Instrument Serif", Georgia, serif;
+  color-scheme: light;
+  --paper: #f3f5fb;
+  --surface: #fff;
+  --surface-soft: #e9edf8;
+  --ink: #161c35;
+  --teal: #5547b6;
+  --accent: #6b57db;
+  --accent-strong: #45369f;
+  --accent-soft: #edeafd;
+  --line: #d8deec;
+  --muted: #56617a;
+  --gold: #b57b31;
+  --dark: #10162c;
+  --rail: #11182e;
+  --radius: 16px;
+  --shadow: 0 10px 32px #1d285b0a, 0 2px 8px #1d285b08;
+  --serif: "DM Sans Variable", system-ui, sans-serif;
 }
 body {
   background: var(--paper);
   color: var(--ink);
-  font:
-    16px/1.55 "DM Sans Variable",
-    sans-serif;
+  margin: 0;
+  font: 16px/1.55 "DM Sans Variable", system-ui, sans-serif;
 }
-h1,
-h2,
-h3 {
-  line-height: 1.1;
-  text-wrap: balance;
-}
-h1,
-h2 {
-  font: normal clamp(40px, 4vw, 62px)/1.03 var(--serif);
-  letter-spacing: -0.025em;
-}
-h3 {
-  font-size: 20px;
-  font-weight: 600;
-}
-p {
-  color: var(--muted);
-}
-button,
-a,
-select,
-summary {
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    background 0.2s,
-    transform 0.2s;
-}
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-a:hover,
-button:enabled:hover {
-  color: var(--teal);
-}
-button:enabled:active,
-.btn:active {
-  transform: scale(0.97);
-}
-:focus-visible {
-  outline: 3px solid #996017;
-  outline-offset: 3px;
-}
-.brand,
-.btn,
-.language {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.brand {
-  font-size: 23px;
-  letter-spacing: 0.1em;
-  font-weight: 800;
-}
+h1,h2,h3 {line-height:1.15;text-wrap:balance}
+h1,h2 {font-family:var(--serif);font-weight:650;font-size:clamp(34px,3.7vw,56px);letter-spacing:-.045em}
+h3 {font-size:19px;font-weight:680;letter-spacing:-.025em}
+p {color:var(--muted)}
+button,a,select,summary {cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s,transform .2s}
+button:disabled {cursor:not-allowed;opacity:.55}
+a:hover,button:enabled:hover {color:var(--teal)}
+button:enabled:active,.btn:active {transform:translateY(1px)}
+:focus-visible {outline:3px solid #ad7cfa;outline-offset:3px}
+.brand,.btn,.language {display:inline-flex;align-items:center;gap:10px}
+.brand {font-size:22px;letter-spacing:.115em;font-weight:820;white-space:nowrap}
+.brand img {flex:none}
 .btn {
-  padding: 0 21px;
-  min-height: 49px;
-  border-radius: 9px;
-  justify-content: center;
-  background: var(--teal);
-  color: white;
-  font-weight: 600;
-  font-size: 15px;
+  padding:0 20px;min-height:48px;border-radius:11px;justify-content:center;
+  background:linear-gradient(120deg,#6451cd,#5143b0);color:white;
+  border:1px solid transparent;font-weight:650;font-size:15px;
+  box-shadow:0 5px 16px #5143b024;white-space:normal;text-align:center;
 }
-.btn:hover,
-button.btn:enabled:hover {
-  color: white;
-  background: #0a514f;
-}
-.secondary {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid #bfc7c2;
-}
-.language select {
-  max-width: 130px;
-  min-height: 44px;
-}
-.eyebrow {
-  font:
-    600 11px/1.5 "DM Sans Variable",
-    sans-serif;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
+.btn:hover,button.btn:enabled:hover {color:white;background:linear-gradient(120deg,#7761e6,#5a4ac2);box-shadow:0 8px 22px #5143b030}
+.secondary {background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
+.secondary:hover,button.secondary:enabled:hover {color:var(--accent-strong);background:var(--accent-soft);border-color:#c6bff1}
+.language select {max-width:140px;min-height:44px}
+.eyebrow {font:700 11px/1.5 "DM Sans Variable",sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--teal)}
+::selection {background:#d9d2ff;color:#252044}
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+.field,input,select,textarea{color:var(--ink)}
+.field:focus,input:focus,textarea:focus,select:focus{border-color:#a89de4}
+.entry>p[role="status"]{color:#e2e4fb}
+.entry>p[role="status"]::before{content:"";display:inline-block;width:10px;height:10px;margin-right:10px;border-radius:50%;background:#afa1ff;animation:entry-pulse 1.5s ease-in-out infinite}
+@keyframes entry-pulse{50%{opacity:.38;transform:scale(.84)}}

@@ -28,7 +28,7 @@
 .response small,
 .chatTools,
 .resultLink {
-  color: #205951;
+  color:var(--accent-strong);
 }
 .contextLine,
 .response small,
@@ -50,13 +50,13 @@
 .chatTools button:hover,
 .idea:hover,
 .resultLink:hover {
-  background: #e1f2ec;
+  background:var(--accent-soft);
 }
 .question {
   padding: 12px 17px;
   border-radius: 18px 18px 4px 18px;
   align-self: flex-end;
-  background: #114e48;
+  background:linear-gradient(135deg,#6252c4,#493b9b);
   color: white;
   max-width: 90%;
   white-space: pre-wrap;
@@ -99,8 +99,8 @@
 .response .source,
 .resultLink {
   padding: 13px 15px;
-  background: #f1f6f3;
-  border: 1px solid #d6e6df;
+  background:#eeeffb;
+  border:1px solid var(--line);
   border-radius: 12px;
   margin: 9px 0;
 }
@@ -126,14 +126,14 @@
   margin-left: auto;
 }
 .composer {
-  box-shadow: 0 5px 24px #163a3210;
+  box-shadow:0 5px 24px #2b32641a;
 }
 .composer:focus-within {
-  border-color: #277568;
+  border-color:#a093e6;
 }
 .composer .send {
   color: white;
-  background: #10554b;
+  background:var(--accent-strong);
 }
 .composer select {
   min-width: 0;

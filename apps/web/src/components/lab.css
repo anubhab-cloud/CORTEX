@@ -3,7 +3,7 @@
   overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.55;
-  color: #183b38;
+  color:var(--ink);
   container-type: inline-size;
 }
 .labpage {
@@ -32,8 +32,8 @@
   max-width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  background: #fff;
-  border: 1px solid #cedbd6;
+  background:var(--surface);
+  border:1px solid var(--line);
   border-radius: 8px;
 }
 .lab textarea,
@@ -58,12 +58,12 @@
 .lab button:hover,
 .lab .hot,
 .labrow a:hover {
-  background: #dcf1e9;
+  background:var(--accent-soft);
 }
 .lab button.primary,
 .labrow a.active {
   color: white;
-  background: #11584f;
+  background:var(--accent-strong);
 }
 .lab .hot {
   padding: 8px;
@@ -91,7 +91,7 @@
   border-bottom: 1px solid var(--line);
 }
 .lab ul {
-  border-left: 2px solid #bad8cf;
+  border-left:2px solid #c2b5f4;
   padding-left: 14px;
 }
 .labgrid {
@@ -102,8 +102,8 @@
 }
 .labpanel,
 .replay {
-  background: white;
-  border-radius: 15px;
+  background:var(--surface);
+  border-radius:var(--radius);box-shadow:var(--shadow);
   padding: 16px;
   min-width: 0;
   border: 1px solid var(--line);
@@ -119,14 +119,14 @@
 .replay:fullscreen svg {
   max-height: 55vh;
 }
-.lab svg {
-  background: radial-gradient(#dfe8e4 1px, transparent 1px) 0 0/16px 16px;
+ .lab svg {
+  background: radial-gradient(#dbe0f2 1px, transparent 1px) 0 0/16px 16px;
   user-select: none;
 }
 .lab .controls {
-  background: white;
+  background:var(--surface);
   padding: 5px 0;
-  accent-color: #15594f;
+  accent-color:var(--accent);
 }
 .lab p {
   margin: 8px 0;

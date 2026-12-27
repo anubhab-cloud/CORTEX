@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   BookOpen,
@@ -80,7 +80,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link
           key={id}
           href={"/" + id}
-          aria-current={path === "/" + id ? "page" : undefined}
+          aria-current={path === "/" + id || path.startsWith("/" + id + "/") ? "page" : undefined}
           onClick={() => drawer.current?.close()}
         >
           <Icon size={19} />
@@ -91,8 +91,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
   function show() {
     set("");
-    drawer.current?.showModal();
+    if (!drawer.current?.open) drawer.current?.showModal();
   }
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (!drawer.current?.open) {
+          set("");
+          drawer.current?.showModal();
+        }
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   return (
     <div className="shell">
       <header>
@@ -100,6 +113,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button className="search" onClick={show} aria-label="Search workspace">
           <Search size={18} />
           <span>Search workspace</span>
+          <kbd aria-hidden="true">Ctrl K</kbd>
         </button>
         <Language
           busy={busy}
@@ -119,7 +133,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Launcher />
         </nav>
         <main>
-          <motion.div key={path} initial={{ y: 6 }} animate={{ y: 0 }}>
+          <motion.div key={path} initial={{ y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: .22, ease: "easeOut"}}>
             {children}
           </motion.div>
         </main>

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Orbit } from "lucide-react";
+import { ArrowRight, Orbit, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap } from "lucide-react";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
@@ -79,7 +79,7 @@ export function Exams() {
   const dates = profile.exams.filter((d) => d >= today).sort();
   return (
     <>
-      <h3>Upcoming exams</h3>
+      <h3><CalendarDays size={18} /> Upcoming exams</h3>
       {dates.length ? (
         dates.map((d) => (
           <p key={d}>
@@ -157,13 +157,19 @@ export function Dashboard() {
   const revisions = d.progress.filter((s) => s.revision);
   const resources = catalog.resources.filter((r) => d.bookmarks.includes(r.id));
   return (
-    <div className="content">
+    <div className="content dashboard">
       <div className="eyebrow">
         {p.branch} · Semester {p.semester} · Synthetic courses
       </div>
-      <h1>
-        {d.last_topic ? t.welcome : "Welcome"}, {p.name}
-      </h1>
+      <div className="dashboard-heading">
+        <h1>{d.last_topic ? t.welcome : "Welcome"}, {p.name}</h1>
+        <span className="dashboard-badge"><GraduationCap size={16} /> Study overview</span>
+      </div>
+      <div className="dashboard-stat-grid" aria-label="Study summary">
+        <div className="dashboard-stat"><BookOpenCheck size={20}/><strong>{d.summary.completed}/{d.summary.total}</strong><span>Topics completed</span></div>
+        <div className="dashboard-stat"><Timer size={20}/><strong>{p.minutes} min</strong><span>Daily study goal</span></div>
+        <div className="dashboard-stat"><ListTodo size={20}/><strong>{revisions.length}</strong><span>Revision queue</span></div>
+      </div>
       {current && (
         <div className="study">
           <div>
@@ -182,7 +188,7 @@ export function Dashboard() {
       )}
       <div className="columns">
         <article>
-          <h3>Today’s objectives</h3>
+          <h3><ListTodo size={18} /> Today’s objectives</h3>
           <p>
             {p.minutes} minutes · {p.goal}
           </p>
@@ -196,7 +202,7 @@ export function Dashboard() {
           <Exams />
         </article>
         <article>
-          <h3>Enrolled subjects</h3>
+          <h3><GraduationCap size={18} /> Enrolled subjects</h3>
           {catalog.subjects
             .filter((s) => p.subjects.includes(s.id))
             .map((s) => (
@@ -211,7 +217,7 @@ export function Dashboard() {
             ))}
         </article>
         <article>
-          <h3>Learning progress</h3>
+          <h3><TrendingUp size={18} /> Learning progress</h3>
           <p>
             {d.summary.completed} of {d.summary.total} topics complete ·{" "}
             {d.summary.percentage}%
@@ -223,7 +229,7 @@ export function Dashboard() {
           />
         </article>
         <article>
-          <h3>Recently studied</h3>
+          <h3><History size={18} /> Recently studied</h3>
           {recent.length ? (
             recent.map((s) => (
               <div key={s.topic_id}>
@@ -235,7 +241,7 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3>Revision queue</h3>
+          <h3><ListTodo size={18} /> Revision queue</h3>
           {revisions.length ? (
             revisions.map((s) => (
               <div key={s.topic_id}>
@@ -250,7 +256,7 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3>Bookmarks</h3>
+          <h3><Bookmark size={18} /> Bookmarks</h3>
           {resources.length ? (
             resources.map((r) => (
               <div key={r.id}>
@@ -262,12 +268,12 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3>Draft a question</h3>
+          <h3><Sparkles size={18} /> Draft a question</h3>
           <Launcher />
         </article>
         {p.show_activity && (
           <article className="col-span-full">
-            <h3>Activity timeline</h3>
+            <h3><History size={18} /> Activity timeline</h3>
             {d.activity.length ? (
               d.activity.map((a, i) => (
                 <div key={i} className="line">

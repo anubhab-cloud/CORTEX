@@ -17,13 +17,13 @@
 .outlineNav a,
 .studyTools .link {
   display: flex;
-  border-radius: 8px;
+  border-radius:10px;
   min-height: 44px;
   align-items: center;
   padding: 8px;
 }
 .outlineNav a:not(.selected):hover {
-  background: #e3efeb;
+  background:var(--accent-soft);
 }
 .studyTools details {
   margin-top: 18px;
@@ -37,11 +37,11 @@
   gap: 6px;
   align-items: center;
   justify-content: center;
-  background: #e6f0eb;
+  background:#ecedf9;border:1px solid #dcdcf4;
   padding: 22px 10px;
   margin-top: 20px;
   border-radius: 10px;
-  color: #104d48;
+  color:var(--accent-strong);
   font-weight: 650;
 }
 .diagram span + span:before {
@@ -55,7 +55,7 @@
   margin: 12px 8px 8px 0;
 }
 .topicControls {
-  background: var(--paper);
+  background:var(--surface-soft);border-radius:12px;padding-inline:10px;
   padding: 8px 0;
   margin-top: 16px;
   border-top: 1px solid var(--line);
