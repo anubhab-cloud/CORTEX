@@ -47,14 +47,21 @@ jobs:
           uv run --locked alembic upgrade head
           uv run --locked python -m app.seed
           uv run --locked python -m app.ai.retrieval
-      - name: Python checks
+      - name: Python lint
         working-directory: apps/api
-        run: |
-          uv run --locked ruff check app tests
-          uv run --locked mypy --strict app tests
-          uv run --locked pytest -q
-          uv run --locked python -m app.verification
-          uv audit --locked
+        run: uv run --locked ruff check app tests
+      - name: Python types
+        working-directory: apps/api
+        run: uv run --locked mypy --strict app tests
+      - name: Backend tests
+        working-directory: apps/api
+        run: uv run --locked pytest -q
+      - name: Verification harness
+        working-directory: apps/api
+        run: uv run --locked python -m app.verification
+      - name: Python dependency audit
+        working-directory: apps/api
+        run: uv audit --locked
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
