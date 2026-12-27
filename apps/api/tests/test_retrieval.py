@@ -1,8 +1,10 @@
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import Connection, text
 
+from app.ai.provider import Provider
 from app.ai.retrieval import cosine, ingest, retrieve, source, split
 from app.auth import Account
 from app.core import Settings
@@ -15,6 +17,20 @@ def test_chunking() -> None:
         "a" * 128,
         "aaa",
     ]
+
+
+@pytest.mark.parametrize("embeddings,provider_enabled", [(False, False), (False, True), (True, False)])
+def test_lexical_query_omits_vectors(embeddings: bool, provider_enabled: bool) -> None:
+    db = Mock(spec=Connection)
+    db.execute.return_value.mappings.return_value.all.return_value = []
+    user = Account(id=uuid4(), email="synthetic@example.test", role="student")
+    provider = Mock(spec=Provider) if provider_enabled else None
+    assert retrieve(
+        db, user, Settings(ai_embeddings=embeddings), "BFS", provider=provider
+    ) == ("lexical", [])
+    assert "k.embedding" not in str(db.execute.call_args.args[0])
+    if provider is not None:
+        provider.embed.assert_not_called()
 
 
 @pytest.mark.skipif(not Settings().database_url, reason="PostgreSQL")
@@ -48,10 +64,6 @@ def test_authorized_retrieval() -> None:
         assert source(db, u, hits[0].id) is None
         fresh = retrieve(db, u, cfg, "BFS")[1][0]
         assert fresh.version == hits[0].version + 1 and fresh.topic_id == "0201"
-        from unittest.mock import Mock
-
-        from app.ai.provider import Provider
-
         cfg.ai_embeddings = True
         client = Mock(spec=Provider)
         client.embed.return_value = [1.0] * cfg.embedding_dimension
