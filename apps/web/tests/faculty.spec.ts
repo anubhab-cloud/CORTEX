@@ -93,3 +93,20 @@ for (const width of [360, 768, 1440])
         fullPage: true,
       });
   });
+
+test("Optional assistant statistics cannot block local evaluation", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/ai/usage", (route) => route.abort());
+  await page.goto("/evaluation");
+  await expect(
+    page.getByRole("button", { name: "Run local evaluation" }),
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Run local evaluation" }).click();
+  await expect(
+    page.getByText("32 passed · 0 failed · 58 without a local run"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Retry statistics" }),
+  ).toBeVisible();
+});

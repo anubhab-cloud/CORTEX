@@ -176,7 +176,7 @@ export function Graph() {
                       refY="3"
                       orient="auto"
                     >
-                      <path d="M0 0L6 3L0 6Z" fill="#126b68" />
+                      <path d="M0 0L6 3L0 6Z" fill="#5d4db7" />
                     </marker>
                   </defs>
                   {edges.map((e) => {
@@ -189,8 +189,8 @@ export function Graph() {
                         fill="none"
                         stroke={
                           e.source === selected.id || e.target === selected.id
-                            ? "#126b68"
-                            : "#93aea5"
+                            ? "#5d4db7"
+                            : "#b8b3da"
                         }
                         strokeWidth="2"
                         markerEnd="url(#arrow)"

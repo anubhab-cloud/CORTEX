@@ -8,6 +8,8 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
 from . import academic, auth, documents, exams, lab, live, rooms, study, vision, viva
@@ -78,6 +80,16 @@ def error(
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, exc: HTTPException) -> Response:
     return error(request, exc.status_code)
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(PoolTimeoutError)
+async def database_unavailable(
+    request: Request, exc: OperationalError | PoolTimeoutError
+) -> Response:
+    response = error(request, 503, "Database temporarily unavailable. Try again.")
+    response.headers["Retry-After"] = "2"
+    return response
 
 
 @app.exception_handler(RequestValidationError)

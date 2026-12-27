@@ -1,6 +1,11 @@
+from unittest.mock import Mock
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import PostgresDsn, ValidationError
+from sqlalchemy import Engine
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 from app.core import Settings
 from app.main import app
@@ -31,3 +36,22 @@ def test_readiness_failure_is_distinct_from_liveness() -> None:
         assert response.status_code == 200
         assert response.headers["x-content-type-options"] == "nosniff"
         assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [OperationalError("SELECT sensitive", None, RuntimeError("secret")), PoolTimeoutError("secret")],
+)
+def test_protected_route_database_outage(
+    monkeypatch: pytest.MonkeyPatch, problem: OperationalError | PoolTimeoutError
+) -> None:
+    engine = Mock(spec=Engine)
+    engine.begin.side_effect = problem
+    with TestClient(app) as client:
+        monkeypatch.setattr(app.state, "db", engine)
+        response = client.get("/api/v1/auth/me")
+        assert response.status_code == 503
+        assert response.headers["retry-after"] == "2"
+        assert response.json()["request_id"] == response.headers["x-request-id"]
+        assert "secret" not in response.text and "SELECT" not in response.text
+        assert client.get("/health").status_code == 200

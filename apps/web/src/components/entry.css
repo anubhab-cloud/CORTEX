@@ -3,15 +3,15 @@
   display: grid;
   place-items: center;
   padding: 32px 16px;
-  background: radial-gradient(#126b6821 0.8px, transparent 1px) center/19px 19px;
+  background:radial-gradient(ellipse at 80% 8%,#7863e745,transparent 49%),radial-gradient(ellipse at 10% 90%,#56b7b823,transparent 42%),#10172d;
 }
 .entryBox {
   width: min(100%, 485px);
-  background: #fffefb;
+  background:var(--surface);
   padding: clamp(22px, 4vw, 48px);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 16px 60px #1538320a;
+  border-radius:24px;
+  box-shadow:0 24px 90px #050a2459;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -23,7 +23,7 @@
   font-size: 15px;
 }
 .entryBox code {
-  background: #e6f1ed;
+  background:var(--accent-soft);border:1px solid #d8cffa;border-radius:12px;
   display: block;
   padding: 18px;
   margin: 24px 0;
@@ -46,9 +46,9 @@
 .fields :is(input, select),
 .field {
   display: block;
-  border: 1px solid #b8c6c1;
-  border-radius: 8px;
-  background: white;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--surface);
   min-height: 46px;
   padding: 10px 12px;
   width: 100%;
@@ -80,10 +80,9 @@
   text-decoration: underline;
 }
 [role="alert"] {
-  color: #973d29;
-  background: #fff1e8;
+  color:#a33734;background:#fff0ef;border:1px solid #f6ceca;
   padding: 12px;
-  border-radius: 8px;
+  border-radius:11px;
 }
 .entry:has(.entryBox) {
   grid-template-columns: minmax(0, 1fr);

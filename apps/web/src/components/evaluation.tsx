@@ -9,6 +9,8 @@ export function Evaluation() {
   const [bench, record] = useState<Record<string, number>>();
   const [report, setReport] = useState<Models["Report"]>();
   const [running, setRunning] = useState(false);
+  const [statsError, setStatsError] = useState("");
+  const [statsRetry, retryStats] = useState(0);
   async function runCases() {
     setRunning(true);
     fail("");
@@ -30,7 +32,9 @@ export function Evaluation() {
   useEffect(() => {
     api<Record<string, number>>("/lab/benchmark", "GET", undefined, account.id)
       .then(record)
-      .catch((e) => fail(message(e)));
+      .catch(() => {
+        /* Optional benchmark must not block local evaluation. */
+      });
   }, [account.id]);
   const [data, set] =
     useState<[Models["Evaluation"], Models["Usage"], Models["Availability"]]>();
@@ -45,23 +49,21 @@ export function Evaluation() {
       get<Models["Availability"]>("status"),
     ])
       .then((value) => {
-        if (active) set(value);
+        if (active) {
+          set(value);
+          setStatsError("");
+        }
       })
       .catch((e) => {
-        if (active) fail(message(e));
+        if (active) setStatsError(message(e));
       });
     return () => {
       active = false;
     };
-  }, [account.id]);
-  if (!data)
-    return (
-      <div className="content">
-        <h1>Evaluation</h1>
-        <p role="status">{error || "Loading results…"}</p>
-      </div>
-    );
-  const [score, u, status] = data;
+  }, [account.id, statsRetry]);
+  const score = data?.[0],
+    u = data?.[1],
+    status = data?.[2];
   return (
     <div className="content">
       <div className="eyebrow">Cortex / Evaluation</div>
@@ -133,59 +135,84 @@ export function Evaluation() {
           </button>
         </article>
       )}
-      <article>
-        <h2>
-          {score.passed} of {score.total} routing cases passed
-        </h2>
-        <p>
-          These questions check intent, language and named topics. Answer
-          accuracy and translation quality still need live review.
-        </p>
-        <div className="flex flex-wrap gap-4 my-4">
-          {Object.entries(score.languages).map(([k, v]) => (
-            <span key={k}>
-              <b>{k.toUpperCase()}</b> · {v}
-            </span>
-          ))}
-        </div>
-        {score.failures.length > 0 && (
-          <p>Failed cases {score.failures.join(", ")}</p>
-        )}
-      </article>
-      <article>
-        <h2>Your activity today</h2>
-        <p>
-          {u.requests} requests · {u.failures} failures · UTC
-        </p>
-        <dl className="my-4">
-          {Object.entries({
-            "Input tokens": u.input_tokens,
-            "Output tokens": u.output_tokens,
-            "Embedding tokens": u.embedding_tokens,
-            "Reserved tokens": u.reserved_tokens,
-            "Estimated cost": "$" + u.estimated_usd.toFixed(6),
-            "First answer (ms)": u.average_first_ms,
-            "Retrieval (ms)": u.average_retrieval_ms,
-            "Tool calls (ms)": u.average_tool_ms,
-            "Total (ms)": u.average_total_ms,
-          }).map(([key, value]) => (
-            <div
-              key={key}
-              className="flex justify-between border-b border-[var(--line)] py-2"
+      {!data && (
+        <article>
+          <h2>Assistant activity and routing</h2>
+          <p role="status">
+            {statsError || "Loading optional assistant statistics…"}
+          </p>
+          {statsError && (
+            <button
+              className="link"
+              onClick={() => {
+                setStatsError("");
+                retryStats((n) => n + 1);
+              }}
             >
-              <dt>{key}</dt>
-              <dd>{value ?? "—"}</dd>
-            </div>
-          ))}
-        </dl>
-        <p>
-          Times are averages. A dash means no measurement. Estimates exclude
-          indexing and may differ from billing.
+              Retry statistics
+            </button>
+          )}
+        </article>
+      )}
+      {score && (
+        <article>
+          <h2>
+            {score.passed} of {score.total} routing cases passed
+          </h2>
+          <p>
+            These questions check intent, language and named topics. Answer
+            accuracy and translation quality still need live review.
+          </p>
+          <div className="flex flex-wrap gap-4 my-4">
+            {Object.entries(score.languages).map(([k, v]) => (
+              <span key={k}>
+                <b>{k.toUpperCase()}</b> · {v}
+              </span>
+            ))}
+          </div>
+          {score.failures.length > 0 && (
+            <p>Failed cases {score.failures.join(", ")}</p>
+          )}
+        </article>
+      )}
+      {u && (
+        <article>
+          <h2>Your activity today</h2>
+          <p>
+            {u.requests} requests · {u.failures} failures · UTC
+          </p>
+          <dl className="my-4">
+            {Object.entries({
+              "Input tokens": u.input_tokens,
+              "Output tokens": u.output_tokens,
+              "Embedding tokens": u.embedding_tokens,
+              "Reserved tokens": u.reserved_tokens,
+              "Estimated cost": "$" + u.estimated_usd.toFixed(6),
+              "First answer (ms)": u.average_first_ms,
+              "Retrieval (ms)": u.average_retrieval_ms,
+              "Tool calls (ms)": u.average_tool_ms,
+              "Total (ms)": u.average_total_ms,
+            }).map(([key, value]) => (
+              <div
+                key={key}
+                className="flex justify-between border-b border-[var(--line)] py-2"
+              >
+                <dt>{key}</dt>
+                <dd>{value ?? "—"}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Times are averages. A dash means no measurement. Estimates exclude
+            indexing and may differ from billing.
+          </p>
+        </article>
+      )}
+      {status && (
+        <p className="py-4">
+          {status.model} · {status.state} · {status.chunks} indexed passages
         </p>
-      </article>
-      <p className="py-4">
-        {status.model} · {status.state} · {status.chunks} indexed passages
-      </p>
+      )}
     </div>
   );
 }

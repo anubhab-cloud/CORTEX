@@ -192,11 +192,14 @@ def retrieve(
     subject: str | None = None,
     provider: Provider | None = None,
 ) -> tuple[str, list[Source]]:
+    # Avoid transferring vectors on lexical-only requests (the default path).
+    # At 768 dimensions × 2,000 chunks, this can avoid >1.5M float values.
+    extra = ",k.embedding,k.model" if provider and cfg.ai_embeddings else ""
     rows = (
         db.execute(
             text(
                 COLUMNS
-                + ",k.embedding,k.model"
+                + extra
                 + JOIN
                 + " AND (CAST(:t AS text) IS NULL OR t.id=:t) AND (CAST(:s AS text) IS NULL OR s.id=:s) ORDER BY k.id LIMIT 2000"
             ),

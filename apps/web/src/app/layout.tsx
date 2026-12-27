@@ -1,8 +1,6 @@
 import { Gate } from "@/components/student";
 import { AssistantHost } from "@/components/assistant";
 import "@fontsource-variable/dm-sans";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./base.css";
 import { LanguageProvider } from "@/components/language";
 export const metadata = {

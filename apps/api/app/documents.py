@@ -1,9 +1,10 @@
 from datetime import datetime
-from json import loads
+from json import JSONDecodeError, loads
 from os import environ
 from pathlib import Path
-from subprocess import TimeoutExpired, run
+from subprocess import DEVNULL, PIPE, TimeoutExpired, run
 from sys import executable
+from threading import BoundedSemaphore
 from time import perf_counter
 from typing import Annotated
 from uuid import UUID
@@ -15,9 +16,10 @@ from starlette.concurrency import run_in_threadpool
 
 from .ai.retrieval import terms
 from .auth import DB, User
+from .pdf_worker import MAX_BYTES, MAX_PAGE_CHARS, MAX_PAGES
 
 router = APIRouter(prefix="/documents")
-MAX_BYTES = 2_000_000
+parser_slots = BoundedSemaphore(2)
 
 
 class Document(BaseModel):
@@ -36,27 +38,48 @@ class Citation(BaseModel):
 
 
 def parse_pdf(data: bytes) -> list[str]:
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413)
     if not data.startswith(b"%PDF-"):
         raise HTTPException(422)
-    env = {
-        key: value
-        for key, value in environ.items()
-        if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
-    }
+    # Native subprocesses bypass Python's thread limits; enforce our own small
+    # concurrency ceiling and reject overload rather than queueing uploads.
+    if not parser_slots.acquire(blocking=False):
+        raise HTTPException(429)
     try:
+        env = {
+            key: value
+            for key, value in environ.items()
+            if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
+        }
         result = run(
             [executable, "-I", str(Path(__file__).with_name("pdf_worker.py"))],
             input=data,
-            capture_output=True,
+            stdout=PIPE,
+            stderr=DEVNULL,
             env=env,
             timeout=8,
             check=False,
         )
     except TimeoutExpired as exc:
         raise HTTPException(422) from exc
+    except OSError as exc:
+        raise HTTPException(503) from exc
+    finally:
+        parser_slots.release()
     if result.returncode:
         raise HTTPException(422)
-    pages: list[str] = loads(result.stdout)
+    try:
+        pages: list[str] = loads(result.stdout)
+    except (JSONDecodeError, UnicodeDecodeError) as exc:
+        raise HTTPException(422) from exc
+    if (
+        not isinstance(pages, list)
+        or not 1 <= len(pages) <= MAX_PAGES
+        or not all(isinstance(page, str) and len(page) <= MAX_PAGE_CHARS for page in pages)
+        or not any(pages)
+    ):
+        raise HTTPException(422)
     return pages
 
 
