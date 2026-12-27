@@ -1,5 +1,10 @@
 # Build status
 
+## Redesign and production audit · 27 December 2026
+
+The revised interface and performance/security changes are recorded in the [release audit](docs/RELEASE_AUDIT_2026-12-27.md). Local PostgreSQL-backed pytest passed 161 tests; the first complete independent GitHub Quality run is green. Later evaluation fallback and Lab replay control regressions passed targeted local browser checks. Controlled staging is recommended; live-provider, real-device, data lifecycle and final exact-SHA CI gates remain open.
+
+
 Last-day exam prep is implemented in the Exam workspace. Local PostgreSQL is at `0011`. The workflow covers private subjects and PDFs, previous-year question matching, locally grounded assistant turns, rotating recall prompts and a printable revision sheet. See the [exam-prep verification record](docs/EVIDENCE.md#last-day-exam-prep).
 Stage 3 local implementation verified on 18 December 2026. **Live provider acceptance pending.** No key or approved provider spend was available. [Results](docs/AI_EVALUATION_RESULTS.md) and [setup](docs/AI_PROVIDER_SETUP.md).
 
