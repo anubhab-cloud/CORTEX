@@ -216,6 +216,16 @@ export function Chat({
     const abort = new AbortController();
     controller.current = abort;
     let id = thread;
+    let pendingEvents: Models["PublicEvent"][] = [];
+    let frame: number | undefined;
+    function flushEvents() {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      if (!pendingEvents.length) return;
+      const batch = pendingEvents;
+      pendingEvents = [];
+      trace((old) => [...old, ...batch]);
+    }
     try {
       if (!id) {
         const created = await access<Models["Thread"]>(
@@ -244,7 +254,14 @@ export function Chat({
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
         (event) => {
           runId.current = event.run_id;
-          trace((old) => [...old, event]);
+          pendingEvents.push(event);
+          // Preserve every ordered event while limiting React work to one
+          // update per animation frame during rapid streamed responses.
+          if (["completed", "failed", "cancelled"].includes(event.status)) {
+            flushEvents();
+          } else if (frame === undefined) {
+            frame = requestAnimationFrame(flushEvents);
+          }
         },
       );
     } catch (e) {
@@ -253,6 +270,7 @@ export function Chat({
         setDraft(question);
       }
     } finally {
+      flushEvents();
       controller.current = null;
       start(false);
       ask("");

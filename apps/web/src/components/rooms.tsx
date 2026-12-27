@@ -7,6 +7,28 @@ import { TeachingBoard } from "./teaching-board";
 import { RoomAudio } from "./room-audio";
 
 type Room = Models["RoomView"];
+
+// Board revisions and immutable message IDs let unchanged polling snapshots keep
+// their previous identity. Avoid rebuilding the board and discussion every poll.
+function sameRoom(previous: Room | undefined, next: Room): boolean {
+  return (
+    !!previous &&
+    previous.id === next.id &&
+    previous.title === next.title &&
+    previous.host === next.host &&
+    previous.self_id === next.self_id &&
+    previous.board.revision === next.board.revision &&
+    previous.members.length === next.members.length &&
+    previous.members.every(
+      (member, i) =>
+        member.id === next.members[i].id &&
+        member.alias === next.members[i].alias &&
+        member.host === next.members[i].host,
+    ) &&
+    previous.messages.length === next.messages.length &&
+    previous.messages.every((message, i) => message.id === next.messages[i].id)
+  );
+}
 export function Rooms() {
   const { account, profile } = useStudent();
   const [list, items] = useState<Models["RoomItem"][]>([]),
@@ -22,7 +44,8 @@ export function Rooms() {
     [busy, wait] = useState(false);
   const [recap, preview] = useState(false);
   const live = useRef(""),
-    mutation = useRef(false);
+    mutation = useRef(false),
+    revision = useRef(0);
   const call = useCallback(
     <T,>(route: string, method = "GET", body?: unknown) =>
       api<T>("/rooms" + route, method, body, account.id),
@@ -38,36 +61,66 @@ export function Rooms() {
   useEffect(() => {
     if (!id) return;
     let stopped = false,
+      inFlight = false,
       timer: ReturnType<typeof setTimeout>;
+    const schedule = (delay: number) => {
+      clearTimeout(timer);
+      if (!stopped) timer = setTimeout(sync, delay);
+    };
     async function sync() {
-      if (!mutation.current)
-        try {
+      if (stopped || inFlight) return;
+      inFlight = true;
+      const version = revision.current;
+      let delay = document.hidden ? 15000 : 2000;
+      try {
+        if (!mutation.current) {
           const value = await call<Room>("/" + id);
-          if (!stopped && !mutation.current) {
-            show(value);
+          if (
+            !stopped &&
+            !mutation.current &&
+            revision.current === version &&
+            live.current === id
+          ) {
+            show((previous) => (sameRoom(previous, value) ? previous : value));
             connection(true);
           }
-        } catch (e) {
-          if (!stopped) {
-            connection(false);
-            if (e instanceof ApiError && e.status === 404) {
-              select("");
-              show(undefined);
-              void refresh();
-              fail("Room access ended.");
-            }
+        }
+      } catch (e) {
+        delay = Math.max(delay, 5000);
+        if (!stopped && revision.current === version && live.current === id) {
+          connection(false);
+          if (e instanceof ApiError && e.status === 404) {
+            live.current = "";
+            select("");
+            show(undefined);
+            void refresh().catch(() => {});
+            fail("Room access ended.");
           }
         }
-      if (!stopped) timer = setTimeout(sync, 2000);
+      } finally {
+        inFlight = false;
+        schedule(
+          document.hidden ? Math.max(delay, 15000) : Math.min(delay, 5000),
+        );
+      }
     }
+    const wake = () => {
+      clearTimeout(timer);
+      if (!document.hidden) void sync();
+      else schedule(15000);
+    };
+    document.addEventListener("visibilitychange", wake);
     void sync();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [id, call, refresh]);
   function open(roomId: string) {
+    if (live.current === roomId) return;
     live.current = roomId;
+    revision.current++;
     select(roomId);
     show(undefined);
     invited(undefined);
@@ -77,6 +130,7 @@ export function Rooms() {
   async function act(job: () => Promise<void>) {
     if (mutation.current) return false;
     mutation.current = true;
+    revision.current++;
     wait(true);
     fail("");
     try {
@@ -87,6 +141,7 @@ export function Rooms() {
       return false;
     } finally {
       mutation.current = false;
+      revision.current++;
       wait(false);
     }
   }
@@ -191,7 +246,12 @@ export function Rooms() {
       </div>
       <div className="flex flex-wrap gap-2">
         {list.map((r) => (
-          <button key={r.id} className="btn" onClick={() => open(r.id)}>
+          <button
+            key={r.id}
+            className="btn"
+            disabled={busy}
+            onClick={() => open(r.id)}
+          >
             {r.title}
           </button>
         ))}
