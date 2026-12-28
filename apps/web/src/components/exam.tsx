@@ -36,6 +36,8 @@ export function ExamWorkspace() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [loadedQuiz, quizLoaded] = useState(false);
   const timed = quiz?.expires_at != null;
+  const savedCount =
+    quiz?.draft_choices?.filter((choice) => choice !== null).length ?? 0;
   const acceptQuiz = useCallback((q: Quiz) => {
     setQuiz(q);
     const saved = Object.fromEntries(
@@ -369,56 +371,58 @@ export function ExamWorkspace() {
           Practice at your own pace or simulate a timed exam using the selected
           topics. Missed answers go to your revision queue.
         </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <label>
-            Quiz format
-            <select
-              value={duration}
-              disabled={busy || (timed && !grade)}
-              onChange={(e) => setDuration(Number(e.target.value))}
-            >
-              <option value={0}>Untimed practice</option>
-              <option value={5}>5-minute mock exam</option>
-              <option value={10}>10-minute mock exam</option>
-              <option value={15}>15-minute mock exam</option>
-              <option value={30}>30-minute mock exam</option>
-            </select>
-          </label>
-          <button
-            className="btn"
-            disabled={
-              busy || !topics.length || !loadedQuiz || (timed && !grade)
-            }
-            onClick={() =>
-              act(async () => {
-                acceptQuiz(
-                  await call<Quiz>("/quizzes", {
-                    topics,
-                    duration_minutes: duration || null,
-                  }),
-                );
-              })
-            }
-          >
-            {duration ? "Start mock exam" : "Start quiz"}
-          </button>
-          {!quiz && (
+        {(!timed || grade) && (
+          <div className="flex flex-wrap items-end gap-3">
+            <label>
+              Quiz format
+              <select
+                value={duration}
+                disabled={busy || (timed && !grade)}
+                onChange={(e) => setDuration(Number(e.target.value))}
+              >
+                <option value={0}>Untimed practice</option>
+                <option value={5}>5-minute mock exam</option>
+                <option value={10}>10-minute mock exam</option>
+                <option value={15}>15-minute mock exam</option>
+                <option value={30}>30-minute mock exam</option>
+              </select>
+            </label>
             <button
-              type="button"
               className="btn"
-              disabled={busy || !loadedQuiz}
+              disabled={
+                busy || !topics.length || !loadedQuiz || (timed && !grade)
+              }
               onClick={() =>
                 act(async () => {
-                  const pending = await call<Quiz | null>("/quizzes/active");
-                  if (pending) acceptQuiz(pending);
-                  else fail("There is no active timed exam to resume.");
+                  acceptQuiz(
+                    await call<Quiz>("/quizzes", {
+                      topics,
+                      duration_minutes: duration || null,
+                    }),
+                  );
                 })
               }
             >
-              Resume timed exam
+              {duration ? "Start mock exam" : "Start quiz"}
             </button>
-          )}
-        </div>
+            {!quiz && (
+              <button
+                type="button"
+                className="btn"
+                disabled={busy || !loadedQuiz}
+                onClick={() =>
+                  act(async () => {
+                    const pending = await call<Quiz | null>("/quizzes/active");
+                    if (pending) acceptQuiz(pending);
+                    else fail("There is no active timed exam to resume.");
+                  })
+                }
+              >
+                Resume timed exam
+              </button>
+            )}
+          </div>
+        )}
         {quiz && !grade && timed && (
           <div className="my-3 space-y-2">
             {quiz.can_resume === false && (
@@ -476,35 +480,61 @@ export function ExamWorkspace() {
             }}
           >
             {timed && (
-              <div className="rounded-xl border border-slate-300 p-4 my-4">
-                <div className="flex justify-between items-center gap-2 flex-wrap">
-                  <strong>Timed mock exam</strong>
+              <div
+                className="rounded-2xl border p-5 my-5 space-y-3"
+                style={{
+                  background: "var(--accent-soft)",
+                  borderColor: "var(--line)",
+                }}
+              >
+                <div className="flex justify-between items-center gap-3 flex-wrap">
+                  <div>
+                    <p
+                      className="text-xs uppercase tracking-wider font-semibold"
+                      style={{ color: "var(--accent-strong)" }}
+                    >
+                      Assessment in progress
+                    </p>
+                    <strong>Timed mock exam</strong>
+                  </div>
                   <span
                     role="timer"
                     aria-label="Time remaining"
-                    className={
-                      secondsLeft < 60 ? "font-mono text-red-700" : "font-mono"
-                    }
+                    className="font-mono tabular-nums text-xl font-semibold rounded-xl px-3 py-2"
+                    style={{
+                      background: "var(--surface)",
+                      color:
+                        secondsLeft < 60 ? "#991b1b" : "var(--accent-strong)",
+                    }}
                   >
                     {Math.floor(secondsLeft / 60)}:
                     {String(secondsLeft % 60).padStart(2, "0")}
                   </span>
                 </div>
-                <progress
-                  max={quiz.questions.length}
-                  value={
-                    quiz.draft_choices?.filter((choice) => choice !== null)
-                      .length ?? 0
-                  }
+                <div
+                  role="progressbar"
                   aria-label="Saved answers"
-                  className="w-full my-2"
-                />
-                <p role="status">
+                  aria-valuemin={0}
+                  aria-valuemax={quiz.questions.length}
+                  aria-valuenow={savedCount}
+                  className="w-full h-2.5 rounded-full overflow-hidden"
+                  style={{ background: "var(--surface)" }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="h-full rounded-full"
+                    style={{
+                      width: (100 * savedCount) / quiz.questions.length + "%",
+                      background: "var(--accent)",
+                    }}
+                  />
+                </div>
+                <p role="status" className="text-sm leading-relaxed">
                   {savingAnswer
                     ? "Saving answer…"
                     : secondsLeft === 0
                       ? "Time is up. Review your saved answers."
-                      : Object.keys(answers).length +
+                      : savedCount +
                         " of " +
                         quiz.questions.length +
                         " answers saved. You can safely leave and resume this exam; the timer keeps running."}
