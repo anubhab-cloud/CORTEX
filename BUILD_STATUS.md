@@ -1,5 +1,9 @@
 # Build status
 
+## Workspace and timed exam upgrade · 28 December 2026
+
+The study dashboard and grouped navigation now expose real progress, direct study shortcuts and keyboard search, with responsive motion. Migration `0013` adds server-enforced timed mock exams, saved answers and recovery upon reload; unfinished attempts can be safely discarded. Retains ordinary untimed practice. See [verification](docs/EVIDENCE.md#workspace-and-timed-exam-upgrade). Local tests passed; hosted deployment and live providers are still unverified.
+
 ## Hosted frontend preflight · 28 December 2026
 
 Vercel preview/production builds now reject missing or incompatible API URLs rather than silently targeting loopback in visitors' browsers. Local builds are unaffected. See [verification](docs/EVIDENCE.md#hosted-frontend-preflight). This does not establish a hosted deployment.

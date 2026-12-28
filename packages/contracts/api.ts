@@ -933,6 +933,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quizzes/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active Quiz */
+        get: operations["active_quiz_api_v1_quizzes_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{qid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Discard Quiz */
+        delete: operations["discard_quiz_api_v1_quizzes__qid__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quizzes": {
         parameters: {
             query?: never;
@@ -944,6 +978,40 @@ export interface paths {
         put?: never;
         /** Quiz */
         post: operations["quiz_api_v1_quizzes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{qid}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Timed Answer */
+        put: operations["timed_answer_api_v1_quizzes__qid__answers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{qid}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish Timed Quiz */
+        post: operations["finish_timed_quiz_api_v1_quizzes__qid__finish_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2831,11 +2899,24 @@ export interface components {
             id: string;
             /** Questions */
             questions: components["schemas"]["Question"][];
+            /** Expires At */
+            expires_at?: string | null;
+            /** Remaining Seconds */
+            remaining_seconds?: number | null;
+            /** Draft Choices */
+            draft_choices?: (number | null)[] | null;
+            /**
+             * Can Resume
+             * @default true
+             */
+            can_resume: boolean;
         };
         /** QuizRequest */
         QuizRequest: {
             /** Topics */
             topics: string[];
+            /** Duration Minutes */
+            duration_minutes?: number | null;
         };
         /** Recovery */
         Recovery: {
@@ -3264,6 +3345,13 @@ export interface components {
         Ticket: {
             /** Recovery Code */
             recovery_code?: string | null;
+        };
+        /** TimedChoice */
+        TimedChoice: {
+            /** Question */
+            question: number;
+            /** Choice */
+            choice: number | null;
         };
         /** Title */
         Title: {
@@ -5357,6 +5445,55 @@ export interface operations {
             };
         };
     };
+    active_quiz_api_v1_quizzes_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quiz"] | null;
+                };
+            };
+        };
+    };
+    discard_quiz_api_v1_quizzes__qid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     quiz_api_v1_quizzes_post: {
         parameters: {
             query?: never;
@@ -5377,6 +5514,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Quiz"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timed_answer_api_v1_quizzes__qid__answers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimedChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quiz"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_timed_quiz_api_v1_quizzes__qid__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Grade"];
                 };
             };
             /** @description Validation Error */

@@ -67,3 +67,96 @@ def test_private_plans_and_grades(students: tuple[TestClient, TestClient]) -> No
         json={**payload, "reserved_minutes": 45, "durations": {"0201": 60}},
     ).json()
     assert blocked["schedule"]["status"] == "infeasible"
+
+
+def test_timed_quiz_saves_answers_and_enforces_deadline(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    from sqlalchemy import text
+
+    from app.main import app
+
+    a, b = students
+    url = "/api/v1/quizzes"
+    assert a.get(url + "/active").json() is None
+    assert (
+        a.post(url, json={"topics": ["0201"], "duration_minutes": 0}).status_code == 422
+    )
+    q = a.post(url, json={"topics": ["0201", "0202"], "duration_minutes": 5})
+    assert q.status_code == 201, q.text
+    quiz = q.json()
+    assert quiz["remaining_seconds"] == 300
+    assert quiz["draft_choices"] == [None, None]
+    assert all("answer" not in question for question in quiz["questions"])
+    path = url + "/" + quiz["id"]
+    assert (
+        a.post(url, json={"topics": ["0201"], "duration_minutes": 5}).status_code == 409
+    )
+    assert b.get(url + "/active").json() is None
+    assert (
+        b.put(path + "/answers", json={"question": 0, "choice": 0}).status_code == 404
+    )
+    assert b.post(path + "/finish").status_code == 404
+    assert (
+        a.put(path + "/answers", json={"question": 99, "choice": 0}).status_code == 422
+    )
+    assert (
+        a.put(path + "/answers", json={"question": 0, "choice": 99}).status_code == 422
+    )
+    response = a.put(path + "/answers", json={"question": 0, "choice": 0})
+    assert response.status_code == 200, response.text
+    assert response.json()["draft_choices"] == [0, None]
+    saved = a.get(url + "/active").json()
+    assert saved["id"] == quiz["id"] and saved["draft_choices"] == [0, None]
+    # Advance the server deadline, independent of any client timer or request payload.
+    with app.state.db.begin() as db:
+        db.execute(
+            text(
+                "UPDATE exam_quizzes SET expires_at=now()-interval '1 second' WHERE id=:id"
+            ),
+            {"id": quiz["id"]},
+        )
+    assert a.get(url + "/active").json()["remaining_seconds"] == 0
+    assert (
+        a.put(path + "/answers", json={"question": 1, "choice": 0}).status_code == 409
+    )
+    assert a.post(path + "/attempts", json={"choices": [0, 0]}).status_code == 409
+    grade = a.post(path + "/finish")
+    assert grade.status_code == 200, grade.text
+    assert grade.json()["total"] == 2
+    assert grade.json()["feedback"][1]["correct"] is False
+    assert a.post(path + "/finish").json() == grade.json()
+    assert a.get(url + "/active").json() is None
+    assert a.get(url + "/attempts").json() == [grade.json()]
+    assert len(a.get("/api/v1/analytics/learning").json()) == 2
+    assert b.get(url + "/attempts").json() == []
+    assert (
+        a.post(url, json={"topics": ["0201"], "duration_minutes": 5}).status_code == 201
+    )
+
+
+def test_unenrollment_blocks_timed_content_but_allows_discard(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    a, b = students
+    url = "/api/v1/quizzes"
+    q = a.post(url, json={"topics": ["0201"], "duration_minutes": 5}).json()
+    path = url + "/" + q["id"]
+    assert (
+        a.put(path + "/answers", json={"question": 0, "choice": 0}).status_code == 200
+    )
+    assert a.put("/api/v1/enrollments", json={"subjects": ["DM101"]}).status_code == 200
+    active = a.get(url + "/active").json()
+    assert active["can_resume"] is False
+    assert active["questions"] == [] and active["draft_choices"] is None
+    assert (
+        a.put(path + "/answers", json={"question": 0, "choice": 1}).status_code == 404
+    )
+    assert a.post(path + "/finish").status_code == 404
+    assert b.delete(path).status_code == 404
+    assert a.delete(path).status_code == 204
+    assert a.get(url + "/active").json() is None
+    assert a.get(url + "/attempts").json() == []
+    assert (
+        a.post(url, json={"topics": ["0601"], "duration_minutes": 5}).status_code == 201
+    )

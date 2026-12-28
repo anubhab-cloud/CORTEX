@@ -30,6 +30,25 @@ export function ExamWorkspace() {
   const [quiz, setQuiz] = useState<Quiz>(),
     [answers, answer] = useState<Record<number, number>>({}),
     [grade, result] = useState<Grade>();
+  const [duration, setDuration] = useState(0);
+  const [savingAnswer, setSavingAnswer] = useState(false);
+  const [endAt, setEndAt] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [loadedQuiz, quizLoaded] = useState(false);
+  const timed = quiz?.expires_at != null;
+  const acceptQuiz = useCallback((q: Quiz) => {
+    setQuiz(q);
+    const saved = Object.fromEntries(
+      (q.draft_choices ?? []).flatMap((choice, i) =>
+        choice == null ? [] : [[i, choice]],
+      ),
+    );
+    answer(saved);
+    result(undefined);
+    const remaining = q.remaining_seconds ?? 0;
+    setSecondsLeft(remaining);
+    setEndAt(q.expires_at ? performance.now() + remaining * 1000 : null);
+  }, []);
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const call = useCallback(
@@ -37,6 +56,31 @@ export function ExamWorkspace() {
       api<T>(path, body === undefined ? "GET" : "POST", body, account.id),
     [account.id],
   );
+  useEffect(() => {
+    let active = true;
+    void call<Quiz | null>("/quizzes/active")
+      .then((pending) => {
+        if (active && pending) acceptQuiz(pending);
+      })
+      .catch((e) => {
+        if (active) fail(message(e));
+      })
+      .finally(() => {
+        if (active) quizLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [call, acceptQuiz]);
+  useEffect(() => {
+    if (endAt == null || grade) return;
+    const timer = window.setInterval(() => {
+      setSecondsLeft(
+        Math.max(0, Math.ceil((endAt - performance.now()) / 1000)),
+      );
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [endAt, grade]);
   const refresh = useCallback(async () => {
     const [p, g, metrics] = await Promise.all([
       call<Plan[]>("/plans"),
@@ -78,6 +122,32 @@ export function ExamWorkspace() {
     } finally {
       wait(false);
     }
+  }
+  function saveTimedChoice(i: number, choice: number | null) {
+    if (!quiz || busy || secondsLeft === 0) return;
+    const previous = answers;
+    const next = { ...previous };
+    if (choice === null) delete next[i];
+    else next[i] = choice;
+    setSavingAnswer(true);
+    answer(next);
+    void act(async () => {
+      try {
+        acceptQuiz(
+          await api<Quiz>(
+            "/quizzes/" + quiz.id + "/answers",
+            "PUT",
+            { question: i, choice },
+            account.id,
+          ),
+        );
+      } catch (e) {
+        answer(previous);
+        throw e;
+      } finally {
+        setSavingAnswer(false);
+      }
+    });
   }
   const allowed = catalog.graph.nodes.filter((n) =>
     profile.subjects.includes(n.subject_id),
@@ -296,39 +366,157 @@ export function ExamWorkspace() {
       <section>
         <h2>Practice quiz</h2>
         <p>
-          Use the selected topics to start a quiz. Missed answers go to your
-          revision queue.
+          Practice at your own pace or simulate a timed exam using the selected
+          topics. Missed answers go to your revision queue.
         </p>
-        <button
-          className="btn"
-          disabled={busy || !topics.length}
-          onClick={() =>
-            act(async () => {
-              const q = await call<Quiz>("/quizzes", { topics });
-              setQuiz(q);
-              answer({});
-              result(undefined);
-            })
-          }
-        >
-          Start quiz
-        </button>
-        {quiz && !grade && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label>
+            Quiz format
+            <select
+              value={duration}
+              disabled={busy || (timed && !grade)}
+              onChange={(e) => setDuration(Number(e.target.value))}
+            >
+              <option value={0}>Untimed practice</option>
+              <option value={5}>5-minute mock exam</option>
+              <option value={10}>10-minute mock exam</option>
+              <option value={15}>15-minute mock exam</option>
+              <option value={30}>30-minute mock exam</option>
+            </select>
+          </label>
+          <button
+            className="btn"
+            disabled={
+              busy || !topics.length || !loadedQuiz || (timed && !grade)
+            }
+            onClick={() =>
+              act(async () => {
+                acceptQuiz(
+                  await call<Quiz>("/quizzes", {
+                    topics,
+                    duration_minutes: duration || null,
+                  }),
+                );
+              })
+            }
+          >
+            {duration ? "Start mock exam" : "Start quiz"}
+          </button>
+          {!quiz && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !loadedQuiz}
+              onClick={() =>
+                act(async () => {
+                  const pending = await call<Quiz | null>("/quizzes/active");
+                  if (pending) acceptQuiz(pending);
+                  else fail("There is no active timed exam to resume.");
+                })
+              }
+            >
+              Resume timed exam
+            </button>
+          )}
+        </div>
+        {quiz && !grade && timed && (
+          <div className="my-3 space-y-2">
+            {quiz.can_resume === false && (
+              <p role="status">
+                This exam includes a subject you are no longer enrolled in.
+                Re-enroll to resume or discard this unfinished attempt.
+              </p>
+            )}
+            <button
+              className="link"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    "Discard this unfinished exam and its saved answers?",
+                  )
+                )
+                  return;
+                void act(async () => {
+                  await api<void>(
+                    "/quizzes/" + quiz.id,
+                    "DELETE",
+                    undefined,
+                    account.id,
+                  );
+                  setQuiz(undefined);
+                  setEndAt(null);
+                  answer({});
+                });
+              }}
+            >
+              Discard unfinished exam
+            </button>
+          </div>
+        )}
+        {quiz && !grade && quiz.can_resume !== false && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void act(async () => {
-                result(
-                  await call<Grade>("/quizzes/" + quiz.id + "/attempts", {
-                    choices: quiz.questions.map((_, i) => answers[i]),
-                  }),
-                );
+                if (timed) {
+                  result(
+                    await call<Grade>("/quizzes/" + quiz.id + "/finish", {}),
+                  );
+                } else {
+                  result(
+                    await call<Grade>("/quizzes/" + quiz.id + "/attempts", {
+                      choices: quiz.questions.map((_, i) => answers[i]),
+                    }),
+                  );
+                }
                 await refresh();
               });
             }}
           >
+            {timed && (
+              <div className="rounded-xl border border-slate-300 p-4 my-4">
+                <div className="flex justify-between items-center gap-2 flex-wrap">
+                  <strong>Timed mock exam</strong>
+                  <span
+                    role="timer"
+                    aria-label="Time remaining"
+                    className={
+                      secondsLeft < 60 ? "font-mono text-red-700" : "font-mono"
+                    }
+                  >
+                    {Math.floor(secondsLeft / 60)}:
+                    {String(secondsLeft % 60).padStart(2, "0")}
+                  </span>
+                </div>
+                <progress
+                  max={quiz.questions.length}
+                  value={
+                    quiz.draft_choices?.filter((choice) => choice !== null)
+                      .length ?? 0
+                  }
+                  aria-label="Saved answers"
+                  className="w-full my-2"
+                />
+                <p role="status">
+                  {savingAnswer
+                    ? "Saving answer…"
+                    : secondsLeft === 0
+                      ? "Time is up. Review your saved answers."
+                      : Object.keys(answers).length +
+                        " of " +
+                        quiz.questions.length +
+                        " answers saved. You can safely leave and resume this exam; the timer keeps running."}
+                </p>
+              </div>
+            )}
             {quiz.questions.map((q, i) => (
-              <fieldset className="my-4" key={q.topic}>
+              <fieldset
+                className="my-4"
+                key={q.topic}
+                disabled={busy || (timed && secondsLeft === 0)}
+              >
                 <legend>{q.prompt}</legend>
                 {q.choices.map((c, j) => (
                   <label key={j}>
@@ -336,20 +524,38 @@ export function ExamWorkspace() {
                       type="radio"
                       name={"question-" + i}
                       checked={answers[i] === j}
-                      onChange={() => answer({ ...answers, [i]: j })}
+                      onChange={() => {
+                        if (timed) saveTimedChoice(i, j);
+                        else answer({ ...answers, [i]: j });
+                      }}
                     />
                     {c}
                   </label>
                 ))}
+                {timed && answers[i] !== undefined && (
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => saveTimedChoice(i, null)}
+                  >
+                    Clear answer
+                  </button>
+                )}
               </fieldset>
             ))}
             <button
               className="btn"
               disabled={
-                busy || Object.keys(answers).length !== quiz.questions.length
+                busy ||
+                (!timed &&
+                  Object.keys(answers).length !== quiz.questions.length)
               }
             >
-              Submit answers
+              {timed
+                ? secondsLeft === 0
+                  ? "Review exam"
+                  : "Finish exam"
+                : "Submit answers"}
             </button>
           </form>
         )}

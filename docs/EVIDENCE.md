@@ -237,3 +237,18 @@ The faculty fallback used the real A* engine, the authenticated planner with exp
 - `npm run typecheck`: exit 0. `npm run build`: exit 0, 16 static pages.
 - `env -u NEXT_PUBLIC_API_BASE_URL VERCEL=1 VERCEL_ENV=preview npm run build`: expected exit 1, explicit missing API URL message.
 - Actual HTTPS API reachability, database readiness, cookie round trips, and provider acceptance remain separate hosted gates.
+
+
+## Workspace and timed exam upgrade
+
+28 December 2026, separate Linux cloud checkouts of `f0988c85f6098e671e838b365a5b84f9f6d8e417`; incremental commits preserve the hosted configuration guard. All accounts, courses and database contents for verification were synthetic.
+
+### Workspace
+
+- `npm run lint`, `npm run typecheck` and `npm run build`: exit 0, 16 static pages. Actual Chromium against a local PostgreSQL-backed API at 1440, 768 and 360 CSS pixels: no horizontal overflow, zero automated WCAG 2.0/2.1 A/AA axe violations at those three widths. Ctrl+K opened the command palette, a FIFO query returned a real search result, Escape dismissed the palette, and the laboratory shortcut navigated correctly. Screenshots were reviewed and delivered privately; they are not evidence of a hosted service.
+
+### Timed mock exams
+
+- Isolated PostgreSQL 16.2, `alembic upgrade head` through `0013`, synthetic seed and 85 indexed course chunks. Full `pytest -q`: **163 passed** in 120.98 seconds; three exam integration cases passed. Deadline expiry, cross-account isolation, persisted choice validation, idempotent final grading and unenrollment discard were tested. Ruff and strict mypy passed.
+- Production Next build generated 16 static pages. Local actual Chromium on 390 CSS pixels: `Timed mock exam saves answers and resumes on reload` passed, 1/1 in 14.9 seconds. Test created a timed attempt, persisted a choice, reloaded and restored it, finished the attempt, and confirmed persisted score history and no horizontal overflow. Initial browser launch limitations were resolved with an available Chromium binary. First actual run caught delayed radio selection; optimistic selection with rollback, a distinct saving label, and server-confirmed progress fixed the issue before the final passing test.
+- No AI model, live voice provider, public deployment, or real learner records were used. Independent exact-release GitHub Quality run and hosted/provider acceptance remain separate checks.
