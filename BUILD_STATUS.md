@@ -1,5 +1,9 @@
 # Build status
 
+## Hosted frontend preflight · 28 December 2026
+
+Vercel preview/production builds now reject missing or incompatible API URLs rather than silently targeting loopback in visitors' browsers. Local builds are unaffected. See [verification](docs/EVIDENCE.md#hosted-frontend-preflight). This does not establish a hosted deployment.
+
 Audit follow-up adds migration `0012`, a question-tagging and page-preview workflow, private PDF excerpt cleanup, and a public synthetic exam walkthrough. Windows verification and remaining hosted checks are recorded in [the audit follow-up evidence](docs/EVIDENCE.md#exam-audit-follow-up).
 
 ## Redesign and production audit · 27 December 2026

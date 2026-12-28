@@ -227,3 +227,13 @@ Initial Docker CLI checks found the engine offline. Starting Docker Desktop reso
 [Desktop demo](screens/stage8/demo-1440.png) · [Mobile demo](screens/stage8/demo-360.png) · [Tablet demo](screens/stage8/demo-768.png) · [Evaluation](screens/stage8/evaluation-1440.png)
 
 The faculty fallback used the real A* engine, the authenticated planner with explicit confirmation and the formative text viva. Real model-generated Hinglish explanation, voice viva, hosted CI and deployment remain acceptance gaps. [Audit](FEATURE_AUDIT.md) · [Report](PROJECT_REPORT.md) · [Deployment runbook](DEPLOYMENT.md).
+
+
+## Hosted frontend preflight
+
+28 December 2026, Linux cloud checkout based on `f0988c85f6098e671e838b365a5b84f9f6d8e417`, Node 24.24.0. No hosted project or provider call was made.
+
+- `node --test scripts/test-hosted-config.mjs`: exit 0, 3 tests passed (24 invalid preview/production combinations, valid configurations, local development).
+- `npm run typecheck`: exit 0. `npm run build`: exit 0, 16 static pages.
+- `env -u NEXT_PUBLIC_API_BASE_URL VERCEL=1 VERCEL_ENV=preview npm run build`: expected exit 1, explicit missing API URL message.
+- Actual HTTPS API reachability, database readiness, cookie round trips, and provider acceptance remain separate hosted gates.
