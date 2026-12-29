@@ -1,7 +1,8 @@
-import { ApiError, api, base, Models } from "./api";
+import { ApiError, base, Models } from "./api";
 
 const terminal = new Set(["completed", "failed", "cancelled"]);
 const maxFrameLength = 1024 * 1024;
+class ProtocolError extends Error {}
 
 export async function receive(
   ask: Models["Ask"],
@@ -16,14 +17,16 @@ export async function receive(
   let ended = false;
   function accept(event: Models["PublicEvent"]) {
     if (
+      !event ||
       !Number.isSafeInteger(event.seq) ||
       event.seq <= 0 ||
       event.run_id !== run ||
-      typeof event.status !== "string"
+      (event.status !== "running" && !terminal.has(event.status))
     )
-      throw Error("Invalid event sequence");
+      throw new ProtocolError("Invalid event sequence");
     if (event.seq <= seq) return;
-    if (ended || event.seq !== seq + 1) throw Error("Invalid event sequence");
+    if (ended || event.seq !== seq + 1)
+      throw new ProtocolError("Invalid event sequence");
     seq = event.seq;
     onEvent(event);
     ended = terminal.has(event.status);
@@ -59,15 +62,22 @@ export async function receive(
         const frames = buffer.split(/\r?\n\r?\n/);
         buffer = frames.pop() ?? "";
         if (buffer.length > maxFrameLength)
-          throw Error("Event frame too large");
+          throw new ProtocolError("Event frame too large");
         for (const raw of frames) {
-          if (raw.length > maxFrameLength) throw Error("Event frame too large");
+          if (raw.length > maxFrameLength)
+            throw new ProtocolError("Event frame too large");
           const lines = raw.split(/\r?\n/).filter((s) => s.startsWith("data:"));
           if (!lines.length) continue;
           const data = lines
             .map((s) => s.slice(5).replace(/^ /, ""))
             .join("\n");
-          accept(JSON.parse(data));
+          let event: Models["PublicEvent"];
+          try {
+            event = JSON.parse(data);
+          } catch {
+            throw new ProtocolError("Invalid event JSON");
+          }
+          accept(event);
         }
       }
       if (!ended) throw Error("Connection ended");
@@ -76,7 +86,11 @@ export async function receive(
       reader.releaseLock();
     }
   } catch (error) {
-    if (signal.aborted || (error instanceof ApiError && error.status !== 409))
+    if (
+      signal.aborted ||
+      error instanceof ProtocolError ||
+      (error instanceof ApiError && error.status !== 409)
+    )
       throw error;
     // A disconnect may have occurred after the server committed the answer.
     // Poll only the known run, with a small bounded delay, not another POST.
@@ -85,15 +99,35 @@ export async function receive(
       if (signal.aborted) break;
       let saved: Models["PublicEvent"][];
       try {
-        saved = await api<Models["PublicEvent"][]>(
-          "/runs/" + run + "/events?after=" + seq,
-          "GET",
-          undefined,
-          owner,
+        const response = await fetch(
+          base + "/runs/" + run + "/events?after=" + seq,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+            headers: { "X-Cortex": "web", "X-Account": owner },
+            signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
+          },
         );
+        if (!response.ok) throw new ApiError(response.status);
+        let body: unknown;
+        try {
+          body = await response.json();
+        } catch (e) {
+          if (e instanceof SyntaxError)
+            throw new ProtocolError("Invalid history JSON");
+          throw e;
+        }
+        if (!Array.isArray(body))
+          throw new ProtocolError("Invalid event history");
+        saved = body;
       } catch (e) {
         // The POST might never have been accepted or may still be in flight.
-        if (e instanceof ApiError && e.status !== 404) throw e;
+        if (
+          e instanceof ProtocolError ||
+          (e instanceof ApiError && e.status !== 404)
+        )
+          throw e;
         continue;
       }
       if (signal.aborted) break;

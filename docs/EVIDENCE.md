@@ -280,3 +280,16 @@ Final follow-up: the active timed attempt hides the format and start controls, u
 - No live AI/provider credentials, actual outbound receiver or public
   deployment were exercised. Webhook sending remains disabled until an
   explicitly approved HTTPS endpoint and dedicated secret are configured.
+
+### SSE CI follow-up
+
+Quality run 52431911505 passed backend and production containers; web lint,
+typecheck, audit and build passed, but the full browser job reported 37 passed
+and three stale SSE transport fixtures failed. The fixtures now use the
+client-selected request UUID and separate stream POSTs from history GETs.
+Malformed or mismatched event frames fail closed without history recovery;
+recovery requests inherit caller cancellation and have a per-attempt timeout.
+The six targeted SSE tests in `tests/stream.spec.ts` passed locally (4.5s),
+including fragmented CRLF, duplicate/gap handling, truncated response,
+partial replay, wrong run and abort. Local web lint and strict typecheck
+passed. Full hosted provider and deployment remain unverified.
