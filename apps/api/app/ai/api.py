@@ -79,7 +79,7 @@ def prepare(request: Request, user: User, ask: Ask) -> Writer:
             {"u": user.id},
         ).all()
         for rid in stale:
-            cancel(db, user, rid)
+            cancel(db, user, rid, cfg.chat_webhook_enabled)
         run = begin(db, user, cfg, ask)
     return Writer(
         engine,
@@ -87,6 +87,7 @@ def prepare(request: Request, user: User, ask: Ask) -> Writer:
         run,
         cfg.gemini_advanced_model if ask.advanced else cfg.gemini_text_model,
         digest(request.cookies.get(cookie, "")),
+        cfg.chat_webhook_enabled,
     )
 
 
@@ -111,14 +112,23 @@ def stream(request: Request, user: User, ask: Ask) -> StreamingResponse:
             with anyio.CancelScope(shield=True):
                 await anyio.to_thread.run_sync(iterator.close)
 
+                # Closing an unstarted generator does not run its finally block.
+                # Ensure a disconnect before the first frame cannot strand a turn.
+                def cancel_remaining() -> None:
+                    with writer.engine.begin() as db:
+                        cancel(db, user, writer.run.id, writer.webhook_enabled)
+
+                await anyio.to_thread.run_sync(cancel_remaining)
+
     return StreamingResponse(
         events(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
     )
 
 
 @router.post("/runs/{rid}/cancel")
-def stop(rid: UUID, db: DB, user: User) -> PublicEvent:
-    result = cancel(db, user, rid)
+def stop(rid: UUID, db: DB, user: User, request: Request) -> PublicEvent:
+    cfg: Settings = request.app.state.settings
+    result = cancel(db, user, rid, cfg.chat_webhook_enabled)
     if result is None:
         raise HTTPException(404)
     return result

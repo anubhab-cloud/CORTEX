@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
+import anyio
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,7 @@ from starlette.exceptions import HTTPException
 
 from . import academic, auth, documents, exams, lab, live, rooms, study, vision, viva
 from .ai import actions, api, history
+from .ai.webhooks import watch
 from .core import Settings
 from .cram import router as cram_router
 from .database import pool
@@ -29,7 +31,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = pool(settings)
     app.state.db = engine
     try:
-        yield
+        async with anyio.create_task_group() as workers:
+            if engine is not None and settings.chat_webhook_enabled:
+                workers.start_soon(watch, engine, settings)
+            try:
+                yield
+            finally:
+                workers.cancel_scope.cancel()
     finally:
         if engine is not None:
             engine.dispose()

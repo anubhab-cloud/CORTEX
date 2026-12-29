@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Orbit, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap } from "lucide-react";
+import { ArrowRight, Orbit, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, ChevronRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
@@ -156,6 +156,7 @@ export function Dashboard() {
     .slice(0, 4);
   const revisions = d.progress.filter((s) => s.revision);
   const resources = catalog.resources.filter((r) => d.bookmarks.includes(r.id));
+  const completion = Math.min(100, Math.max(0, d.summary.percentage));
   return (
     <div className="content dashboard">
       <div className="eyebrow">
@@ -166,9 +167,9 @@ export function Dashboard() {
         <span className="dashboard-badge"><GraduationCap size={16} /> Study overview</span>
       </div>
       <div className="dashboard-stat-grid" aria-label="Study summary">
-        <div className="dashboard-stat"><BookOpenCheck size={20}/><strong>{d.summary.completed}/{d.summary.total}</strong><span>Topics completed</span></div>
-        <div className="dashboard-stat"><Timer size={20}/><strong>{p.minutes} min</strong><span>Daily study goal</span></div>
-        <div className="dashboard-stat"><ListTodo size={20}/><strong>{revisions.length}</strong><span>Revision queue</span></div>
+        <div className="dashboard-stat"><BookOpenCheck size={20}/><strong>{d.summary.completed}<span className="stat-total"> / {d.summary.total}</span></strong><span>Topics completed</span><div className="stat-rail" aria-hidden="true"><i style={{width: `${completion}%`}} /></div></div>
+        <div className="dashboard-stat"><Timer size={20}/><strong>{p.minutes}<span className="stat-total"> min</span></strong><span>Daily study goal</span><Link href="/settings" className="stat-link">Edit goal <ChevronRight size={13}/></Link></div>
+        <div className="dashboard-stat"><ListTodo size={20}/><strong>{revisions.length}</strong><span>Revision queue</span><Link href="/exam" className="stat-link">Plan revision <ChevronRight size={13}/></Link></div>
       </div>
       {current && (
         <div className="study">
@@ -183,9 +184,19 @@ export function Dashboard() {
               <ArrowRight size={16} />
             </Link>
           </div>
-          <Orbit size={145} strokeWidth={0.55} />
+          <div className="study-orbit" aria-hidden="true"><span/><span/><Orbit size={112} strokeWidth={0.65} /><b>{completion}%<small>Complete</small></b></div>
         </div>
       )}
+      <section className="dashboard-actions" aria-label="Study tools">
+        <div className="dashboard-section-title"><h2>Choose your focus</h2><span>Jump into a study tool</span></div>
+        <div className="dashboard-shortcuts">
+          <Link href="/live" className="dashboard-shortcut"><AudioLines size={24}/><div><strong>Live studio</strong><span>Visual and document tools</span></div><ArrowUpRight size={17}/></Link>
+          <Link href="/knowledge" className="dashboard-shortcut"><Library size={24}/><div><strong>Knowledge map</strong><span>Explore prerequisites</span></div><ArrowUpRight size={17}/></Link>
+          <Link href="/lab" className="dashboard-shortcut"><FlaskConical size={24}/><div><strong>AI laboratory</strong><span>Run algorithm experiments</span></div><ArrowUpRight size={17}/></Link>
+          <Link href="/exam" className="dashboard-shortcut"><CalendarClock size={24}/><div><strong>Exam planner</strong><span>Prepare and practise</span></div><ArrowUpRight size={17}/></Link>
+        </div>
+      </section>
+      <div className="dashboard-section-title dashboard-detail-title"><h2>Your learning desk</h2><span>Progress, priorities and saved work</span></div>
       <div className="columns">
         <article>
           <h3><ListTodo size={18} /> Today’s objectives</h3>

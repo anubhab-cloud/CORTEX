@@ -204,7 +204,7 @@ export function Chat({
     }
   }
   async function send(question: string) {
-    if (!question.trim() || running) return;
+    if (!question.trim() || running || controller.current) return;
     fail("");
     notify("");
     trace([]);
@@ -212,7 +212,7 @@ export function Chat({
     ask(question);
     setDraft("");
     stopping.current = false;
-    runId.current = "";
+    runId.current = crypto.randomUUID();
     const abort = new AbortController();
     controller.current = abort;
     let id = thread;
@@ -236,11 +236,13 @@ export function Chat({
         id = created.id;
         setThread(id);
       }
+      if (abort.signal.aborted) return;
       const params = new URLSearchParams(location.search);
       await receive(
         {
           question,
           conversation_id: id,
+          request_id: runId.current,
           language: language as Models["Ask"]["language"],
           lab: path.startsWith("/lab") ? activeLab.current : undefined,
           page: path.split("/")[1] as Models["Ask"]["page"],
@@ -254,6 +256,10 @@ export function Chat({
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
         (event) => {
           runId.current = event.run_id;
+          if (event.status === "cancelled" && !stopping.current) {
+            notify("Connection interrupted. Your draft is ready to retry.");
+            setDraft(question);
+          }
           pendingEvents.push(event);
           // Preserve every ordered event while limiting React work to one
           // update per animation frame during rapid streamed responses.
@@ -283,7 +289,7 @@ export function Chat({
       if (runId.current)
         await access("/runs/" + runId.current + "/cancel", "POST");
     } catch (e) {
-      report(e);
+      if (!(e instanceof ApiError && e.status === 404)) report(e);
     } finally {
       controller.current?.abort();
       notify("Stopped");

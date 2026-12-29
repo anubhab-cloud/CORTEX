@@ -4,6 +4,8 @@ No hosted deployment has been verified. Current commands target a separately app
 
 ## Topology
 
+For the protected, isolated Vercel Services staging alternative, see [Vercel Services staging](VERCEL_STAGING.md). It does not replace the persistent API host requirement for enabled background workers or qualify a public production release.
+
 Deploy apps/web to a Vercel Next.js project with source files outside the root enabled for packages/contracts. Deploy the API and Caddy on an approved persistent Docker host. Use an external TLS PostgreSQL endpoint. The frontend and API should use HTTPS sibling domains under the same registrable domain. The API sets a host-only SameSite=Strict Secure cookie. Unrelated Vercel preview domains will not reliably retain a production session. Configure a same-site staging domain and a separate database. [Vercel monorepo configuration](https://vercel.com/docs/monorepos/monorepo-faq).
 
 ## Release gate before staging
@@ -14,10 +16,11 @@ Deploy apps/web to a Vercel Next.js project with source files outside the root e
 
 ## Configure
 
-- Set NEXT_PUBLIC_API_BASE_URL at build time to the HTTPS API URL ending in /api/v1. This variable is public.
+- Set `NEXT_PUBLIC_API_BASE_URL` at build time to the public HTTPS API URL ending in `/api/v1` without a trailing slash. This variable is public, never include credentials. In Vercel ensure system environment variables are enabled; hosted preview and production builds reject missing or invalid API configuration instead of baking in a localhost fallback. This is a configuration check, not a proof that the external API is reachable. Local builds keep their loopback default. Use the `apps/web` Next.js root, enable source files outside the root, and set the environment separately for each approved deployment. See [Vercel environment variables](https://vercel.com/docs/environment-variables) and [Next.js build-time variables](https://nextjs.org/docs/app/guides/environment-variables).
 - Store DATABASE_URL, exact CORS_ALLOWED_ORIGINS and any approved Gemini credentials in an ignored API environment file outside the deployment image. Use the full psycopg PostgreSQL DSN and verified database TLS settings. Select the correct pool endpoint and connection limit for the host.
 - Set CORTEX_API_ENV to the private file's path and CORTEX_API_HOST to the real API hostname. Use the API host's DNS and permit ports 80 and 443 for Caddy. Keep the API port unpublished. If changing the private Docker subnet, change the trusted proxy IP in the API command accordingly. Production disables the interactive OpenAPI routes.
 - Keep AI_ENABLED, AI_EMBEDDINGS, LIVE_ENABLED and VISION_ENABLED off until credentials, model access and spend have been verified. Keep production student data out of the synthetic seed and demo. Only the disposable staging database may use synthetic seed/index scripts.
+- Keep chat webhooks disabled until the HTTPS receiver, secret, egress policy and lifecycle-event data disclosure have been approved. Migration 0014 is required before enabling; see [chat webhook setup](CHAT_WEBHOOKS.md).
 - NEXT_PUBLIC_ICE_SERVERS is compiled into public JavaScript. Public STUN URLs may be configured there; never embed a long-lived TURN password, secret or signing key. Cross-network production audio requires a separately qualified relay and short-lived credentials, plus an actual device-to-device test. Until then, label direct audio as limited.
 
 ## Build, recover and verify

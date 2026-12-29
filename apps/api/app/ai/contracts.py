@@ -31,6 +31,7 @@ Page = Literal[
 
 class Ask(Input):
     conversation_id: UUID
+    request_id: UUID | None = None
     question: Annotated[
         str,
         StringConstraints(

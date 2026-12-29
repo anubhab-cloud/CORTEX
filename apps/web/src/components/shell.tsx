@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   BookOpen,
   LayoutGrid,
@@ -20,6 +20,7 @@ import {
   Menu,
   X,
   UserRound,
+  Command,
 } from "lucide-react";
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
@@ -74,6 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     { t } = useLanguage();
   const drawer = useRef<HTMLDialogElement>(null);
   const [query, set] = useState("");
+  const reduceMotion = useReducedMotion();
   function nav(items: Id[]) {
     return items.map((id) => {
       const Icon = icons[id];
@@ -131,11 +133,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <div className="desk">
         <nav aria-label="Workspace navigation">
-          {nav(ids)}
-          <Launcher />
+          <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
+          <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
+          <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>
+          <div className="rail-assistant"><Command size={16} aria-hidden="true"/><span>Your AI study partner</span><Launcher /></div>
         </nav>
         <main>
-          <motion.div key={path} initial={{ y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: .22, ease: "easeOut"}}>
+          <motion.div key={path} initial={reduceMotion ? false : { y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: reduceMotion ? 0 : .22, ease: "easeOut"}}>
             {children}
           </motion.div>
         </main>
@@ -150,8 +154,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {t.more}
         </button>
       </nav>
-      <dialog ref={drawer} aria-label="Find a workspace">
-        <div className="flex gap-2 items-center">
+      <dialog ref={drawer} aria-label="Find a workspace" onClick={(event) => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
+        <div className="command-panel">
+        <div className="command-title"><Command size={17} aria-hidden="true"/> Workspace command center</div>
+        <div className="command-input">
+          <Search size={20} aria-hidden="true"/>
           <input
             placeholder="Pages, lessons and cards"
             maxLength={100}
@@ -167,7 +174,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <X />
           </button>
         </div>
-        <nav>
+        <nav aria-label="Search results">
           {nav(
             ids.filter((id) =>
               (sections[id].join(" ") + " " + (t[id as keyof typeof t] ?? ""))
@@ -180,6 +187,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
           <p className="only:block hidden">No matches.</p>
         </nav>
+        <div className="command-footer"><span>Find a page or a topic</span><kbd>Esc to close</kbd></div>
+        </div>
       </dialog>
     </div>
   );

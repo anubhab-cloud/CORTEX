@@ -2,7 +2,8 @@
 
 import math
 import re
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Iterator, Sequence
 from hashlib import sha256
 
 from pydantic import BaseModel
@@ -183,6 +184,183 @@ def terms(value: str) -> set[str]:
     return {w for w in re.findall(r"\w+", value) if len(w) > 1 and w not in STOP}
 
 
+# Expand only established course terminology, never external content or credentials.
+ALIASES = (
+    (r"\b(?:breadth[ -]first(?: search)?|bfs)\b", " bfs breadth first "),
+    (r"\b(?:depth[ -]first(?: search)?|dfs)\b", " dfs depth first "),
+    (r"\b(?:uniform[ -]cost(?: search)?|ucs)\b", " ucs uniform cost "),
+    (r"\ba(?:\*|[ -]star\b)", " astar "),
+    (r"\bquantif(?:ier|iers|ication)\b", " quantifier "),
+)
+QUERY_STOP = STOP | {
+    "vs",
+    "versus",
+    "example",
+    "examples",
+    "definition",
+    "define",
+    "meaning",
+    "algorithm",
+    "work",
+    "works",
+    "working",
+    "explain",
+    "clearly",
+    "batao",
+    "samjhao",
+    "ka",
+    "ki",
+    "ke",
+    "kaise",
+    "kuch",
+    "do",
+    "does",
+    "an",
+    "would",
+    "could",
+    "give",
+    "find",
+    "tomorrow",
+    "please",
+    "calculated",
+    "का",
+    "की",
+    "के",
+    "उदाहरण",
+    "क्या",
+    "है",
+    "और",
+    "में",
+    "समझाओ",
+    "এর",
+    "উদাহরণ",
+    "কী",
+    "এবং",
+    "ಉದಾಹರಣೆ",
+    "ಮತ್ತು",
+}
+
+
+def normalized_terms(value: str) -> set[str]:
+    value = value.casefold()
+    for pattern, replacement in ALIASES:
+        value = re.sub(pattern, replacement, value)
+    # Keep Indic combining marks together with their letters.
+    tokens = re.findall(r"[\w\u0900-\u097f\u0980-\u09ff\u0c80-\u0cff]+", value)
+    return {
+        t[:-1]
+        if t.isascii() and len(t) > 4 and t.endswith("s") and not t.endswith("ss")
+        else t
+        for t in tokens
+        if len(t) > 1 and t not in QUERY_STOP
+    }
+
+
+def section_preference(query: str) -> str | None:
+    if re.search(r"\bexamples?\b|उदाहरण|উদাহরণ|ಉದಾಹರಣೆ", query, re.IGNORECASE):
+        return "Example"
+    if re.search(r"\b(definition|define|meaning)\b", query, re.IGNORECASE):
+        return "Definition"
+    return None
+
+
+def rank_sources(
+    query: str,
+    candidates: Sequence[tuple[Source, float]],
+    cfg: Settings,
+    *,
+    focused: bool = False,
+    requested_topics: Sequence[str] = (),
+    title_weight: float | None = None,
+    section_weight: float | None = None,
+) -> list[Source]:
+    """Rank authorized passages, preserving multiple explicitly requested topics."""
+    title_weight = cfg.ai_rank_title_weight if title_weight is None else title_weight
+    section_weight = (
+        cfg.ai_rank_section_weight if section_weight is None else section_weight
+    )
+    words = normalized_terms(query)
+    # Inverse topic frequency: repeated course metadata must not dominate evidence.
+    topic_terms: dict[str, set[str]] = {}
+    prepared: list[tuple[Source, float, set[str], set[str]]] = []
+    for item, semantic in candidates:
+        title = normalized_terms(item.title)
+        body = normalized_terms(item.excerpt.split("\n", 1)[-1])
+        topic_terms.setdefault(item.topic_id, set()).update(title | body)
+        prepared.append((item, semantic, title, body))
+    freq = Counter(word for group in topic_terms.values() for word in group)
+    weights = {word: math.log1p(len(topic_terms) / (1 + freq[word])) for word in words}
+    total = sum(weights.values()) or 1.0
+
+    def coverage(tokens: set[str]) -> float:
+        return sum(weights[word] for word in words & tokens) / total
+
+    # Prefer a requested example/definition, but never admit irrelevant passages.
+    preferred = section_preference(query)
+    requested = set(requested_topics)
+    scored: list[tuple[float, Source]] = []
+    for item, semantic, title, body in prepared:
+        if len(requested) > 1 and item.topic_id not in requested:
+            continue
+        title_score = coverage(title)
+        body_score = coverage(body | normalized_terms(item.section))
+        lexical = coverage(title | body | normalized_terms(item.section))
+        if focused:
+            lexical = max(0.35, lexical)
+        semantic_score = max(0.0, (semantic - 0.45) * 1.6)
+        base = max(lexical, semantic_score)
+        if base < cfg.ai_threshold:
+            continue
+        if (
+            not focused
+            and not (words & (title | body | normalized_terms(item.section)))
+            and semantic_score < cfg.ai_threshold
+        ):
+            continue
+        bonus = {"Definition": 0.12, "Example": 0.06, "Terminology": 0.02}.get(
+            item.section, 0
+        )
+        score = (
+            base
+            + title_weight * title_score
+            + 0.25 * body_score
+            + bonus
+            + semantic * 0.1
+        )
+        if preferred == item.section:
+            score += section_weight
+        if item.section == "Subject":
+            score -= 0.20
+        scored.append((score, item))
+    ranked = sorted(scored, key=lambda pair: (-pair[0], pair[1].id))
+    hits: list[Source] = []
+    seen: set[str] = set()
+
+    def add(item: Source) -> None:
+        key = item.excerpt.split("\n", 1)[-1]
+        if len(hits) < cfg.ai_top_k and key not in seen:
+            hits.append(item)
+            seen.add(key)
+
+    if len(requested) > 1:
+        # Comparisons reserve one relevant definition per named topic before filling.
+        for topic_id in dict.fromkeys(requested_topics):
+            topic_hits = [item for _, item in ranked if item.topic_id == topic_id]
+            if topic_hits:
+                best = next(
+                    (
+                        item
+                        for item in topic_hits
+                        if item.section == (preferred or "Definition")
+                    ),
+                    topic_hits[0],
+                )
+                add(best)
+    for _, item in ranked:
+        add(item)
+    return hits
+
+
 def retrieve(
     db: Connection,
     user: Account,
@@ -191,6 +369,8 @@ def retrieve(
     topic: str | None = None,
     subject: str | None = None,
     provider: Provider | None = None,
+    *,
+    requested_topics: Sequence[str] = (),
 ) -> tuple[str, list[Source]]:
     # Avoid transferring vectors on lexical-only requests (the default path).
     # At 768 dimensions × 2,000 chunks, this can avoid >1.5M float values.
@@ -223,33 +403,13 @@ def retrieve(
         if provider and hybrid
         else []
     )
-    words = terms(query)
-    scored = []
-    for r in rows:
-        title = terms(r.title)
-        body = terms(r.excerpt.split("\n", 1)[-1])
-        relevant = title | body | terms(r.section)
-        lexical = len(words & relevant) / max(1, len(words))
-        if title & words:
-            lexical = max(lexical, 0.8)
-        if topic:
-            lexical = max(0.35, lexical)
-        semantic = cosine(vector, r.embedding) if vector else 0
-        score = max(lexical, (semantic - 0.45) * 1.6)
-        if score >= cfg.ai_threshold:
-            bonus = {"Definition": 0.12, "Example": 0.06, "Terminology": 0.02}.get(
-                r.section, 0
-            )
-            scored.append((score + bonus + semantic * 0.1, Source.model_validate(r)))
-    ranked = sorted(scored, key=lambda x: -x[0])
-    seen: set[str] = set()
-    hits = []
-    for _, item in ranked:
-        excerpt = item.excerpt.split("\n", 1)[-1]
-        if excerpt not in seen:
-            hits.append(item)
-            seen.add(excerpt)
-    return ("hybrid" if hybrid else "lexical"), hits[: cfg.ai_top_k]
+    candidates = [
+        (Source.model_validate(r), cosine(vector, r.embedding) if vector else 0.0)
+        for r in rows
+    ]
+    return ("hybrid" if hybrid else "lexical"), rank_sources(
+        query, candidates, cfg, focused=bool(topic), requested_topics=requested_topics
+    )
 
 
 if __name__ == "__main__":

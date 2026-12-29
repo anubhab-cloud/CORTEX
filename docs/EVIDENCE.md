@@ -1,5 +1,10 @@
 # Evidence register
 
+## Appearance verification
+
+- `npx.cmd playwright test --config apps/web/playwright.config.ts theme.spec.ts exam.spec.ts exam-demo.spec.ts` exited 0 with 9 passing Chromium tests. Covers appearance and navigation at 360, 768 and 1440 px, keyboard activation, reload persistence, the signed-in mobile exam screen and the public demo. The first merged run exposed a hard-coded light workspace header. The full rerun passed after the header used the theme's surface color.
+- `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` exited 0 on the merged web application. The build generated 16 static pages.
+
 ## Exam audit follow-up
 
 | Check | Exit | Observed result |
@@ -227,3 +232,87 @@ Initial Docker CLI checks found the engine offline. Starting Docker Desktop reso
 [Desktop demo](screens/stage8/demo-1440.png) · [Mobile demo](screens/stage8/demo-360.png) · [Tablet demo](screens/stage8/demo-768.png) · [Evaluation](screens/stage8/evaluation-1440.png)
 
 The faculty fallback used the real A* engine, the authenticated planner with explicit confirmation and the formative text viva. Real model-generated Hinglish explanation, voice viva, hosted CI and deployment remain acceptance gaps. [Audit](FEATURE_AUDIT.md) · [Report](PROJECT_REPORT.md) · [Deployment runbook](DEPLOYMENT.md).
+
+
+## Hosted frontend preflight
+
+28 December 2026, Linux cloud checkout based on `f0988c85f6098e671e838b365a5b84f9f6d8e417`, Node 24.24.0. No hosted project or provider call was made.
+
+- `node --test scripts/test-hosted-config.mjs`: exit 0, 3 tests passed (24 invalid preview/production combinations, valid configurations, local development).
+- `npm run typecheck`: exit 0. `npm run build`: exit 0, 16 static pages.
+- `env -u NEXT_PUBLIC_API_BASE_URL VERCEL=1 VERCEL_ENV=preview npm run build`: expected exit 1, explicit missing API URL message.
+- Actual HTTPS API reachability, database readiness, cookie round trips, and provider acceptance remain separate hosted gates.
+
+
+## Workspace and timed exam upgrade
+
+28 December 2026, separate Linux cloud checkouts of `f0988c85f6098e671e838b365a5b84f9f6d8e417`; incremental commits preserve the hosted configuration guard. All accounts, courses and database contents for verification were synthetic.
+
+### Workspace
+
+- `npm run lint`, `npm run typecheck` and `npm run build`: exit 0, 16 static pages. Actual Chromium against a local PostgreSQL-backed API at 1440, 768 and 360 CSS pixels: no horizontal overflow, zero automated WCAG 2.0/2.1 A/AA axe violations at those three widths. Ctrl+K opened the command palette, a FIFO query returned a real search result, Escape dismissed the palette, and the laboratory shortcut navigated correctly. Screenshots were reviewed and delivered privately; they are not evidence of a hosted service.
+
+### Timed mock exams
+
+- Isolated PostgreSQL 16.2, `alembic upgrade head` through `0013`, synthetic seed and 85 indexed course chunks. Full `pytest -q`: **163 passed** in 120.98 seconds; three exam integration cases passed. Deadline expiry, cross-account isolation, persisted choice validation, idempotent final grading and unenrollment discard were tested. Ruff and strict mypy passed.
+- Production Next build generated 16 static pages. Local actual Chromium on 390 CSS pixels: `Timed mock exam saves answers and resumes on reload` passed, 1/1 in 14.9 seconds. Test created a timed attempt, persisted a choice, reloaded and restored it, finished the attempt, and confirmed persisted score history and no horizontal overflow. Initial browser launch limitations were resolved with an available Chromium binary. First actual run caught delayed radio selection; optimistic selection with rollback, a distinct saving label, and server-confirmed progress fixed the issue before the final passing test.
+- No AI model, live voice provider, public deployment, or real learner records were used. Independent exact-release GitHub Quality run and hosted/provider acceptance remain separate checks.
+
+Final follow-up: the active timed attempt hides the format and start controls, uses the workspace violet palette and semantic confirmed-answer progress bar, and restores controls after grading. Targeted ESLint and the production Next build (TypeScript, 16 static pages) passed. The expanded actual 390px Chromium test against fresh PostgreSQL passed again (1/1, **13.1 seconds**) after the final style/visibility changes. No new backend changes in this follow-up. Final screenshot reviewed.
+
+
+## Chat reliability and webhooks
+
+29 December 2026; isolated synthetic PostgreSQL 19.0 test database, Python
+3.12.16, locked API/web dependencies. Migration 0014, seed and index passed.
+
+- `ruff check app tests` and `mypy --strict app tests`: exit 0 (62 typed files).
+- `pytest -q tests/test_chat.py tests/test_webhooks.py`: **17 passed**.
+  Includes existing local and provider-fixture chat, request-ID duplicate
+  suppression and replay, cross-account isolation, disabled webhook behavior,
+  metadata-only signed payload, retry with stable delivery ID, cascade deletion,
+  authorization of cancellation and five-attempt exhaustion.
+- `npm run lint`, `npm run typecheck`, `npm run build`: exit 0; production
+  build generated all 16 static pages. `npm run contracts` regenerated the
+  optional request ID from the running API's OpenAPI schema.
+- In production-built local Next.js and real API/DB, targeted Playwright
+  `assistant.spec.ts` cases passed separately with Chromium 158 (alternate
+  packaged binary because the standard download was unavailable): a dropped
+  completed response on mobile 390px recovered exactly one saved question and
+  answer without reposting (4.1s); a POST aborted before acceptance restored
+  the draft and displayed a chat-scoped alert (4.9s). A combined alternate
+  browser run closed between contexts; fresh processes passed both cases.
+- No live AI/provider credentials, actual outbound receiver or public
+  deployment were exercised. Webhook sending remains disabled until an
+  explicitly approved HTTPS endpoint and dedicated secret are configured.
+
+### SSE CI follow-up
+
+Quality run 52431911505 passed backend and production containers; web lint,
+typecheck, audit and build passed, but the full browser job reported 37 passed
+and three stale SSE transport fixtures failed. The fixtures now use the
+client-selected request UUID and separate stream POSTs from history GETs.
+Malformed or mismatched event frames fail closed without history recovery;
+recovery requests inherit caller cancellation and have a per-attempt timeout.
+The six targeted SSE tests in `tests/stream.spec.ts` passed locally (4.5s),
+including fragmented CRLF, duplicate/gap handling, truncated response,
+partial replay, wrong run and abort. Local web lint and strict typecheck
+passed. Full hosted provider and deployment remain unverified.
+
+
+### Vercel Services staging candidate
+
+Configuration tests: `node --test scripts/test-hosted-config.mjs`, 4 passed.
+Backend strict lint/types (64 files) passed. An isolated PostgreSQL 19
+test instance migrated/seeded/indexed, then the generated offline SQL
+initialized a second distinct empty local database with revision 0014,
+17 topics, 85 chunks, zero users; repeat bootstrap refused the non-empty
+DB. `pytest -q tests/test_vercel_staging.py tests/test_readiness.py
+tests/test_migration.py` passed 18/18 including real transaction-local
+statement timeout, secure same-origin sessions, CSRF origin rejection, and
+validation of hosted DSN/TLS, pool and feature gates. No hosted database,
+provider, or deployment exercised during this code test.
+
+### Retrieval calibration (29 December 2026)
+
+Base commit: `89e595208839901d7b02b0dde50a2d597cda69e9`. Python 3.12.16, locked dependencies, isolated synthetic PostgreSQL 16.16 on loopback (no external database or provider). Migration to revision 0014, seed and index completed successfully, 85 chunks. `ruff check app tests` and `mypy --strict app tests` passed (66 source files); offline routing evaluation 60/60; `python -m app.ai.retrieval_evaluate --tune` ran 12 development-grid trials and reported 15 held-out cases. `pytest -q` passed 190/190 in 104.74 s including comparison, multilingual section selection, hybrid fixture and authorization. [Report](RAG_TUNING_REPORT.md). Actual Gemini calls, LLM weight training and hosted deployment were not exercised.

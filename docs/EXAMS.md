@@ -10,7 +10,13 @@ A feasible preview expires after 30 minutes. Confirmation checks the owner, curr
 
 ## Quiz rubric
 
-Questions and distractors come from the synthetic curriculum. The server snapshots the answer key and topic explanation when starting a quiz and gives the browser only the question and choices. One accepted submission records practice results, queues missed topics as difficult, and returns the score and course explanation. An identical retry retrieves the first result. A changed submission requires a new quiz. Correct answers count as practice evidence while academic completion remains explicit. These fixtures are for formative study.
+Questions and distractors come from the synthetic curriculum. The server snapshots the answer key and topic explanation when starting a quiz and gives the browser only the question and choices. One accepted submission records practice results, queues missed topics as difficult, and returns the score and course explanation. An identical retry retrieves the first result. A changed submission requires a new quiz. Correct answers count as practice evidence while academic completion remains explicit. These authored questions are for formative study, not official grading.
+
+### Timed mock exams
+
+Choose a 5-, 10-, 15- or 30-minute quiz in the Exam workspace. The API stores the start deadline and each answer selection independently. Leaving or refreshing the page restores the active exam and the saved choices; the server clock continues running. At time expiry, the API rejects answer edits even if a client changes its clock. Select **Review exam** to grade the saved answers; unanswered questions are scored incorrect. The same submission can be retried without duplicating assessment events.
+
+An unfinished timed exam can be discarded after explicit confirmation. If enrollment changes, the exam's previous questions are hidden until the owner re-enrolls or discards it. One timed exam can be active per owner. Untimed practice and room quizzes continue to use the original answer-submission contract.
 
 ## API
 
@@ -21,11 +27,15 @@ Under /api/v1, all routes require a signed-in user.
 | POST /plans/preview | Enrolled topic IDs, deadline and weekday/weekend availability → schedule status and feasible proposal ID |
 | POST /plans/{id}/confirm | Confirmation UUID key → saved snapshot |
 | GET /plans | Ten most recently saved plans |
-| POST /quizzes | Enrolled topic IDs → quiz ID and questions |
+| POST /quizzes | Enrolled topic IDs and optional duration_minutes (1–60) → quiz ID, questions, server deadline and saved choices |
+| GET /quizzes/active | Owner's active timed exam or null; inaccessible questions hidden |
+| PUT /quizzes/{id}/answers | Zero-based question index and choice (or null to clear) → persisted draft, remaining time |
+| POST /quizzes/{id}/finish | Grade persisted answers, including after the deadline |
+| DELETE /quizzes/{id} | Discard only the owner's unfinished timed exam |
 | POST /quizzes/{id}/attempts | Ordered choice indices → score and rubric feedback |
 | GET /quizzes/attempts | Ten most recent submitted quiz results |
 
-Migration 0005 creates owner-scoped study_plans and exam_quizzes, with indexes for recent history. The rollback drops both tables. Dates follow the server's civil day. Availability is expressed as two recurring daily budgets. Fixed review blocks, the local synthetic bank and synchronous search bound the scope. Timed exams, generated questions and viva are outside this workflow.
+Migration 0005 creates owner-scoped study_plans and exam_quizzes, with indexes for recent history. The rollback drops both tables. Dates follow the server's civil day. Availability is expressed as two recurring daily budgets. Migration 0013 adds an optional server-stored expiry, persisted draft choices and a unique active timed quiz per owner. Fixed review blocks, the local synthetic bank and synchronous search bound the scope. No generated questions, official grading or provider calls are involved.
 
 ## Rescheduling and assessment evidence
 

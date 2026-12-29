@@ -254,3 +254,97 @@ html:has(.shell){scroll-padding-top:75px;scroll-padding-bottom:100px}
 
 .search kbd{margin-left:auto;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:1px 6px;font:600 11px/1.6 "DM Sans Variable",sans-serif;color:var(--muted);flex:none}
 @container (max-width:900px){.search kbd{display:none}}
+
+/* Workspace polish: a grouped command rail, glass header and a compact command palette. */
+.shell {
+  background: radial-gradient(ellipse at 80% 0%,#e9e7ff 0,transparent 39%), #f5f6fc;
+}
+.shell header{background:color-mix(in srgb,var(--surface) 93%,transparent);backdrop-filter:blur(12px);min-height:70px;padding-block:12px}
+.desk>nav{width:246px;padding:24px 15px;background:radial-gradient(ellipse at 5% 0%,#2b2f53,transparent 56%),linear-gradient(172deg,#141c34,#10172b)}
+.desk>nav::before{content:none}
+.rail-section{margin-bottom:22px}
+.rail-label{display:block;color:#a3aec7;font-size:10px;letter-spacing:.17em;font-weight:700;text-transform:uppercase;padding:5px 12px 7px}
+.desk>nav a{font-weight:570;gap:12px}
+.desk>nav a[aria-current]{background:linear-gradient(100deg,#6452c34d,#423d803a);box-shadow:inset 0 0 0 1px #8f83e627}
+.rail-assistant{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:center;padding:14px 10px;border:1px solid #a599fb35;border-radius:13px;color:#d6cef8;font-size:12px;background:#8172d315}
+.rail-assistant>button{grid-column:1/-1;margin-top:1px}
+.shell dialog{padding:0;inset:0;width:min(580px,calc(100% - 28px));height:auto;max-height:min(80dvh,680px);margin: min(12vh,100px) auto auto;overflow:auto;border-radius:19px;border-color:#cbd0e5;box-shadow:0 30px 100px #10162c50;animation:command-enter .2s ease-out}
+.shell dialog::backdrop{background:#10162c99;backdrop-filter:blur(3px)}
+.command-panel{padding:16px}
+.command-title{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.02em;margin:2px 2px 12px}
+.command-input{display:flex;align-items:center;gap:11px;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:0 8px 0 13px;color:var(--accent-strong)}
+.command-input:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #6b57db22}
+.shell dialog .command-input input{flex:1;min-width:0;margin:0;border:0;padding:13px 0;background:transparent;outline:0;box-shadow:none}
+.command-input button{min-width:42px;min-height:42px;border-radius:8px;display:grid;place-items:center}
+.shell dialog nav{padding:7px 0}
+.command-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:12px 2px 0;font-size:12px;color:var(--muted)}
+.command-footer kbd{font-family:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+@keyframes command-enter{from{transform:translateY(-8px) scale(.985);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+
+/* Dashboard: real data, distinct hierarchy, and direct links to working tools. */
+.dashboard{padding-top:clamp(24px,3.4cqw,44px)}
+.dashboard-heading{align-items:center;margin-bottom:14px}
+.dashboard-heading h1{font-size:clamp(34px,4.2cqw,54px);margin:8px 0 5px}
+.dashboard-heading .dashboard-badge{margin-bottom:0}
+.dashboard-stat{position:relative;min-height:145px;padding:20px;border-radius:19px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start}
+.dashboard-stat>svg{width:34px;height:34px;background:var(--accent-soft);padding:7px;border-radius:10px;color:var(--accent-strong);margin-bottom:12px}
+.dashboard-stat strong{font-size:clamp(27px,3cqw,38px);font-weight:700}
+.dashboard-stat strong .stat-total{display:inline;color:var(--muted);font-size:.63em;font-weight:550;letter-spacing:-.02em;margin:0}
+.dashboard-stat>span{font-size:13px;font-weight:550;margin-top:5px}
+.dashboard .dashboard-stat .stat-link{display:inline-flex;align-items:center;gap:3px;color:var(--accent-strong);font-size:12px;line-height:1.4;margin-top:9px;font-weight:650}
+.stat-rail{height:4px;background:var(--surface-soft);width:100%;border-radius:99px;margin-top:14px;overflow:hidden}
+.stat-rail i{display:block;height:100%;background:linear-gradient(90deg,#7968e8,#b3a6fc);border-radius:inherit;transition:width .35s ease}
+.dashboard .study{min-height:220px;position:relative;overflow:hidden;padding:clamp(22px,3.5cqw,44px);background:radial-gradient(ellipse at 83% 30%,#6156bf7a,transparent 52%),linear-gradient(124deg,#1b2646,#272a59)}
+.dashboard .study>div:first-child{position:relative;z-index:1;max-width:calc(100% - 155px)}
+.dashboard .study h2{font-size:clamp(27px,3.3cqw,41px)}
+.study-orbit{width:175px;height:175px;position:relative;display:grid;place-items:center;flex:none;isolation:isolate;margin-right:6px}
+.study-orbit>span{position:absolute;inset:1px;border:1px solid #c5b8ff69;border-radius:50%;box-shadow:0 0 36px #a293f33b}
+.study-orbit>span:nth-child(2){inset:13px;border-style:dashed;transition:transform .65s ease;box-shadow:none}
+.study-orbit svg{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);color:#c4b7ff;opacity:.46}
+.study-orbit b{position:relative;font-size:36px;letter-spacing:-.06em;color:#fff;text-shadow:0 2px 12px #11182e}
+.study-orbit b small{display:block;text-align:center;font-size:10px;font-weight:650;letter-spacing:.15em;text-transform:uppercase;color:#e3ddff}
+.dashboard .study:hover .study-orbit>span:nth-child(2){transform:rotate(14deg)}
+.dashboard-actions{margin-top:34px}
+.dashboard-section-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 13px}
+.dashboard .dashboard-section-title h2{font-size:23px;letter-spacing:-.03em;margin:0}
+.dashboard-section-title>span{font-size:12px;color:var(--muted)}
+.dashboard-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dashboard .dashboard-shortcuts .dashboard-shortcut{display:flex;align-items:center;gap:13px;min-width:0;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0;box-shadow:0 2px 9px #202a4a08;color:var(--ink)}
+.dashboard-shortcut>svg:first-child{flex:none;width:36px;height:36px;border-radius:10px;padding:7px;color:var(--accent-strong);background:var(--accent-soft)}
+.dashboard-shortcut>div{min-width:0;flex:1}
+.dashboard-shortcut strong,.dashboard-shortcut span{display:block}
+.dashboard-shortcut strong{font-size:14px;font-weight:700}
+.dashboard-shortcut span{font-size:12px;font-weight:450;color:var(--muted);margin-top:2px}
+.dashboard-shortcut>svg:last-child{flex:none;color:var(--muted)}
+.dashboard .dashboard-shortcuts .dashboard-shortcut:hover{border-color:#9b8ce4;box-shadow:0 7px 24px #3e327510;transform:translateY(-2px)}
+.dashboard-detail-title{margin-top:33px}
+.dashboard .columns{margin-top:0}
+.dashboard .columns article{box-shadow:0 3px 18px #1d285b08;border-radius:18px}
+.dashboard .columns article h3{font-size:17px}
+@container(max-width:900px){.desk>nav{display:none}.shell header{min-height:66px}}
+@container(max-width:650px){
+ .shell header{min-height:58px;backdrop-filter:none}
+ .dashboard{padding:24px 16px}
+ .dashboard-heading{margin-bottom:12px}
+ .dashboard-stat-grid{gap:7px}
+ .dashboard-stat{padding:10px;min-height:126px;border-radius:13px}
+ .dashboard-stat>svg{width:26px;height:26px;padding:5px;margin-bottom:8px}
+ .dashboard-stat strong{font-size:24px}
+ .dashboard-stat>span{font-size:11px}
+ .dashboard .dashboard-stat .stat-link{font-size:11px}
+ .dashboard .study{min-height:180px;padding:20px}
+ .dashboard .study>div:first-child{max-width:100%}
+ .study-orbit{display:none}
+ .dashboard-shortcuts{gap:8px}
+ .dashboard .dashboard-shortcuts .dashboard-shortcut{padding:11px;gap:8px;align-items:flex-start}
+ .dashboard-shortcut>svg:first-child{width:28px;height:28px;padding:5px}
+ .dashboard-shortcut>svg:last-child{display:none}
+ .dashboard-shortcut strong{font-size:13px}
+ .dashboard-shortcut span{font-size:11px}
+ .dashboard-actions,.dashboard-detail-title{margin-top:25px}
+ .shell dialog{margin:5vh auto auto}
+}
+@container(max-width:365px){
+ .dashboard .dashboard-shortcuts .dashboard-shortcut{padding:10px;gap:5px}
+ .dashboard-stat{padding:9px 7px}
+}

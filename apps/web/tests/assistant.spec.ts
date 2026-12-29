@@ -131,6 +131,28 @@ test("Stream outage preserves draft", async ({ page }) => {
   await page.route("**/chat/stream", (route) => route.abort());
   await page.getByLabel("Draft question").fill("Explain DFS");
   await page.getByLabel("Send question").click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".conversation").getByRole("alert")).toBeVisible();
   await expect(page.getByLabel("Draft question")).toHaveValue("Explain DFS");
+});
+
+test("A lost stream response recovers saved messages without reposting", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/assistant");
+  let posts = 0;
+  await page.route("**/chat/stream", async (route) => {
+    posts++;
+    // The real API completes the turn, but the client receives no response.
+    await route.fetch();
+    await route.abort();
+  });
+  await page.getByLabel("Draft question").fill("Explain DFS");
+  await page.getByLabel("Send question").click();
+  await expect(page.locator(".response")).toHaveCount(1);
+  await expect(page.locator(".question")).toHaveCount(1);
+  await expect(page.locator(".response")).toContainText("completed");
+  await expect(page.getByLabel("Draft question")).toHaveValue("");
+  expect(posts).toBe(1);
+  await expect(page.locator(".conversation").getByRole("alert")).toHaveCount(0);
 });

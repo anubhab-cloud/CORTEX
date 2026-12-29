@@ -103,15 +103,23 @@ def route(q: str) -> str:
 
 def explicit(q: str) -> list[str]:
     words = [
+        ("0101", r"\bagent architecture\b"),
         ("0102", r"\bpeas\b"),
+        ("0103", r"\benvironment types?\b|\bpartially observable\b"),
         ("0201", r"\bbfs\b|breadth.first"),
         ("0202", r"\bdfs\b|depth.first"),
         ("0203", r"uniform cost|\bucs\b"),
-        ("0204", r"\ba\*|\ba.star\b|heuristic"),
+        ("0204", r"\ba\*|\ba[ -]star\b|heuristic"),
         ("0301", r"propositional"),
+        ("0302", r"\bknowledge bases?\b|\bentailment\b"),
+        ("0401", r"\bpredicates?\b"),
         ("0402", r"quantifier"),
         ("0403", r"unification"),
+        ("0501", r"\bstates? and goals?\b"),
+        ("0502", r"\bactions? and constraints?\b|\baction preconditions?\b"),
         ("0503", r"classical planning"),
+        ("0601", r"\bsets? and membership\b|\bset cardinality\b"),
+        ("0602", r"\bgraph paths?\b"),
     ]
     return [key for key, regex in words if re.search(regex, q, re.IGNORECASE)]
 

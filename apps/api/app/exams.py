@@ -1,5 +1,6 @@
-from datetime import date, timedelta
-from typing import Annotated
+from datetime import date, datetime, timedelta
+from math import ceil
+from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
@@ -214,6 +215,7 @@ def plans(db: DB, user: User) -> list[Plan]:
 
 class QuizRequest(Input):
     topics: Topics
+    duration_minutes: int | None = Field(default=None, ge=1, le=60, strict=True)
 
 
 class Question(BaseModel):
@@ -230,6 +232,15 @@ class Rubric(Question):
 class Quiz(BaseModel):
     id: UUID
     questions: list[Question]
+    expires_at: datetime | None = None
+    remaining_seconds: int | None = None
+    draft_choices: list[int | None] | None = None
+    can_resume: bool = True
+
+
+class TimedChoice(Input):
+    question: int = Field(ge=0, le=16, strict=True)
+    choice: int | None = Field(ge=0, strict=True)
 
 
 class Submission(Input):
@@ -252,8 +263,77 @@ class Grade(BaseModel):
     feedback: list[Feedback]
 
 
+def clock(db: DB) -> datetime:
+    return cast(datetime, db.execute(text("SELECT clock_timestamp()")).scalar_one())
+
+
+def quiz_view(
+    identifier: UUID,
+    rubrics: list[Rubric],
+    now: datetime,
+    expires_at: datetime | None = None,
+    draft_choices: list[int | None] | None = None,
+) -> Quiz:
+    return Quiz(
+        id=identifier,
+        questions=[
+            Question(topic=r.topic, prompt=r.prompt, choices=r.choices) for r in rubrics
+        ],
+        expires_at=expires_at,
+        remaining_seconds=max(0, ceil((expires_at - now).total_seconds()))
+        if expires_at
+        else None,
+        draft_choices=draft_choices,
+    )
+
+
+@router.get("/quizzes/active")
+def active_quiz(db: DB, user: User) -> Quiz | None:
+    row = db.execute(
+        text("""SELECT id,rubric,expires_at,draft_choices FROM exam_quizzes
+        WHERE owner_id=:u AND expires_at IS NOT NULL AND result IS NULL
+        ORDER BY created_at DESC LIMIT 1"""),
+        {"u": user.id},
+    ).one_or_none()
+    if row is None:
+        return None
+    rubrics = [Rubric.model_validate(r) for r in row.rubric]
+    try:
+        for rubric in rubrics:
+            access(db, user, rubric.topic)
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+        # Allow the owner to discard an inaccessible session without disclosing the
+        # snapshot of a subject they are no longer enrolled in.
+        return Quiz(
+            id=row.id, questions=[], expires_at=row.expires_at, can_resume=False
+        )
+    return quiz_view(row.id, rubrics, clock(db), row.expires_at, row.draft_choices)
+
+
+@router.delete("/quizzes/{qid}", status_code=204)
+def discard_quiz(qid: UUID, db: DB, user: User) -> None:
+    removed = db.execute(
+        text("""DELETE FROM exam_quizzes WHERE id=:id AND owner_id=:u
+        AND expires_at IS NOT NULL AND result IS NULL RETURNING id"""),
+        {"id": qid, "u": user.id},
+    ).scalar_one_or_none()
+    if removed is None:
+        raise HTTPException(404)
+
+
 @router.post("/quizzes", status_code=201)
 def quiz(data: QuizRequest, db: DB, user: User) -> Quiz:
+    # A timed session must be resumed or finished, not silently replaced.
+    if data.duration_minutes is not None:
+        lock(db, user)
+        if db.scalar(
+            text("""SELECT 1 FROM exam_quizzes WHERE owner_id=:u
+            AND expires_at IS NOT NULL AND result IS NULL"""),
+            {"u": user.id},
+        ):
+            raise HTTPException(409)
     rubrics = []
     for topic in sorted(set(data.topics)):
         access(db, user, topic)
@@ -270,28 +350,84 @@ def quiz(data: QuizRequest, db: DB, user: User) -> Quiz:
                 explanation=row.definition,
             )
         )
-    identifier = db.scalar(
-        text("INSERT INTO exam_quizzes(owner_id,rubric) VALUES(:u,:r) RETURNING id"),
-        {"u": user.id, "r": Jsonb([r.model_dump() for r in rubrics])},
+    now = clock(db)
+    expires_at = (
+        now + timedelta(minutes=data.duration_minutes)
+        if data.duration_minutes
+        else None
     )
-    return Quiz(
-        id=identifier,
-        questions=[
-            Question(topic=r.topic, prompt=r.prompt, choices=r.choices) for r in rubrics
-        ],
+    choices: list[int | None] | None = [None] * len(rubrics) if expires_at else None
+    identifier = db.execute(
+        text("""INSERT INTO exam_quizzes(owner_id,rubric,expires_at,draft_choices)
+        VALUES(:u,:r,:e,:d) RETURNING id"""),
+        {
+            "u": user.id,
+            "r": Jsonb([r.model_dump() for r in rubrics]),
+            "e": expires_at,
+            "d": Jsonb(choices) if choices is not None else None,
+        },
+    ).scalar_one()
+    return quiz_view(identifier, rubrics, now, expires_at, choices)
+
+
+@router.put("/quizzes/{qid}/answers")
+def timed_answer(qid: UUID, data: TimedChoice, db: DB, user: User) -> Quiz:
+    row = db.execute(
+        text("""SELECT rubric,expires_at,draft_choices,result FROM exam_quizzes
+        WHERE id=:id AND owner_id=:u FOR UPDATE"""),
+        {"id": qid, "u": user.id},
+    ).one_or_none()
+    if row is None or row.expires_at is None:
+        raise HTTPException(404)
+    # clock_timestamp is evaluated after the row lock, unlike transaction-start now().
+    now = clock(db)
+    if row.result is not None or now >= row.expires_at:
+        raise HTTPException(409)
+    questions = [Rubric.model_validate(r) for r in row.rubric]
+    if data.question >= len(questions):
+        raise HTTPException(422)
+    q = questions[data.question]
+    for question in questions:
+        access(db, user, question.topic)
+    if data.choice is not None and data.choice >= len(q.choices):
+        raise HTTPException(422)
+    choices = list(row.draft_choices)
+    choices[data.question] = data.choice
+    db.execute(
+        text("UPDATE exam_quizzes SET draft_choices=:d WHERE id=:id"),
+        {"d": Jsonb(choices), "id": qid},
     )
+    return quiz_view(qid, questions, now, row.expires_at, choices)
+
+
+@router.post("/quizzes/{qid}/finish")
+def finish_timed_quiz(qid: UUID, db: DB, user: User) -> Grade:
+    row = db.execute(
+        text("""SELECT rubric,expires_at,draft_choices,result FROM exam_quizzes
+        WHERE id=:id AND owner_id=:u FOR UPDATE"""),
+        {"id": qid, "u": user.id},
+    ).one_or_none()
+    if row is None or row.expires_at is None:
+        raise HTTPException(404)
+    if row.result is not None:
+        return Grade.model_validate(row.result)
+    questions = [Rubric.model_validate(r) for r in row.rubric]
+    return score_quiz(qid, questions, list(row.draft_choices), db, user)
 
 
 @router.post("/quizzes/{qid}/attempts")
 def grade(qid: UUID, data: Submission, db: DB, user: User) -> Grade:
     row = db.execute(
         text(
-            "SELECT rubric,responses,result FROM exam_quizzes WHERE id=:id AND owner_id=:u FOR UPDATE"
+            "SELECT rubric,responses,result,expires_at FROM exam_quizzes WHERE id=:id AND owner_id=:u FOR UPDATE"
         ),
         {"id": qid, "u": user.id},
     ).one_or_none()
     if row is None:
         raise HTTPException(404)
+    if row.expires_at is not None:
+        # Timed exams are graded from server-saved answers only.
+        raise HTTPException(409)
     if row.result:
         if row.responses != data.choices:
             raise HTTPException(409)
@@ -301,8 +437,18 @@ def grade(qid: UUID, data: Submission, db: DB, user: User) -> Grade:
         c >= len(q.choices) for q, c in zip(questions, data.choices, strict=True)
     ):
         raise HTTPException(422)
+    return score_quiz(qid, questions, list(data.choices), db, user)
+
+
+def score_quiz(
+    qid: UUID,
+    questions: list[Rubric],
+    choices: list[int | None],
+    db: DB,
+    user: User,
+) -> Grade:
     feedback = []
-    for q, choice in zip(questions, data.choices, strict=True):
+    for q, choice in zip(questions, choices, strict=True):
         access(db, user, q.topic)
         correct = choice == q.answer
         event(db, user, q.topic, "Practiced", choice, correct)
@@ -332,7 +478,7 @@ def grade(qid: UUID, data: Submission, db: DB, user: User) -> Grade:
         ),
         {
             "id": qid,
-            "a": Jsonb(data.choices),
+            "a": Jsonb(choices),
             "r": Jsonb(result.model_dump(mode="json")),
         },
     )

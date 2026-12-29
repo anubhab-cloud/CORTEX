@@ -139,3 +139,40 @@ for (const width of [360, 768, 1440])
         fullPage: true,
       });
   });
+
+test("Timed mock exam saves answers and resumes on reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/exam");
+  await page.getByRole("checkbox", { name: /breadth.first/i }).check();
+  await page.getByLabel("Quiz format").selectOption("5");
+  await page.getByRole("button", { name: "Start mock exam" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByLabel("Quiz format")).toBeHidden();
+  await page.getByRole("radio").first().click();
+  await expect(page.getByRole("radio").first()).toBeChecked();
+  await expect(page.getByText(/1 of 1 answers saved/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("radio").first()).toBeChecked();
+  await expect(page.getByLabel("Quiz format")).toBeHidden();
+  await expect(page.getByText(/1 of 1 answers saved/)).toBeVisible();
+  if (process.env.EXAM_SHOTS) {
+    await page
+      .getByRole("timer")
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: "/tmp/CORTEX-timed-mock-exam.png" });
+  }
+  await page.getByRole("button", { name: "Finish exam" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Score [01] of 1/ }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^[01] of 1 correct$/)).toBeVisible();
+  await expect(page.getByRole("timer")).toBeHidden();
+  await expect(page.getByLabel("Quiz format")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

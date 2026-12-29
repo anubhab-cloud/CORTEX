@@ -1,5 +1,23 @@
 # Build status
 
+Light and dark appearance modes follow the system preference until the user chooses a mode. The browser remembers that choice. Local browser, type, lint and build results are recorded in [appearance verification](docs/EVIDENCE.md#appearance-verification).
+
+## Restricted Vercel Services staging candidate · 29 December 2026
+
+The same-origin Next.js/FastAPI Services configuration now supports HTTPS-only restricted synthetic staging with an isolated TLS database and an explicit guarded offline bootstrap. External providers and the background webhook worker remain disabled on Vercel until separately qualified. See [Vercel staging guide](docs/VERCEL_STAGING.md). This is configuration/test evidence, not confirmation of a hosted deployment.
+
+## Chat reliability and optional signed lifecycle webhooks · 29 December 2026
+
+Client-selected request IDs bind stream recovery to a single owner-scoped run, preventing duplicate chat writes after a lost response. The production-built UI now restores an unaccepted draft or reads the committed response. Migration 0014 supplies a durable, opt-in metadata-only signed webhook queue with bounded retries and deletion cascade. The receiver and secret are not configured; external delivery and provider integration remain unverified. See [webhook setup](docs/CHAT_WEBHOOKS.md) and [verification](docs/EVIDENCE.md#chat-reliability-and-webhooks).
+
+## Workspace and timed exam upgrade · 28 December 2026
+
+The study dashboard and grouped navigation now expose real progress, direct study shortcuts and keyboard search, with responsive motion. Migration `0013` adds server-enforced timed mock exams, saved answers and recovery upon reload; unfinished attempts can be safely discarded. Retains ordinary untimed practice. See [verification](docs/EVIDENCE.md#workspace-and-timed-exam-upgrade). Local tests passed; hosted deployment and live providers are still unverified.
+
+## Hosted frontend preflight · 28 December 2026
+
+Vercel preview/production builds now reject missing or incompatible API URLs rather than silently targeting loopback in visitors' browsers. Local builds are unaffected. See [verification](docs/EVIDENCE.md#hosted-frontend-preflight). This does not establish a hosted deployment.
+
 Audit follow-up adds migration `0012`, a question-tagging and page-preview workflow, private PDF excerpt cleanup, and a public synthetic exam walkthrough. Windows verification and remaining hosted checks are recorded in [the audit follow-up evidence](docs/EVIDENCE.md#exam-audit-follow-up).
 
 ## Redesign and production audit · 27 December 2026
@@ -36,3 +54,7 @@ Docker Desktop was offline. Compose configuration validated and standalone Postg
 - **Still requiring external setup/services:** Live voice model verification (`LIVE_ENABLED` remains `false`), production TURN server / HTTPS hosting, and SMTP/OAuth/Supabase for email-based account recovery. Note: Playwright E2E (`npm test`) and local API startup on port `8000` require stopping the unrelated `terrasentinel_api` container currently bound to port `8000` (or configuring a free port).
 - **Gemini text & embeddings verified locally · 26 December 2026:** Configured local ignored `apps/api/.env` (`AI_ENABLED=true`, `AI_DAILY_COST_LIMIT=1.0`, `GEMINI_API_KEY` kept private and gitignored). Verified `Settings().ai_state == "configured"`, `Gemini(Settings()).health_check() == True`, and model availability (`gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-embedding-2`) via `google.genai.Client`. Also created gitignored `apps/web/.env.local` with `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_ICE_SERVERS`.
 - **Docker PostgreSQL & full backend test suite verified · 26 December 2026:** Started `cortex-db-1` (`postgres:19.0` via `infra/compose.yaml` with `POSTGRES_PORT=55433`), ran `alembic upgrade head`, `python -m app.seed`, and `python -m app.ai.retrieval` (`85 course chunks indexed`). Ran `uv run --directory apps/api --locked pytest -q` (**149 passed in 75.14s**) and `npm.cmd run build` (exit 0, 15/15 static pages).
+
+## RAG calibration · 29 December 2026
+
+The lexical/hybrid passage ranker now uses normalized technical terms, topic-frequency weighting and intent-aware section preference, with explicit comparison topic coverage. Two validated server-side ranking weights were calibrated on 13 development queries; 15 held-out queries were reported separately. The [retrieval tuning report](docs/RAG_TUNING_REPORT.md) records baseline and new retrieval metrics, including held-out requested-section selection improving from 1/4 to 4/4. This is not LLM weight fine-tuning. Offline routing evaluation passed 60/60, strict lint/type checks passed, and the PostgreSQL-backed backend suite passed 190 tests. Live provider, private-PDF ranking and hosted deployment remain outside this change.

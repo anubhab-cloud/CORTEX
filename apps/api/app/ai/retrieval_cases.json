@@ -1,0 +1,34 @@
+{
+  "development": [
+    {"query":"UCS ka example batao","topics":["0203"],"section":"Example"},
+    {"query":"A star search","topics":["0204"]},
+    {"query":"breadth-first search and depth-first search difference","topics":["0201","0202"]},
+    {"query":"Explain the meaning of quantification","topics":["0402"]},
+    {"query":"What is a conjunction?","topics":["0301"]},
+    {"query":"Show an example of a predicate","topics":["0401"],"section":"Example"},
+    {"query":"BFS vs DFS vs UCS","topics":["0201","0202","0203"]},
+    {"query":"What is the capital of Iceland?","topics":[]},
+    {"query":"Please explain more clearly","topics":[]},
+    {"query":"How does a policy map observations to actions?","topics":["0101"]},
+    {"query":"A* estimate example","topics":["0204"],"section":"Example"},
+    {"query":"classical planning and action preconditions","topics":["0503","0502"]},
+    {"query":"What's the weather tomorrow?","topics":[]}
+  ],
+  "holdout": [
+    {"query":"Uniform cost search versus BFS","topics":["0203","0201"]},
+    {"query":"DFS का उदाहरण","topics":["0202"],"section":"Example"},
+    {"query":"BFS এর উদাহরণ","topics":["0201"],"section":"Example"},
+    {"query":"UCS ಉದಾಹರಣೆ","topics":["0203"],"section":"Example"},
+    {"query":"A-star algorithm","topics":["0204"]},
+    {"query":"How do sensors and actuators work?","topics":["0101","0102"]},
+    {"query":"Partially observable environment","topics":["0103"]},
+    {"query":"What is an existential quantifier?","topics":["0402"]},
+    {"query":"Explain unification with substitutions","topics":["0403"]},
+    {"query":"How is graph path length calculated?","topics":["0602"]},
+    {"query":"Explain set cardinality","topics":["0601"]},
+    {"query":"Can you explain a black hole?","topics":[]},
+    {"query":"Give me a cake recipe","topics":[]},
+    {"query":"BFS versus DFS and A*","topics":["0201","0202","0204"]},
+    {"query":"Knowledge base entailment definition","topics":["0302"],"section":"Definition"}
+  ]
+}

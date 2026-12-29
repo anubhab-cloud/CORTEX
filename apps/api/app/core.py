@@ -6,6 +6,7 @@ from pydantic import (
     Field,
     PostgresDsn,
     SecretStr,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -19,8 +20,13 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
     app_env: Literal["development", "test", "production"] = "development"
+    vercel: bool = False
+    vercel_env: str | None = None
     database_url: PostgresDsn | None = None
     ai_enabled: bool = False
+    chat_webhook_enabled: bool = False
+    chat_webhook_url: AnyHttpUrl | None = None
+    chat_webhook_secret: SecretStr | None = None
     live_enabled: bool = False
     vision_enabled: bool = False
     gemini_live_model: (
@@ -44,6 +50,9 @@ class Settings(BaseSettings):
     ai_requests_per_minute: int = Field(default=12, ge=1, le=60)
     ai_top_k: int = Field(default=4, ge=1, le=8)
     ai_threshold: float = Field(default=0.14, gt=0, le=1)
+    ai_rank_title_weight: float = Field(default=0.65, ge=0, le=1)
+    ai_rank_section_weight: float = Field(default=0.35, ge=0, le=1)
+    db_connect_timeout: int = Field(default=2, ge=2, le=30)
     db_pool_size: int = Field(default=10, ge=1, le=30)
     db_max_overflow: int = Field(default=10, ge=0, le=40)
     db_pool_timeout: int = Field(default=5, ge=1, le=30)
@@ -68,9 +77,65 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def hosted_services(self) -> bool:
+        return self.vercel and self.vercel_env != "development"
+
+    @model_validator(mode="after")
+    def vercel_requirements(self) -> "Settings":
+        if self.hosted_services:
+            if self.app_env != "production" or self.database_url is None:
+                raise ValueError(
+                    "Vercel hosting requires production settings and DATABASE_URL"
+                )
+            if dict(self.database_url.query_params()).get("sslmode") not in {
+                "require",
+                "verify-ca",
+                "verify-full",
+            }:
+                raise ValueError("Vercel hosting requires explicit database TLS")
+            if self.db_pool_size + self.db_max_overflow > 4:
+                raise ValueError(
+                    "Vercel hosting requires at most four connections per instance"
+                )
+            if self.chat_webhook_enabled:
+                raise ValueError(
+                    "Vercel Functions require a separately qualified durable webhook worker"
+                )
+            if (
+                self.ai_enabled
+                or self.ai_embeddings
+                or self.live_enabled
+                or self.vision_enabled
+            ):
+                raise ValueError("Protected Vercel staging requires providers disabled")
+        return self
+
+    @model_validator(mode="after")
+    def webhook_requirements(self) -> "Settings":
+        if self.chat_webhook_enabled:
+            url = self.chat_webhook_url
+            secret = self.chat_webhook_secret
+            if (
+                url is None
+                or url.scheme != "https"
+                or url.username
+                or url.password
+                or url.query is not None
+                or url.fragment is not None
+                or secret is None
+                or len(secret.get_secret_value().encode()) < 32
+            ):
+                raise ValueError("Chat webhooks need an HTTPS URL and a 32-byte secret")
+            if self.database_url is None:
+                raise ValueError("Chat webhooks require DATABASE_URL")
+        return self
+
+    @property
     def allowed_origins(self) -> list[str]:
         return [
-            item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()
+            item.strip()
+            for item in self.cors_allowed_origins.split(",")
+            if item.strip()
         ]
 
     @property
@@ -89,6 +154,20 @@ class Settings(BaseSettings):
         return "configured"
 
     cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_hosted_driver(cls, value: object, info: ValidationInfo) -> object:
+        # Vercel marketplace integrations provide the ordinary PostgreSQL URI.
+        # Keep the scheme explicit everywhere else and preserve the TLS query.
+        if (
+            info.data.get("vercel")
+            and info.data.get("vercel_env") != "development"
+            and isinstance(value, str)
+            and value.startswith("postgresql://")
+        ):
+            return value.replace("postgresql://", "postgresql+psycopg://", 1)
+        return value
 
     @field_validator("database_url")
     @classmethod
