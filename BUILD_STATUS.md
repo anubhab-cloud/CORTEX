@@ -1,5 +1,9 @@
 # Build status
 
+## Restricted Vercel Services staging candidate · 29 December 2026
+
+The same-origin Next.js/FastAPI Services configuration now supports HTTPS-only restricted synthetic staging with an isolated TLS database and an explicit guarded offline bootstrap. External providers and the background webhook worker remain disabled on Vercel until separately qualified. See [Vercel staging guide](docs/VERCEL_STAGING.md). This is configuration/test evidence, not confirmation of a hosted deployment.
+
 ## Chat reliability and optional signed lifecycle webhooks · 29 December 2026
 
 Client-selected request IDs bind stream recovery to a single owner-scoped run, preventing duplicate chat writes after a lost response. The production-built UI now restores an unaccepted draft or reads the committed response. Migration 0014 supplies a durable, opt-in metadata-only signed webhook queue with bounded retries and deletion cascade. The receiver and secret are not configured; external delivery and provider integration remain unverified. See [webhook setup](docs/CHAT_WEBHOOKS.md) and [verification](docs/EVIDENCE.md#chat-reliability-and-webhooks).

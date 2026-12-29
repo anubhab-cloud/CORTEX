@@ -4,10 +4,13 @@ export function assertHostedApi(env = process.env) {
   if (env.VERCEL !== "1" || env.VERCEL_ENV === "development") return;
   const error = () =>
     new Error(
-      "CORTEX hosted builds require NEXT_PUBLIC_API_BASE_URL: a public HTTPS API URL ending in /api/v1 (no trailing slash, credentials, query, or fragment). See docs/DEPLOYMENT.md.",
+      "CORTEX hosted builds require NEXT_PUBLIC_API_BASE_URL: a public HTTPS API URL ending in /api/v1 (no trailing slash, credentials, query, or fragment), or exact /api/v1 with CORTEX_VERCEL_SERVICES=1. See docs/DEPLOYMENT.md.",
     );
   const value = env.NEXT_PUBLIC_API_BASE_URL;
   if (!value || value !== value.trim()) throw error();
+  // Only the explicit Services deployment may use the shared-origin route.
+  // Never accept an arbitrary relative URL or fall back to visitor localhost.
+  if (value === "/api/v1" && env.CORTEX_VERCEL_SERVICES === "1") return;
   let url;
   try {
     url = new URL(value);

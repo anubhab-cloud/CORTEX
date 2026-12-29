@@ -4,6 +4,8 @@ No hosted deployment has been verified. Current commands target a separately app
 
 ## Topology
 
+For the protected, isolated Vercel Services staging alternative, see [Vercel Services staging](VERCEL_STAGING.md). It does not replace the persistent API host requirement for enabled background workers or qualify a public production release.
+
 Deploy apps/web to a Vercel Next.js project with source files outside the root enabled for packages/contracts. Deploy the API and Caddy on an approved persistent Docker host. Use an external TLS PostgreSQL endpoint. The frontend and API should use HTTPS sibling domains under the same registrable domain. The API sets a host-only SameSite=Strict Secure cookie. Unrelated Vercel preview domains will not reliably retain a production session. Configure a same-site staging domain and a separate database. [Vercel monorepo configuration](https://vercel.com/docs/monorepos/monorepo-faq).
 
 ## Release gate before staging

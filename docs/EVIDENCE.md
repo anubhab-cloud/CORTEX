@@ -293,3 +293,17 @@ The six targeted SSE tests in `tests/stream.spec.ts` passed locally (4.5s),
 including fragmented CRLF, duplicate/gap handling, truncated response,
 partial replay, wrong run and abort. Local web lint and strict typecheck
 passed. Full hosted provider and deployment remain unverified.
+
+
+### Vercel Services staging candidate
+
+Configuration tests: `node --test scripts/test-hosted-config.mjs`, 4 passed.
+Backend strict lint/types (64 files) passed. An isolated PostgreSQL 19
+test instance migrated/seeded/indexed, then the generated offline SQL
+initialized a second distinct empty local database with revision 0014,
+17 topics, 85 chunks, zero users; repeat bootstrap refused the non-empty
+DB. `pytest -q tests/test_vercel_staging.py tests/test_readiness.py
+tests/test_migration.py` passed 18/18 including real transaction-local
+statement timeout, secure same-origin sessions, CSRF origin rejection, and
+validation of hosted DSN/TLS, pool and feature gates. No hosted database,
+provider, or deployment exercised during this code test.
