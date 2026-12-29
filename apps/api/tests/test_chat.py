@@ -424,3 +424,143 @@ def test_lab_chat(students: tuple[TestClient, TestClient]) -> None:
         if "A*" in q:
             assert msg["components"][0]["snapshot"]["searches"][0]["cost"] == 4
     assert b.get(base + "/conversations/" + cid).status_code == 404
+
+
+def test_client_request_id_and_replay(students: tuple[TestClient, TestClient]) -> None:
+    a, b = students
+    cid = a.post(base + "/conversations", json={"title": "Reconnect"}).json()["id"]
+    rid = str(uuid4())
+    ask = {"conversation_id": cid, "question": "Explain BFS", "request_id": rid}
+    result = a.post(base + "/chat", json=ask)
+    assert result.status_code == 200
+    events = result.json()
+    assert {e["run_id"] for e in events} == {rid}
+    assert a.post(base + "/chat", json=ask).status_code == 409
+    assert a.get(base + "/runs/" + rid + "/events?after=2").json() == events[2:]
+    assert b.get(base + "/runs/" + rid + "/events").status_code == 404
+    assert len(a.get(base + "/conversations/" + cid).json()["messages"]) == 2
+
+
+def test_signed_chat_webhook_outbox(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+    import hmac
+    import json
+
+    from pydantic import AnyHttpUrl, SecretStr
+
+    from app.ai.webhooks import dispatch_one
+
+    a, _ = students
+    cid = a.post(base + "/conversations", json={"title": "PRIVATE_TITLE"}).json()["id"]
+    question = {"conversation_id": cid, "question": "Explain BFS PRIVATE_QUESTION"}
+    disabled = a.post(base + "/chat", json=question).json()[-1]["run_id"]
+    with app.state.db.connect() as db:
+        assert not db.scalar(
+            text("SELECT id FROM chat_webhooks WHERE run_id=:r"), {"r": disabled}
+        )
+    key = "synthetic-secret-for-testing-only-32"
+    monkeypatch.setattr(settings, "chat_webhook_enabled", True)
+    monkeypatch.setattr(
+        settings, "chat_webhook_url", AnyHttpUrl("https://receiver.example.test/cortex")
+    )
+    monkeypatch.setattr(settings, "chat_webhook_secret", SecretStr(key))
+    event = a.post(base + "/chat", json=question).json()[-1]
+    rid = event["run_id"]
+    assert event["kind"] == "run.completed"
+    deliveries: list[tuple[bytes, dict[str, str]]] = []
+
+    def fixture(url: str, body: bytes, headers: dict[str, str]) -> int:
+        assert url == "https://receiver.example.test/cortex"
+        deliveries.append((body, headers))
+        timestamp = headers["X-Cortex-Timestamp"]
+        expected = (
+            "v1="
+            + hmac.new(
+                key.encode(), timestamp.encode() + b"." + body, hashlib.sha256
+            ).hexdigest()
+        )
+        assert hmac.compare_digest(headers["X-Cortex-Signature"], expected)
+        item = json.loads(body)
+        assert set(item) == {"version", "id", "event", "occurred_at"}
+        assert item["id"] == headers["X-Cortex-Delivery"]
+        assert item["event"] == "run.completed"
+        assert b"PRIVATE_" not in body and rid.encode() not in body
+        return 503 if len(deliveries) == 1 else 204
+
+    assert dispatch_one(app.state.db, settings, fixture)
+    with app.state.db.begin() as db:
+        row = db.execute(
+            text("SELECT * FROM chat_webhooks WHERE run_id=:r"), {"r": rid}
+        ).one()
+        assert (row.state, row.attempts) == ("pending", 1)
+        db.execute(
+            text("UPDATE chat_webhooks SET next_attempt=now() WHERE run_id=:r"),
+            {"r": rid},
+        )
+    assert dispatch_one(app.state.db, settings, fixture)
+    assert deliveries[0][0] == deliveries[1][0]
+    assert not dispatch_one(app.state.db, settings, fixture)
+    with app.state.db.connect() as db:
+        row = db.execute(
+            text("SELECT * FROM chat_webhooks WHERE run_id=:r"), {"r": rid}
+        ).one()
+        assert (row.state, row.attempts) == ("delivered", 2)
+    assert a.delete(base + "/conversations/" + cid).status_code == 204
+    with app.state.db.connect() as db:
+        assert not db.scalar(
+            text("SELECT id FROM chat_webhooks WHERE run_id=:r"), {"r": rid}
+        )
+
+
+def test_webhook_retry_exhaustion_and_cancel(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pydantic import AnyHttpUrl, SecretStr
+
+    from app.ai.contracts import Ask
+    from app.ai.runs import begin
+    from app.ai.webhooks import dispatch_one
+    from app.auth import Account
+
+    a, b = students
+    user = Account.model_validate(a.get(base + "/auth/me").json())
+    cid = a.post(base + "/conversations", json={"title": "Cancel"}).json()["id"]
+    monkeypatch.setattr(settings, "chat_webhook_enabled", True)
+    monkeypatch.setattr(
+        settings, "chat_webhook_url", AnyHttpUrl("https://receiver.example.test/hook")
+    )
+    monkeypatch.setattr(
+        settings, "chat_webhook_secret", SecretStr("test-only-secret-length-32-bytes")
+    )
+    with app.state.db.begin() as db:
+        run = begin(db, user, settings, Ask(conversation_id=cid, question="BFS"))
+    rid = run.id
+    path = base + f"/runs/{rid}/cancel"
+    assert b.post(path).status_code == 404
+    assert a.post(path).json()["kind"] == "run.cancelled"
+    assert a.post(path).status_code == 404
+
+    attempts = 0
+
+    def unavailable(url: str, body: bytes, headers: dict[str, str]) -> int:
+        nonlocal attempts
+        attempts += 1
+        assert b'"event":"run.cancelled"' in body
+        return 503
+
+    for i in range(1, 6):
+        assert dispatch_one(app.state.db, settings, unavailable)
+        with app.state.db.begin() as db:
+            row = db.execute(
+                text("SELECT * FROM chat_webhooks WHERE run_id=:r"), {"r": rid}
+            ).one()
+            assert row.attempts == i
+            assert row.state == ("pending" if i < 5 else "failed")
+            db.execute(
+                text("UPDATE chat_webhooks SET next_attempt=now() WHERE run_id=:r"),
+                {"r": rid},
+            )
+    assert attempts == 5
+    assert not dispatch_one(app.state.db, settings, unavailable)

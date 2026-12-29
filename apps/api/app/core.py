@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     database_url: PostgresDsn | None = None
     ai_enabled: bool = False
+    chat_webhook_enabled: bool = False
+    chat_webhook_url: AnyHttpUrl | None = None
+    chat_webhook_secret: SecretStr | None = None
     live_enabled: bool = False
     vision_enabled: bool = False
     gemini_live_model: (
@@ -67,10 +70,32 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires explicit HTTPS browser origins")
         return self
 
+    @model_validator(mode="after")
+    def webhook_requirements(self) -> "Settings":
+        if self.chat_webhook_enabled:
+            url = self.chat_webhook_url
+            secret = self.chat_webhook_secret
+            if (
+                url is None
+                or url.scheme != "https"
+                or url.username
+                or url.password
+                or url.query is not None
+                or url.fragment is not None
+                or secret is None
+                or len(secret.get_secret_value().encode()) < 32
+            ):
+                raise ValueError("Chat webhooks need an HTTPS URL and a 32-byte secret")
+            if self.database_url is None:
+                raise ValueError("Chat webhooks require DATABASE_URL")
+        return self
+
     @property
     def allowed_origins(self) -> list[str]:
         return [
-            item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()
+            item.strip()
+            for item in self.cors_allowed_origins.split(",")
+            if item.strip()
         ]
 
     @property

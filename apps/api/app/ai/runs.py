@@ -15,6 +15,7 @@ from .contracts import Ask, Component, PublicEvent, Run
 from .history import owned, usage
 from .provider import Meter, estimate
 from .tools import language
+from .webhooks import enqueue
 
 
 class Stopped(Exception):
@@ -55,10 +56,11 @@ def begin(db: Connection, user: Account, cfg: Settings, ask: Ask) -> Run:
     locale = language(ask.question, ask.language, p.language)
     row = (
         db.execute(
-            text("""INSERT INTO ai_runs(owner_id,conversation_id,language,topic_id,mode)
-    VALUES(:u,:cid,:lang,:t,:mode) ON CONFLICT DO NOTHING RETURNING *"""),
+            text("""INSERT INTO ai_runs(id,owner_id,conversation_id,language,topic_id,mode)
+    VALUES(coalesce(:rid,gen_random_uuid()),:u,:cid,:lang,:t,:mode) ON CONFLICT DO NOTHING RETURNING *"""),
             {
                 "u": uid,
+                "rid": ask.request_id,
                 "cid": ask.conversation_id,
                 "lang": locale,
                 "t": ask.topic,
@@ -129,7 +131,9 @@ def record(
     return PublicEvent(**data, status=status)
 
 
-def cancel(db: Connection, user: Account, rid: UUID) -> PublicEvent | None:
+def cancel(
+    db: Connection, user: Account, rid: UUID, webhook_enabled: bool = False
+) -> PublicEvent | None:
     if db.scalar(
         text(
             "UPDATE ai_runs SET status='cancelled' WHERE id=:id AND owner_id=:u AND status='running' RETURNING id"
@@ -139,19 +143,27 @@ def cancel(db: Connection, user: Account, rid: UUID) -> PublicEvent | None:
         db.execute(
             text("UPDATE ai_usage SET failed=true WHERE run_id=:id"), {"id": rid}
         )
+        enqueue(db, rid, "run.cancelled", webhook_enabled)
         return record(db, rid, "run.cancelled", "Stopped", {}, "cancelled")
     return None
 
 
 class Writer:
     def __init__(
-        self, engine: Engine, user: Account, run: Run, model: str, token: str
+        self,
+        engine: Engine,
+        user: Account,
+        run: Run,
+        model: str,
+        token: str,
+        webhook_enabled: bool = False,
     ) -> None:
         self.engine = engine
         self.user = user
         self.run = run
         self.model = model
         self.token = token
+        self.webhook_enabled = webhook_enabled
         self.start = monotonic()
         self.first: int | None = None
         self.tool: int | None = None
@@ -227,6 +239,7 @@ class Writer:
                     "cost": estimate(self.model, m),
                 },
             )
+            enqueue(db, rid, "run." + status, self.webhook_enabled)
             return record(
                 db,
                 rid,

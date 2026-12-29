@@ -21,7 +21,7 @@ flowchart TD
     Confirm --> Study[(Stage 2 academic records)]
 ```
 
-The [runtime roles](../AGENT.md) share one FastAPI process. The authenticated API prepares the run before streaming. Each emitted event checks the session and locks the active run. Sequence numbers are per run. Clients ignore duplicates and reject gaps, mixed IDs and missing terminal states. The inspector displays observable work. A client can fetch persisted events after a disconnect.
+The [runtime roles](../AGENT.md) share one FastAPI process. The authenticated API prepares the run before streaming. Each emitted event checks the session and locks the active run. Sequence numbers are per run. Clients ignore duplicates and reject gaps, mixed IDs and missing terminal states. The inspector displays observable work. The client chooses a random run/request ID, replays persisted events after a disconnect, and does not silently resubmit a turn. Optional operator-configured lifecycle deliveries use a separate transactional, metadata-only signed webhook queue; see [webhook setup](CHAT_WEBHOOKS.md).
 
 The writer commits messages and final status together. A cancel request transitions only a running turn. Disconnect cleanup attempts cancellation. A blocking SDK operation can finish before cancellation takes effect. Runs older than five minutes are cancelled on the owner's next request. Session expiry stops further emission. A closed socket cannot receive a terminal event.
 

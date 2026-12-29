@@ -1,5 +1,9 @@
 # Build status
 
+## Chat reliability and optional signed lifecycle webhooks · 29 December 2026
+
+Client-selected request IDs bind stream recovery to a single owner-scoped run, preventing duplicate chat writes after a lost response. The production-built UI now restores an unaccepted draft or reads the committed response. Migration 0014 supplies a durable, opt-in metadata-only signed webhook queue with bounded retries and deletion cascade. The receiver and secret are not configured; external delivery and provider integration remain unverified. See [webhook setup](docs/CHAT_WEBHOOKS.md) and [verification](docs/EVIDENCE.md#chat-reliability-and-webhooks).
+
 ## Workspace and timed exam upgrade · 28 December 2026
 
 The study dashboard and grouped navigation now expose real progress, direct study shortcuts and keyboard search, with responsive motion. Migration `0013` adds server-enforced timed mock exams, saved answers and recovery upon reload; unfinished attempts can be safely discarded. Retains ordinary untimed practice. See [verification](docs/EVIDENCE.md#workspace-and-timed-exam-upgrade). Local tests passed; hosted deployment and live providers are still unverified.

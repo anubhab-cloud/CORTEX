@@ -1754,6 +1754,8 @@ export interface components {
              * Format: uuid
              */
             conversation_id: string;
+            /** Request Id */
+            request_id?: string | null;
             /** Question */
             question: string;
             /**

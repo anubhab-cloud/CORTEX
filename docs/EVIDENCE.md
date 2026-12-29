@@ -254,3 +254,29 @@ The faculty fallback used the real A* engine, the authenticated planner with exp
 - No AI model, live voice provider, public deployment, or real learner records were used. Independent exact-release GitHub Quality run and hosted/provider acceptance remain separate checks.
 
 Final follow-up: the active timed attempt hides the format and start controls, uses the workspace violet palette and semantic confirmed-answer progress bar, and restores controls after grading. Targeted ESLint and the production Next build (TypeScript, 16 static pages) passed. The expanded actual 390px Chromium test against fresh PostgreSQL passed again (1/1, **13.1 seconds**) after the final style/visibility changes. No new backend changes in this follow-up. Final screenshot reviewed.
+
+
+## Chat reliability and webhooks
+
+29 December 2026; isolated synthetic PostgreSQL 19.0 test database, Python
+3.12.16, locked API/web dependencies. Migration 0014, seed and index passed.
+
+- `ruff check app tests` and `mypy --strict app tests`: exit 0 (62 typed files).
+- `pytest -q tests/test_chat.py tests/test_webhooks.py`: **17 passed**.
+  Includes existing local and provider-fixture chat, request-ID duplicate
+  suppression and replay, cross-account isolation, disabled webhook behavior,
+  metadata-only signed payload, retry with stable delivery ID, cascade deletion,
+  authorization of cancellation and five-attempt exhaustion.
+- `npm run lint`, `npm run typecheck`, `npm run build`: exit 0; production
+  build generated all 16 static pages. `npm run contracts` regenerated the
+  optional request ID from the running API's OpenAPI schema.
+- In production-built local Next.js and real API/DB, targeted Playwright
+  `assistant.spec.ts` cases passed separately with Chromium 158 (alternate
+  packaged binary because the standard download was unavailable): a dropped
+  completed response on mobile 390px recovered exactly one saved question and
+  answer without reposting (4.1s); a POST aborted before acceptance restored
+  the draft and displayed a chat-scoped alert (4.9s). A combined alternate
+  browser run closed between contexts; fresh processes passed both cases.
+- No live AI/provider credentials, actual outbound receiver or public
+  deployment were exercised. Webhook sending remains disabled until an
+  explicitly approved HTTPS endpoint and dedicated secret are configured.
