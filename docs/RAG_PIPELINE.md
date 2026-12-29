@@ -36,3 +36,44 @@ uv run --directory apps/api --locked python -m app.ai.retrieval_evaluate --tune
 See [retrieval evaluation](RAG_TUNING_REPORT.md). Private PDF search is a
 separate path and was not changed. Live embedding quality and LLM answer
 entailment still require provider access and approved data/budget.
+
+## Supervised local section model
+
+A dependency-free, supervised five-label query-intent model now supplements
+explicit section rules. It learns smoothed log-frequency weights from 65
+authored templates, not from private chats or user records. It selects
+Definition, Example, Terminology, Recall, or Neutral. Inference applies a
+section preference only above a fixed 0.65 normalized score; this score is
+not a calibrated probability. A missing or invalid model falls back to the
+previous ranking, and `AI_LEARNED_SECTION=false` disables it. The model cannot
+bypass relevance thresholds, enrollment filters or citation authorization.
+No external AI calls or GPU are needed.
+
+Train and evaluate reproducibly from the repository root:
+```sh
+uv run --directory apps/api --locked python -m app.ai.train_sections --write
+uv run --directory apps/api --locked python -m pytest tests/test_section_model.py
+```
+
+The training artifact contains a schema version, dataset fingerprint and
+trained weights; regression tests verify exact reproduction. The 14 held-out
+queries are excluded from training. On the small authored benchmark, section
+classification was 13/14, and the desired first section improved from 2/10
+to 9/10; the original retrieval benchmark retained all 13/13 answerable
+topics, 4/4 requested sections and 2/2 abstentions. The new sample includes
+an existing lexical false positive for "Where is Paris?" and a missed Hindi
+paraphrase; the model is not an answer-quality or general OOD guarantee.
+Gemini foundation-model weights, live response quality and external embedding
+models were not fine-tuned. A larger independent multilingual corpus and a
+supported model with explicit compute/data authorization are required before
+claiming LLM fine-tuning.
+
+A companion offline dataset exporter builds 52 training and 16 validation
+examples with grounded structured answers, keeping entire topics separate
+between splits. It hashes the generated JSONL files in a manifest.
+```sh
+uv run --directory apps/api --locked python -m app.ai.tuning_dataset --out ./tuning-export
+```
+This is a provider-neutral data preparation stage, not a completed Gemini
+training job. Review the records and convert them for the chosen supported
+tuning API or local base model before running a real language-model job.

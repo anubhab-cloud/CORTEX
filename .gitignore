@@ -23,3 +23,5 @@ playwright-report/
 recordings/
 *.pem
 *.key
+
+apps/api/tuning-export/

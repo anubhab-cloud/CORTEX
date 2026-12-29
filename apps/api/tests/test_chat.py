@@ -589,3 +589,19 @@ def test_grounded_comparison_and_example(
         else:
             assert evidence[0]["topic_id"] == "0202"
             assert evidence[0]["section"] == "Example"
+
+
+def test_learned_section_chat(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, _ = students
+    monkeypatch.setattr(settings, "ai_enabled", False)
+    cid = a.post(base + "/conversations", json={"title": "Retrieval"}).json()["id"]
+    question = {"conversation_id": cid, "question": "Important vocabulary for PEAS"}
+    response = a.post(base + "/chat", json=question)
+    assert response.status_code == 200
+    assert response.json()[-1]["kind"] == "run.completed"
+    messages = a.get(base + "/conversations/" + cid).json()["messages"]
+    sources = messages[-1]["components"][0]["sources"]
+    assert sources[0]["topic_id"] == "0102"
+    assert sources[0]["section"] == "Terminology"

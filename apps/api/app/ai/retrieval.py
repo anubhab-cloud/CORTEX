@@ -13,6 +13,7 @@ from ..auth import Account
 from ..core import Settings
 from ..database import pool
 from .provider import Gemini, Provider
+from .section_model import learned_preference, section_kind
 
 
 class Source(BaseModel):
@@ -273,6 +274,7 @@ def rank_sources(
     requested_topics: Sequence[str] = (),
     title_weight: float | None = None,
     section_weight: float | None = None,
+    use_learned: bool = True,
 ) -> list[Source]:
     """Rank authorized passages, preserving multiple explicitly requested topics."""
     title_weight = cfg.ai_rank_title_weight if title_weight is None else title_weight
@@ -297,6 +299,8 @@ def rank_sources(
 
     # Prefer a requested example/definition, but never admit irrelevant passages.
     preferred = section_preference(query)
+    if preferred is None and use_learned and cfg.ai_learned_section:
+        preferred = learned_preference(query)
     requested = set(requested_topics)
     scored: list[tuple[float, Source]] = []
     for item, semantic, title, body in prepared:
@@ -327,7 +331,7 @@ def rank_sources(
             + bonus
             + semantic * 0.1
         )
-        if preferred == item.section:
+        if preferred == section_kind(item.section):
             score += section_weight
         if item.section == "Subject":
             score -= 0.20
@@ -351,7 +355,7 @@ def rank_sources(
                     (
                         item
                         for item in topic_hits
-                        if item.section == (preferred or "Definition")
+                        if section_kind(item.section) == (preferred or "Definition")
                     ),
                     topic_hits[0],
                 )

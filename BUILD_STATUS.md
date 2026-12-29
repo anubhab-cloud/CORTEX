@@ -63,3 +63,15 @@ The lexical/hybrid passage ranker now uses normalized technical terms, topic-fre
 The component-level revision replaces the prior violet cinematic template with an original product-focused study desk: interactive learning/assistant/knowledge/assessment preview, navigable product footer, updated brand and typography, collapsible sticky sidebar, real-progress dashboard, accessible auto-growing prompt input and consistent lesson/lab/exam/live/room/evaluation controls. The backend and RAG contracts were unchanged. [Reference and license register](docs/UI_COMPONENT_SOURCES.md). Final lint and production build (including strict TypeScript) passed. A local PostgreSQL-backed browser run passed 13/14, finding low sidebar-label contrast; the revised rail/contrast, desktop study flow, three WCAG accessibility scans and new preview/rail/composer interaction regression passed all five targeted final checks. Desktop/tablet/phone flows and chat reconnect were verified in the first run. Hosted deployment is deferred at the owner's request.
 
 The concurrent persistent-theme commit `8ebd22331cc43e865d792b8fcae25a297911297b` was integrated without discarding its theme preference, hydration and switching logic. Both light and dark Field Desk appearances were redesigned; dark uses charcoal-forest surfaces, readable mint/cream accents and explicitly themed product previews, navigation, forms and graph controls. Final lint/build passed; integrated browser regression passed 12/12 (including three accessibility scans in each theme, assistant/mobile flow and persisted system/user preference at 360, 768 and 1440px). Local-only work; AWS cancelled, Vercel deferred.
+
+## Supervised RAG section selection · 30 December 2026
+
+Trained a compact offline intent model on 65 authored query templates, with
+13/14 held-out classifications correct. Integrated it as a bounded section
+preference after authorization and relevance scoring, with an opt-out and
+fall-back to the existing ranker. Desired first-section selection improved
+from 2/10 to 9/10 in the expanded benchmark; the previous benchmark retained
+13/13 topic coverage, 4/4 section selection and 2/2 abstentions. The local
+exporter produces 52 grounded training and 16 validation examples separated
+by topic, plus fingerprints. [Pipeline and limitations](docs/RAG_PIPELINE.md).
+This is training of a small retrieval-intent model, not a fine-tuned Gemini LLM.

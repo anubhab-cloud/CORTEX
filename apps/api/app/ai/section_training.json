@@ -1,0 +1,25 @@
+{
+  "train": {
+    "Definition": ["define {topic}", "what is {topic}", "meaning of {topic}", "describe {topic} in theory", "concept of {topic}", "{topic} kya hai", "{topic} ka matlab batao", "{topic} का अर्थ बताओ", "{topic} কী", "{topic} ಎಂದರೇನು", "give the definition of {topic}", "explain the concept of {topic}", "what does {topic} mean"],
+    "Example": ["give an example of {topic}", "walk through a worked example of {topic}", "illustrate {topic} with a scenario", "show a concrete case of {topic}", "practical demonstration of {topic}", "{topic} ka example batao", "{topic} ka ek misaal", "{topic} का उदाहरण", "{topic} की मिसाल", "{topic} এর উদাহরণ", "{topic} ಉದಾಹರಣೆ", "a sample problem illustrating {topic}", "give a real world scenario for {topic}", "illustrate {topic} with a simple case"],
+    "Terminology": ["key terminology for {topic}", "which technical term is used in {topic}", "important vocabulary of {topic}", "tell me the keyword for {topic}", "technical terms in {topic}", "{topic} ka technical term", "{topic} के प्रमुख शब्द", "key term associated with {topic}", "name the term used in {topic}", "what vocabulary should I learn for {topic}", "technical vocabulary for {topic}"],
+    "Recall": ["give a recall exercise about {topic}", "test my understanding of {topic}", "give a practice prompt for {topic}", "quiz me on {topic}", "active recall card for {topic}", "practice question about {topic}", "challenge me to recall {topic}", "{topic} ka practice question", "{topic} पर अभ्यास प्रश्न", "self test on {topic}", "give a self-test exercise for {topic}", "revision exercise for {topic}"],
+    "Neutral": ["compare {topic} and another approach", "{topic}", "search for {topic}", "tell me more about {topic}", "explain {topic}", "summarize {topic}", "how does {topic} work", "open {topic}", "what is the weather today", "recipe for cake", "where is my progress", "I need help", "give detail about {topic}", "why is {topic} useful", "advantages and disadvantages of {topic}"]
+  },
+  "holdout": [
+    {"query":"What does existential quantification mean?", "topics":["0402"], "section":"Definition"},
+    {"query":"Please illustrate depth-first search with a concrete scenario", "topics":["0202"], "section":"Example"},
+    {"query":"Can I see a worked case of uniform cost search?", "topics":["0203"], "section":"Example"},
+    {"query":"A-star ka misaal do", "topics":["0204"], "section":"Example"},
+    {"query":"Knowledge base की मिसाल बताओ", "topics":["0302"], "section":"Example"},
+    {"query":"Which key technical term should I learn for predicates?", "topics":["0401"], "section":"Terminology"},
+    {"query":"Important vocabulary for PEAS", "topics":["0102"], "section":"Terminology"},
+    {"query":"A recall exercise for classical planning", "topics":["0503"], "section":"Recall"},
+    {"query":"Give me a practice question on set cardinality", "topics":["0601"], "section":"Recall"},
+    {"query":"Quiz me about graph paths", "topics":["0602"], "section":"Recall"},
+    {"query":"Compare BFS and DFS", "topics":["0201","0202"], "section":"Neutral"},
+    {"query":"How does a policy map observations to actions?", "topics":["0101"], "section":"Neutral"},
+    {"query":"Can you explain a black hole?", "topics":[], "section":"Neutral"},
+    {"query":"Where is Paris?", "topics":[], "section":"Neutral"}
+  ]
+}
