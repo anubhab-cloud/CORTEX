@@ -564,3 +564,28 @@ def test_webhook_retry_exhaustion_and_cancel(
             )
     assert attempts == 5
     assert not dispatch_one(app.state.db, settings, unavailable)
+
+
+def test_grounded_comparison_and_example(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    a, _ = students
+    cid = a.post(base + "/conversations", json={"title": "RAG quality"}).json()["id"]
+    for question in ["BFS vs DFS vs UCS", "DFS का उदाहरण"]:
+        result = a.post(
+            base + "/chat", json={"conversation_id": cid, "question": question}
+        )
+        assert result.status_code == 200
+        assert result.json()[-1]["kind"] == "run.completed"
+        messages = a.get(base + "/conversations/" + cid).json()["messages"]
+        blocks = messages[-1]["components"]
+        evidence = next(block["sources"] for block in blocks if "sources" in block)
+        if question.startswith("BFS"):
+            assert {source["topic_id"] for source in evidence} >= {
+                "0201",
+                "0202",
+                "0203",
+            }
+        else:
+            assert evidence[0]["topic_id"] == "0202"
+            assert evidence[0]["section"] == "Example"

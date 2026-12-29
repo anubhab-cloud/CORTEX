@@ -307,3 +307,7 @@ tests/test_migration.py` passed 18/18 including real transaction-local
 statement timeout, secure same-origin sessions, CSRF origin rejection, and
 validation of hosted DSN/TLS, pool and feature gates. No hosted database,
 provider, or deployment exercised during this code test.
+
+### Retrieval calibration (29 December 2026)
+
+Base commit: `89e595208839901d7b02b0dde50a2d597cda69e9`. Python 3.12.16, locked dependencies, isolated synthetic PostgreSQL 16.16 on loopback (no external database or provider). Migration to revision 0014, seed and index completed successfully, 85 chunks. `ruff check app tests` and `mypy --strict app tests` passed (66 source files); offline routing evaluation 60/60; `python -m app.ai.retrieval_evaluate --tune` ran 12 development-grid trials and reported 15 held-out cases. `pytest -q` passed 190/190 in 104.74 s including comparison, multilingual section selection, hybrid fixture and authorization. [Report](RAG_TUNING_REPORT.md). Actual Gemini calls, LLM weight training and hosted deployment were not exercised.

@@ -112,7 +112,7 @@ Use a dedicated migrated, seeded test database. Playwright expects loopback port
 ## Initial scope
 Student academic information and assistance, with an initial synthetic AI course and optional user-provided materials. No official college integration, attendance management or real student records. Faculty approval for expanded scope is pending.
 
-Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays. The local algorithm lab, classical planner, quiz and formative text viva are implemented. Private PDF search supports lexical page citations. Real voice acceptance, collaboration and generated exams remain open.
+Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays and calibrated topic-aware passage ranking ([evaluation](docs/RAG_TUNING_REPORT.md)). The local algorithm lab, classical planner, quiz and formative text viva are implemented. Private PDF search supports lexical page citations. Real voice acceptance, collaboration and generated exams remain open.
 
 ## Stage 4 AI Laboratory
 

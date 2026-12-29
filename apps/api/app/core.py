@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     ai_requests_per_minute: int = Field(default=12, ge=1, le=60)
     ai_top_k: int = Field(default=4, ge=1, le=8)
     ai_threshold: float = Field(default=0.14, gt=0, le=1)
+    ai_rank_title_weight: float = Field(default=0.65, ge=0, le=1)
+    ai_rank_section_weight: float = Field(default=0.35, ge=0, le=1)
     db_connect_timeout: int = Field(default=2, ge=2, le=30)
     db_pool_size: int = Field(default=10, ge=1, le=30)
     db_max_overflow: int = Field(default=10, ge=0, le=40)

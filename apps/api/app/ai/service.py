@@ -225,7 +225,14 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                 start = w.elapsed()
                 with w.engine.connect() as db:
                     mode, hits = retrieve(
-                        db, w.user, cfg, ask.question, focus, ask.subject, provider
+                        db,
+                        w.user,
+                        cfg,
+                        ask.question,
+                        focus,
+                        ask.subject,
+                        provider,
+                        requested_topics=named,
                     )
                 w.retrieval = w.elapsed() - start
                 w.mode = mode
