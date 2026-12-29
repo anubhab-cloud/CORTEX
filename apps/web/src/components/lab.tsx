@@ -1,4 +1,6 @@
 "use client";
+import { FlaskConical as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -123,8 +125,7 @@ export function Lab() {
             : "0201";
   return (
     <div className="lab labpage">
-      <div className="eyebrow">CORTEX / Interactive study</div>
-      <h1>AI Laboratory</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Tools / Interactive study" title="AI Laboratory" description="Run real deterministic experiments and inspect every step."/>
       <div className="labrow">
         {views.map((v) => (
           <Link

@@ -63,7 +63,7 @@
 .lab button.primary,
 .labrow a.active {
   color: white;
-  background:var(--accent-button);
+  background:var(--accent-strong);
 }
 .lab .hot {
   padding: 8px;
@@ -91,7 +91,7 @@
   border-bottom: 1px solid var(--line);
 }
 .lab ul {
-  border-left:2px solid #c2b5f4;
+  border-left:2px solid #a8bd98;
   padding-left: 14px;
 }
 .labgrid {
@@ -120,7 +120,7 @@
   max-height: 55vh;
 }
  .lab svg {
-  background: radial-gradient(var(--line) 1px, transparent 1px) 0 0/16px 16px;
+  background: radial-gradient(#d7e3d1 1px, transparent 1px) 0 0/16px 16px;
   user-select: none;
 }
 .lab .controls {
@@ -158,3 +158,8 @@
     padding: 7px;
   }
 }
+.lab .workspace-heading-icon svg{background:none}
+.lab .labpanel,.replay{box-shadow:none;border-radius:10px}
+.lab .labrow>a.active,.lab button.primary{border-color:var(--accent-strong)}
+.lab .labrow>a.active:hover,.lab button.primary:hover{color:white;background:var(--accent)}
+.labgrid .labpanel:first-child{background:#f5f7f1}

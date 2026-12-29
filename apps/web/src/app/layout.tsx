@@ -1,7 +1,9 @@
 import { Gate } from "@/components/student";
 import { AssistantHost } from "@/components/assistant";
 import "@fontsource-variable/dm-sans";
+import "@fontsource/instrument-serif";
 import "./base.css";
+import "./field-theme.css";
 import { LanguageProvider } from "@/components/language";
 export const metadata = {
   title: "CORTEX — Academic workspace",

@@ -1,4 +1,6 @@
 "use client";
+import { CalendarCheck as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, message, Models } from "@/lib/api";
@@ -187,7 +189,7 @@ export function ExamWorkspace() {
   );
   return (
     <div className="content exam-center">
-      <h1>Exam preparation</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Study / Exams" title="Exam preparation" description="Organise your revision, work through paper questions, and practise against the clock."/>
       <CramWorkspace />
       <section>
         <Exams />
@@ -504,7 +506,7 @@ export function ExamWorkspace() {
                     style={{
                       background: "var(--surface)",
                       color:
-                        secondsLeft < 60 ? "#991b1b" : "var(--accent-strong)",
+                        secondsLeft < 60 ? "var(--error-text)" : "var(--accent-strong)",
                     }}
                   >
                     {Math.floor(secondsLeft / 60)}:

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Orbit, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, ChevronRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
+import { ArrowRight, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, ChevronRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
@@ -184,7 +184,7 @@ export function Dashboard() {
               <ArrowRight size={16} />
             </Link>
           </div>
-          <div className="study-orbit" aria-hidden="true"><span/><span/><Orbit size={112} strokeWidth={0.65} /><b>{completion}%<small>Complete</small></b></div>
+          <div className="study-progress-card"><span>COURSE PROGRESS</span><strong>{completion}%</strong><div className="study-progress-track" aria-hidden="true"><i style={{width: `${completion}%`}}/></div><small>{d.summary.completed} of {d.summary.total} topics complete</small></div>
         </div>
       )}
       <section className="dashboard-actions" aria-label="Study tools">

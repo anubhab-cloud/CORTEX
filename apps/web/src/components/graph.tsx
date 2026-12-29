@@ -1,4 +1,6 @@
 "use client";
+import { Network as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, useLayoutEffect } from "react";
@@ -71,8 +73,7 @@ export function Graph() {
   const finished = (key: string) => states.get(key)?.completed;
   return (
     <div className="academic">
-      <div className="eyebrow">Synthetic curriculum · Prerequisites</div>
-      <h1>Knowledge map</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic prerequisites" title="Knowledge map" description="Explore relationships across your enrolled topics."/>
       <div className="row mb-4">
         <p>
           Follow the arrows from a prerequisite to its next topic. A check marks
@@ -176,7 +177,7 @@ export function Graph() {
                       refY="3"
                       orient="auto"
                     >
-                      <path d="M0 0L6 3L0 6Z" fill="#5d4db7" />
+                      <path d="M0 0L6 3L0 6Z" fill="var(--graph-edge)" />
                     </marker>
                   </defs>
                   {edges.map((e) => {
@@ -189,8 +190,8 @@ export function Graph() {
                         fill="none"
                         stroke={
                           e.source === selected.id || e.target === selected.id
-                            ? "#5d4db7"
-                            : "#b8b3da"
+                            ? "var(--graph-edge)"
+                            : "var(--graph-edge-muted)"
                         }
                         strokeWidth="2"
                         markerEnd="url(#arrow)"

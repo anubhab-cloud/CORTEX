@@ -1,4 +1,6 @@
 "use client";
+import { ClipboardCheck as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import { useState, useEffect } from "react";
 import { Models, api, message } from "@/lib/api";
 import { download } from "./replay";
@@ -66,8 +68,7 @@ export function Evaluation() {
     status = data?.[2];
   return (
     <div className="content">
-      <div className="eyebrow">Cortex / Evaluation</div>
-      <h1>Assistant checks</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Tools / Evaluation" title="Assistant checks" description="Inspect real execution results, source retrieval, and open verification gates."/>
       <article>
         <h2>Cross-stage evaluation</h2>
         <p>

@@ -1,4 +1,6 @@
 "use client";
+import { BookOpenText as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -74,9 +76,7 @@ export function Learn() {
   );
   return (
     <div className="academic">
-      <div className="eyebrow">Subject explorer · Synthetic curriculum</div>
-      <h1>{subject.title}</h1>
-      <p>{subject.description}</p>
+      <WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic curriculum" title={subject.title} description={subject.description}/>
       <div className="flex flex-wrap gap-2 my-6">
         {catalog.subjects.map((s) => (
           <Link

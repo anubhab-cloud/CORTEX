@@ -1,4 +1,6 @@
 "use client";
+import { AudioWaveform as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, message, Models } from "@/lib/api";
@@ -311,7 +313,7 @@ export function LiveStudio() {
   }
   return (
     <div className="content live-center">
-      <h1>Live studio</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Tools / Media" title="Live studio" description="Review documents and use connected media tools when available."/>
       <article className="space-y-3">
         <p role="status">{state}</p>
         {statusError && (

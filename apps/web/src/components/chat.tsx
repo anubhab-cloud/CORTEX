@@ -10,6 +10,9 @@ import {
   Plus,
   Square,
   Sparkles,
+  ArrowUpRight,
+  BookOpen,
+  ChevronRight,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -19,6 +22,7 @@ import { languages } from "./language";
 import { useStudent } from "./student";
 import { activeLab } from "./lab";
 import { Card, Rich } from "./responses";
+import { PromptTextarea } from "./prompt-textarea";
 import "./chat.css";
 
 interface Props {
@@ -313,9 +317,7 @@ export function Chat({
   return (
     <div className="conversation">
       <div className="chatBar">
-        <span>
-          <Sparkles size={17} /> Study assistant
-        </span>
+        <span><span className="chat-heading-mark"><Sparkles size={20}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
         <button
           title="New conversation"
           aria-label="New conversation"
@@ -326,10 +328,10 @@ export function Chat({
             field.current?.focus();
           }}
         >
-          <Plus size={20} />
+          <Plus size={18} /><span className="new-chat-label">New chat</span>
         </button>
       </div>
-      <details ref={history}>
+      <details className="chat-history" ref={history}>
         <summary>
           <Clock className="inline mr-2" size={16} />
           Conversation history
@@ -390,24 +392,20 @@ export function Chat({
         )}
       </details>
       <div className="contextLine">
-        {current ? current.title : "My workspace"} ·{" "}
-        {mode === "local"
-          ? "Local search"
-          : mode === "advanced"
-            ? "Advanced Gemini"
-            : "Gemini"}
+        <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
+        <span className="chat-mode"><i aria-hidden="true"/>{mode === "local" ? "Local search" : mode === "advanced" ? "Advanced Gemini" : "Gemini"}</span>
       </div>
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
-        <div className="my-auto py-5">
-          <div className="eyebrow">CORTEX / Study</div>
+        <div className="chat-empty">
+          <div className="empty-signature"><span aria-hidden="true"><Sparkles size={22}/></span><div className="eyebrow">CORTEX / Study</div></div>
           <h2>What are you learning?</h2>
           <p className="my-3">
             {available
               ? "Choose local tools or opt in to Gemini below."
               : "Gemini is unavailable. Search course passages and use your workspace tools locally."}
           </p>
-          {suggestions.map((q) => (
+          <div className="idea-list">{suggestions.map((q) => (
             <button
               className="idea"
               key={q}
@@ -416,9 +414,9 @@ export function Chat({
                 field.current?.focus();
               }}
             >
-              {q}
+              <span>{q}</span><ArrowUpRight size={16} aria-hidden="true"/>
             </button>
-          ))}
+          ))}</div>
         </div>
       )}
       {more && messages.length > 0 && (
@@ -436,9 +434,7 @@ export function Chat({
           </p>
         ) : (
           <article key={m.id} className="response">
-            <small>
-              {m.mode} · {m.status} · {m.language}
-            </small>
+            <div className="response-meta"><span className="response-mark"><Sparkles size={15}/></span><strong>Cortex</strong><small>{m.mode} · {m.status} · {m.language}</small></div>
             <Rich text={m.body} />
             {m.components.map((b, j) => (
               <Card
@@ -504,14 +500,14 @@ export function Chat({
       {pending && (
         <>
           <p className="question">{pending}</p>
-          <p aria-live="polite">
+          <div className="streaming-response"><span className="response-mark"><Sparkles size={15}/></span><p aria-live="polite">
             {events
               .filter((e) => e.kind === "answer.delta")
               .map((e) => e.payload.delta)
               .join("") ||
               latest?.summary ||
               "Connecting…"}
-          </p>
+          </p></div>
         </>
       )}
       {thread && !running && messages.length > 0 && (
@@ -597,8 +593,8 @@ export function Chat({
             </select>
           </label>
         )}
-        <textarea
-          ref={field}
+        <PromptTextarea
+          field={field}
           value={draft}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
@@ -615,8 +611,9 @@ export function Chat({
             }
           }}
         />
-        <div className="flex items-center justify-between">
-          <button type="button" disabled aria-label="Attachments unavailable">
+        <div className="composer-actions">
+          <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":"Course sources"}</span></div>
+          <button type="button" disabled aria-label="Attachments unavailable" title="Use the document library to add sources">
             <Paperclip size={18} />
           </button>
           <select
@@ -631,7 +628,7 @@ export function Chat({
               </option>
             ))}
           </select>
-          <button type="button" disabled aria-label="Microphone unavailable">
+          <button type="button" disabled aria-label="Microphone unavailable" title="Use the live studio for microphone features">
             <Mic size={18} />
           </button>
           {running ? (
@@ -654,6 +651,7 @@ export function Chat({
           )}
         </div>
       </form>
+      <div className="composer-footnote"><span>Enter to send · Shift+Enter for a new line</span><span>{draft.length}/2000 <ChevronRight size={12} aria-hidden="true"/></span></div>
     </div>
   );
 }

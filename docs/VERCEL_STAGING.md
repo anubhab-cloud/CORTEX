@@ -122,3 +122,21 @@ References: [Vercel Services routing](https://vercel.com/docs/services/routing),
 [Function limits](https://vercel.com/docs/functions/limitations),
 [Deployment Protection](https://vercel.com/docs/deployment-protection),
 [Neon connection pooling](https://neon.com/docs/connect/connection-pooling).
+
+### Hosted initialization result · 29 December 2026
+
+The isolated Neon resource was verified empty (`neondb`, zero public tables).
+Its Vercel SQL editor rejected a multi-command prepared statement. The exact
+bootstrap was therefore tested on isolated PostgreSQL 16.16 as a single
+atomic anonymous block: strip only the outer `BEGIN;` and `COMMIT;`, surround
+the whole guarded body with `DO $cortex_bootstrap$ BEGIN EXECUTE $cortex_sql$`
+and `$cortex_sql$; END $cortex_bootstrap$;`, using delimiters confirmed absent
+from the original body. This keeps initialization atomic and retains the
+database-name, empty-database and final-count guards. The original and
+transformed content were verified before execution. The repeated local
+initialization correctly refused a nonempty database.
+
+The hosted query returned **0014 / 17 topics / 85 chunks / zero users**.
+Read-only mode was restored. Do not run initialization again. The
+Vercel project deployment and runtime remain unverified; no AWS resources
+or paid services were provisioned.

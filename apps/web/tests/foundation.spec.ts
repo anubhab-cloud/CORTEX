@@ -173,3 +173,81 @@ for (const route of ["/", "/workspace", "/assistant"])
       result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
     ).toEqual([]);
   });
+
+test("field desk: preview, rail and message composer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Assessment", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Breadth-first search", exact: true })
+    .click();
+  await expect(page.getByText(/Correct — BFS expands/)).toBeVisible();
+  await page.screenshot({
+    path: "../../test-results/field-desk-landing.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.getByText("Enter Workspace").first().click();
+  await expect(page.getByRole("status")).toContainText("Database connected");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("button", { name: "Assistant" }),
+  ).toBeInViewport();
+  await page.screenshot({
+    path: "../../test-results/field-desk-workspace.png",
+    animations: "disabled",
+  });
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(page.locator(".shell")).toHaveAttribute(
+    "data-rail",
+    "collapsed",
+  );
+  await expect(
+    page
+      .getByRole("navigation", { name: "Workspace navigation" })
+      .getByRole("link", { name: "Learn", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(page.locator(".shell")).toHaveAttribute("data-rail", "expanded");
+  await page.goto("/assistant");
+  const draft = page.getByRole("textbox", { name: "Draft question" });
+  const before = await draft.evaluate((element) => element.clientHeight);
+  await draft.fill(
+    "A first line\nSecond line\nThird line\nFourth line\nFifth line",
+  );
+  await expect
+    .poll(() => draft.evaluate((element) => element.clientHeight))
+    .toBeGreaterThan(before);
+  await draft.press("Shift+Enter");
+  await expect(draft).toHaveValue(/Fifth line\n$/);
+  await expect(page.getByLabel("Send question")).toBeEnabled();
+  await draft.fill("Explain breadth-first search with an example.");
+  await page.screenshot({
+    path: "../../test-results/field-desk-composer.png",
+    animations: "disabled",
+  });
+});
+
+for (const route of ["/", "/workspace", "/assistant"])
+  test("Field Desk dark accessibility " + route, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(route);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("h1,h2").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    ).toEqual([]);
+    await page.screenshot({
+      path:
+        "../../test-results/field-desk-dark-" +
+        (route === "/" ? "landing" : route.slice(1)) +
+        ".png",
+      animations: "disabled",
+    });
+  });

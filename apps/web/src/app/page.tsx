@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   Sparkles,
   Layers3,
+  ChevronDown,
+  Compass,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Brand } from "@/components/brand";
@@ -65,7 +67,7 @@ export default function Home() {
   const [menu, setMenu] = useState(false),
     [example, setExample] = useState<keyof typeof examples>("Search");
   return (
-    <div className="landing">
+    <div className="landing" id="top">
       <header>
         <div className="wrap">
           <Brand />
@@ -99,17 +101,16 @@ export default function Home() {
             animate={{ y: 0 }}
             transition={{ duration: 0.55 }}
           >
-            <div className="eyebrow">Academic intelligence platform</div>
+            <div className="eyebrow">CORTEX / THE LEARNING DESK</div>
             <h1>
-              Your education,
+              Make sense of
               <br />
-              connected by
-              <br />
-              <em>intelligence.</em>
+              what you <em>learn.</em>
             </h1>
             <p>
-              Bring your lessons, notes and exam prep into one workspace, with
-              course search and optional Gemini tutoring.
+              A connected study desk for engineering students. Ask questions,
+              trace your sources, run experiments, and prepare for your next
+              exam.
             </p>
             <div className="actions">
               <Link className="btn" href="/workspace">
@@ -121,22 +122,35 @@ export default function Home() {
             </div>
             <div className="hero-footnote">
               <span>
-                <Layers3 size={14} /> Connected study tools
+                <Layers3 size={14} /> One connected desk
               </span>
               <span>
                 <ShieldCheck size={14} /> Private workspace
               </span>
               <span>
-                <Sparkles size={14} /> AI-assisted learning
+                <Sparkles size={14} /> Evidence-first assistant
               </span>
             </div>
           </motion.div>
           <Figure />
         </div>
+        <div className="landing-index wrap">
+          <span>
+            <Compass size={16} /> Designed for real study sessions.
+          </span>
+          <a href="#platform">
+            Explore the workspace <ChevronDown size={16} />
+          </a>
+          <span>01 — 05 / Tools</span>
+        </div>
         <section id="platform">
           <div className="wrap">
             <div className="eyebrow">The platform</div>
-            <h2>One place to follow a question.</h2>
+            <h2>
+              A whole study workflow.
+              <br />
+              <em>One desk.</em>
+            </h2>
             <p>
               A lecture ends. Your notes are in one app, practice questions in
               another. CORTEX brings five parts of studying together so you can
@@ -207,7 +221,7 @@ export default function Home() {
           </div>
         </section>
         <section>
-          <div className="wrap split">
+          <div className="wrap split ready-section">
             <div>
               <div className="eyebrow">Privacy & responsible AI</div>
               <h2>Your study space.</h2>
@@ -225,10 +239,54 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="wrap">
-        <Brand />
-        <p>Beyond Conversation. Beyond Language.</p>
-        <Launcher />
+      <footer className="landing-footer">
+        <div className="wrap footer-grid">
+          <div className="footer-brand">
+            <Brand />
+            <p>
+              A thoughtful workspace for learning, practising, and
+              understanding.
+            </p>
+            <span>Beyond Conversation. Beyond Language.</span>
+          </div>
+          <div>
+            <h3>Study</h3>
+            <Link href="/learn">Lessons</Link>
+            <Link href="/knowledge">Knowledge map</Link>
+            <Link href="/exam">Exam preparation</Link>
+          </div>
+          <div>
+            <h3>Explore</h3>
+            <Link href="/lab">AI Laboratory</Link>
+            <Link href="/live">Live studio</Link>
+            <Link href="/demo/exam">Exam prep demo</Link>
+          </div>
+          <div>
+            <h3>Workspace</h3>
+            <Link href="/settings">Settings & privacy</Link>
+            <Link href="/workspace">Open dashboard</Link>
+            <Launcher />
+          </div>
+        </div>
+        <div className="wrap footer-baseline">
+          <span>© CORTEX · Academic project</span>
+          <span>Made for curious minds.</span>
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({
+                top: 0,
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
+          >
+            Back to top ↑
+          </a>
+        </div>
       </footer>
     </div>
   );

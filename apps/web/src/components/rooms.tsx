@@ -1,4 +1,6 @@
 "use client";
+import { UsersRound as HeadingIcon } from "lucide-react";
+import { WorkspaceHeading } from "./workspace-heading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiError, message, Models } from "@/lib/api";
@@ -165,7 +167,7 @@ export function Rooms() {
   ).slice(0, 1200);
   return (
     <div className="content live-center">
-      <h1>Study rooms</h1>
+      <WorkspaceHeading icon={HeadingIcon} section="Tools / Collaboration" title="Study rooms" description="Invite your study partners and work through problems together."/>
       <p>
         Host an invitation-only study space with shared graph cards and text
         discussion.

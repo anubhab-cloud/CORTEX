@@ -1,8 +1,8 @@
 "use client";
 import { Suspense } from "react";
-import { ThemeToggle } from "./theme";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -21,6 +21,10 @@ import {
   X,
   UserRound,
   Command,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ArrowUpRight,
+  Sparkles,
 } from "lucide-react";
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
@@ -70,11 +74,12 @@ const icons = {
   settings: Settings,
 };
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { run, busy } = useStudent();
+  const { run, busy, profile: studentProfile } = useStudent();
   const path = usePathname(),
     { t } = useLanguage();
   const drawer = useRef<HTMLDialogElement>(null);
   const [query, set] = useState("");
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const reduceMotion = useReducedMotion();
   function nav(items: Id[]) {
     return items.map((id) => {
@@ -82,12 +87,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
       return (
         <Link
           key={id}
+          title={sections[id][0]}
+          aria-label={id in t ? t[id as keyof typeof t] : sections[id][0]}
           href={"/" + id}
           aria-current={path === "/" + id || path.startsWith("/" + id + "/") ? "page" : undefined}
           onClick={() => drawer.current?.close()}
         >
           <Icon size={19} />
-          {id in t ? t[id as keyof typeof t] : sections[id][0]}
+          <span className="nav-link-label">{id in t ? t[id as keyof typeof t] : sections[id][0]}</span>
+          {path === "/" + id && <span className="rail-marker" aria-hidden="true" />}
         </Link>
       );
     });
@@ -110,9 +118,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   return (
-    <div className="shell">
+    <div className="shell" data-rail={railCollapsed ? "collapsed" : "expanded"}>
       <header>
-        <Brand />
+        <div className="shell-brand-group">
+          <Brand />
+          <button className="rail-toggle" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={railCollapsed} onClick={() => setRailCollapsed((v) => !v)}>
+            {railCollapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
+          </button>
+        </div>
         <button className="search" onClick={show} aria-label="Search workspace">
           <Search size={18} />
           <span>Search workspace</span>
@@ -122,7 +135,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           busy={busy}
           save={(locale) => void run("/settings/locale", "PUT", { locale })}
         />
-        <ThemeToggle />
+        <ThemeToggle/>
         <Link
           href="/settings"
           aria-label="Account settings"
@@ -133,10 +146,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <div className="desk">
         <nav aria-label="Workspace navigation">
+          <div className="rail-identity"><span className="rail-initial" aria-hidden="true">{studentProfile.name.trim().slice(0,1).toUpperCase() || "C"}</span><div><strong>{studentProfile.name}</strong><small>Personal study desk</small></div><ArrowUpRight size={14}/></div>
           <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
           <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
           <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>
-          <div className="rail-assistant"><Command size={16} aria-hidden="true"/><span>Your AI study partner</span><Launcher /></div>
+          <div className="rail-assistant"><Sparkles size={16} aria-hidden="true"/><span>Ask from course sources</span><Launcher /></div>
         </nav>
         <main>
           <motion.div key={path} initial={reduceMotion ? false : { y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: reduceMotion ? 0 : .22, ease: "easeOut"}}>

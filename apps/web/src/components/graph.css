@@ -10,8 +10,8 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius:var(--radius);box-shadow:var(--shadow);
-  background-color:var(--surface-soft);
-  background-image:radial-gradient(#7366cd36 1px,transparent 1px);
+  background-color:#edf1e7;
+  background-image:radial-gradient(#73916b36 1px,transparent 1px);
   background-size: 18px 18px;
 }
 .map {
@@ -24,7 +24,7 @@
 .node,
 .nodeList button {
   display: block;
-  border:1px solid #b7b2dd;
+  border:1px solid #afbfa9;
   background:var(--surface);
   padding: 6px 10px;
   font-size: 14px;
