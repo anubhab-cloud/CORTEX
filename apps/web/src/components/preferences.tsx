@@ -1,4 +1,5 @@
 "use client";
+import { ThemeToggle } from "./theme";
 import { useState } from "react";
 import { Models, Profile } from "@/lib/api";
 import { languages } from "./language";
@@ -88,6 +89,7 @@ export function Preferences({
       <div className="entryBox" style={{ width: "min(100%,590px)" }}>
         <div className="flex flex-wrap justify-between gap-2">
           <Brand />
+          <ThemeToggle />
           <button className="link" onClick={logout}>
             Sign out
           </button>

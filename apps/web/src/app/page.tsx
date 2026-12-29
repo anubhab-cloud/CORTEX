@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -79,6 +80,7 @@ export default function Home() {
           <Link className="btn" href="/workspace">
             Get Started <ArrowUpRight size={17} />
           </Link>
+          <ThemeToggle />
           <button
             className="menu"
             aria-label="Menu"

@@ -2,6 +2,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { Brand } from "./brand";
+import { ThemeToggle } from "./theme";
 import { api, message, Models } from "@/lib/api";
 export function Account({ expired }: { expired: boolean }) {
   const [mode, switchMode] = useState<"register" | "login" | "recover">(
@@ -36,7 +37,7 @@ export function Account({ expired }: { expired: boolean }) {
   return (
     <main className="entry">
       <div className="entryBox">
-        <Brand />
+        <div className="flex items-center justify-between gap-2"><Brand /><ThemeToggle /></div>
         {code ? (
           <>
             <KeyRound className="mt-10" />

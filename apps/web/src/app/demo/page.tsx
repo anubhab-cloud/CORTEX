@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 
 const demo = [
   [
@@ -42,9 +43,12 @@ const demo = [
 export default function DemoPage() {
   return (
     <main className="max-w-5xl mx-auto px-5 py-12 md:py-20">
-      <Link className="link" href="/">
-        ← CORTEX
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link className="link" href="/">
+          ← CORTEX
+        </Link>
+        <ThemeToggle />
+      </div>
       <h1 className="my-5">Faculty demonstration</h1>
       <p className="max-w-2xl">
         Use a synthetic account and the sample curriculum. Sign in to run the
@@ -54,7 +58,7 @@ export default function DemoPage() {
       <ol className="grid md:grid-cols-2 gap-4 my-8">
         {demo.map(([title, href, detail]) => (
           <li
-            className="rounded-xl border border-stone-200 bg-white p-5"
+            className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5"
             key={href}
           >
             <h2 className="text-2xl">{title}</h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme";
 import { useState } from "react";
 
 export default function ExamDemo() {
@@ -9,9 +10,12 @@ export default function ExamDemo() {
   const [correct, setCorrect] = useState(false);
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-12">
-      <Link className="link" href="/">
-        ← CORTEX
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link className="link" href="/">
+          ← CORTEX
+        </Link>
+        <ThemeToggle />
+      </div>
       <h1>Try last-day exam prep</h1>
       <p>
         Sample material written for this demo. Your answers stay on this page.

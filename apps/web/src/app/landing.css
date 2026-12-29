@@ -87,3 +87,22 @@ figcaption span{border-right:1px solid #adb4d633;padding-right:12px;flex:none;co
   figcaption{font-size:12px;align-items:baseline}.landing .eyebrow{font-size:10px}
 }
 @keyframes landing-enter {from{transform:translateY(-7px);opacity:.2}}
+:root[data-theme="light"] .landing {
+  --landing-bg:var(--paper);
+  --landing-ink:var(--ink);
+  --landing-muted:var(--muted);
+}
+:root[data-theme="light"] .landing :is(header, nav.expanded, .pillars a, .sample, .example) {
+  background:var(--surface);
+  border-color:var(--line);
+  box-shadow:var(--shadow);
+}
+:root[data-theme="light"] .landing section {background:var(--paper)}
+:root[data-theme="light"] .landing section:nth-of-type(even) {background:var(--surface-soft)}
+:root[data-theme="light"] .landing :is(.brand, nav, nav a:hover, .menu, .pillars a, .sample, .example, .secondary, .secondary:hover, .example button:not([aria-pressed="true"])) {color:var(--ink)}
+:root[data-theme="light"] .landing :is(.eyebrow, .pillars svg, figcaption span, .sample small, .hero-footnote svg) {color:var(--teal)}
+:root[data-theme="light"] .landing .hero-footnote {color:var(--muted)}
+:root[data-theme="light"] .landing .intro em {
+  background-image:linear-gradient(105deg,#5947b6,#4d41a7 46%,#12695e);
+}
+.landing header .wrap:has(.theme-toggle) {gap:8px}

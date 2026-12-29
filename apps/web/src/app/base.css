@@ -17,7 +17,43 @@
   --radius: 16px;
   --shadow: 0 10px 32px #1d285b0a, 0 2px 8px #1d285b08;
   --serif: "DM Sans Variable", system-ui, sans-serif;
+  --workspace-glow: #e6e6fb;
+  --error-bg: #fff0ef;
+  --error-border: #f6ceca;
+  --error-text: #a33734;
+  --accent-button: #5547b6;
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101426;
+  --surface: #1a2036;
+  --surface-soft: #222a45;
+  --ink: #edf0fc;
+  --muted: #adb8d1;
+  --line: #39435e;
+  --teal: #c2b5ff;
+  --accent: #af9dff;
+  --accent-strong: #cec2ff;
+  --accent-soft: #302950;
+  --gold: #f1c181;
+  --workspace-glow: #252348;
+  --error-bg: #3b232e;
+  --error-border: #745058;
+  --error-text: #ffc1ba;
+  --shadow: 0 10px 32px #06091a50, 0 2px 8px #06091a35;
+}
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.theme-toggle:hover { background: var(--accent-soft); }
 body {
   background: var(--paper);
   color: var(--ink);

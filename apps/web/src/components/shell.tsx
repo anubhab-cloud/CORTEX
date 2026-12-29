@@ -1,5 +1,6 @@
 "use client";
 import { Suspense } from "react";
+import { ThemeToggle } from "./theme";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -119,6 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           busy={busy}
           save={(locale) => void run("/settings/locale", "PUT", { locale })}
         />
+        <ThemeToggle />
         <Link
           href="/settings"
           aria-label="Account settings"

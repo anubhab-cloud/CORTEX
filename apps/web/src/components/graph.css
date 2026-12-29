@@ -10,7 +10,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius:var(--radius);box-shadow:var(--shadow);
-  background-color:#e9edf9;
+  background-color:var(--surface-soft);
   background-image:radial-gradient(#7366cd36 1px,transparent 1px);
   background-size: 18px 18px;
 }

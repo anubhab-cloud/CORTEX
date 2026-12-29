@@ -9,7 +9,28 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+          const system = matchMedia("(prefers-color-scheme: dark)");
+          const apply = () => {
+            let saved;
+            try { saved = localStorage.getItem("cortex-theme"); } catch {}
+            document.documentElement.dataset.theme = saved === "light" || saved === "dark"
+              ? saved : system.matches ? "dark" : "light";
+            dispatchEvent(new Event("cortex-theme-change"));
+          };
+          apply();
+          system.addEventListener("change", apply);
+          addEventListener("storage", (event) => {
+            if (event.key === "cortex-theme" || event.key === null) apply();
+          });
+        })();`,
+          }}
+        />
+      </head>
       <body>
         <LanguageProvider>
           <Gate>

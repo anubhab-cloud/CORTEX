@@ -99,7 +99,7 @@
 .response .source,
 .resultLink {
   padding: 13px 15px;
-  background:#eeeffb;
+  background:var(--surface-soft);
   border:1px solid var(--line);
   border-radius: 12px;
   margin: 9px 0;
@@ -133,7 +133,7 @@
 }
 .composer .send {
   color: white;
-  background:var(--accent-strong);
+  background:var(--accent-button);
 }
 .composer select {
   min-width: 0;
@@ -142,7 +142,7 @@
   cursor: pointer;
 }
 .conversation [role="alert"] {
-  color: #942d1c;
+  color: var(--error-text);
 }
 .dock .conversation h2 {
   font-size: 33px;

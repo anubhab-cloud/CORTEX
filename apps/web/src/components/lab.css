@@ -63,7 +63,7 @@
 .lab button.primary,
 .labrow a.active {
   color: white;
-  background:var(--accent-strong);
+  background:var(--accent-button);
 }
 .lab .hot {
   padding: 8px;
@@ -120,7 +120,7 @@
   max-height: 55vh;
 }
  .lab svg {
-  background: radial-gradient(#dbe0f2 1px, transparent 1px) 0 0/16px 16px;
+  background: radial-gradient(var(--line) 1px, transparent 1px) 0 0/16px 16px;
   user-select: none;
 }
 .lab .controls {

@@ -80,7 +80,7 @@
   text-decoration: underline;
 }
 [role="alert"] {
-  color:#a33734;background:#fff0ef;border:1px solid #f6ceca;
+  color:var(--error-text);background:var(--error-bg);border:1px solid var(--error-border);
   padding: 12px;
   border-radius:11px;
 }

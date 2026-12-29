@@ -70,6 +70,19 @@ for (const width of [360, 768, 1440])
   test("Phase 5 exam " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/exam");
+    if (width === 360) {
+      const header = page.getByRole("banner");
+      const light = await header.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      );
+      await header.getByRole("button", { name: "Switch to dark mode" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      expect(
+        await header.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        ),
+      ).not.toBe(light);
+    }
     await page.getByRole("checkbox", { name: /breadth.first/i }).check();
     await page
       .getByLabel("Exam deadline")
