@@ -44,7 +44,7 @@ for (const width of [1440, 360, 768])
       .getByRole("link", { name: "Artificial Intelligence", exact: true })
       .click();
     await expect(
-      page.getByText("Subject explorer", { exact: false }),
+      page.getByRole("heading", { name: "Artificial Intelligence", exact: true }),
     ).toBeVisible();
     await shot("explorer");
     await page
@@ -99,7 +99,11 @@ for (const width of [1440, 360, 768])
     await page.getByLabel("Password").fill(password);
     await button("Sign in").click();
     await expect(page.getByText("Welcome back, Mira")).toBeVisible();
-    await expect(page.getByText(/1 of 17 topics complete/)).toBeVisible();
+    const completion = page.getByRole("progressbar", { name: "Course completion" });
+    await expect(completion).toBeVisible();
+    await expect(completion).toHaveAttribute("value", "1");
+    await expect(completion).toHaveAttribute("max", "17");
+    await expect(page.getByText("1 of 17 topics complete · 6%", { exact: true })).toBeVisible();
     await expect(page.getByText(/BFS\) · Difficult/)).toBeVisible();
     await shot("dashboard");
     await page.getByText("Resume lesson").click();
