@@ -7,7 +7,7 @@ import { ArrowUpRight, ArrowUp, LockKeyhole, X } from "lucide-react";
 import { NovaAvatar } from "./nova-avatar";
 import { GlyphField } from "./voice-mound";
 import { BrowserDictation } from "./browser-dictation";
-import { ReadAloud } from "./read-aloud";
+import { ReadAloud, useSpeechReplies, SpeechRepliesControl } from "./read-aloud";
 import "./journey-guide.css";
 
 type Stage =
@@ -283,6 +283,9 @@ function GuidePanel({
   inline: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [hop, setHop] = useState(0);
+  const voice = useSpeechReplies(stage + route + step);
+  const mute = voice.reset;
   const [draft, setDraft] = useState("");
   const [history, setHistory] = useState<Exchange[]>([]);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -320,17 +323,16 @@ function GuidePanel({
     const sensitive =
       /\b(password|recovery code|otp|token|secret)\s*[:=]/i.test(clean) ||
       /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(clean);
+    const ticket = voice.begin();
+    const answer: Reply = sensitive
+      ? { text: "Please use the account form, not this guide, for private credentials." }
+      : respond(stage, route, step, clean, study);
     setHistory((old) => [
       ...old.slice(-11),
-      {
-        question: sensitive ? "Private credentials omitted" : clean,
-        answer: sensitive
-          ? {
-              text: "Please use the account form, not this guide, for private credentials.",
-            }
-          : respond(stage, route, step, clean, study),
-      },
+      { question: sensitive ? "Private credentials omitted" : clean, answer },
     ]);
+    voice.complete(ticket, answer.text);
+    setHop((n) => n + 1);
     setDraft("");
   }
   useEffect(() => {
@@ -338,16 +340,18 @@ function GuidePanel({
     close.current?.focus();
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      mute();
       setOpen(false);
       requestAnimationFrame(() => launcher.current?.focus());
     };
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [open]);
+  }, [open, mute]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [history, open]);
   function dismiss() {
+    mute();
     setOpen(false);
     requestAnimationFrame(() => launcher.current?.focus());
   }
@@ -365,7 +369,6 @@ function GuidePanel({
           aria-label="Chat with Nova"
         >
           <header className="guide-head">
-            <NovaAvatar />
             <div>
               <strong>
                 Nova <span>·</span> CORTEX
@@ -382,6 +385,7 @@ function GuidePanel({
               <X size={19} />
             </button>
           </header>
+          <NovaAvatar hop={hop} />
           <div className="guide-scope">
             <LockKeyhole size={13} />
             {stage === "guest"
@@ -390,6 +394,7 @@ function GuidePanel({
                 ? "Workspace and study guidance"
                 : "Setup guidance only"}
           </div>
+          <SpeechRepliesControl voice={voice} />
           <div
             className="guide-log"
             ref={log}
@@ -501,7 +506,7 @@ function GuidePanel({
             className="guide-avatar nova-collapse"
           />
         ) : (
-          <NovaAvatar />
+          <NovaAvatar preview />
         )}
         <span>
           <small>Need a hand?</small>

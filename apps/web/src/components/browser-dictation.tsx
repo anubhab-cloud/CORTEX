@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, X } from "lucide-react";
+import { GlyphField } from "./voice-mound";
 import "./browser-dictation.css";
 
 interface Recognition {
@@ -12,6 +13,8 @@ interface Recognition {
   stop: () => void;
   abort: () => void;
   onstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
   onresult:
     | ((event: {
         results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
@@ -61,11 +64,13 @@ export function BrowserDictation({
   locale,
   disabled = false,
   className = "",
+  studio = false,
 }: {
   onTranscript: (text: string) => void;
   locale?: string;
   disabled?: boolean;
   className?: string;
+  studio?: boolean;
 }) {
   const [supported, support] = useState(false);
   const [consent, showConsent] = useState(false);
@@ -73,6 +78,13 @@ export function BrowserDictation({
   const [stopping, setStopping] = useState(false);
   const [started, setStarted] = useState(false);
   const [status, setStatus] = useState("");
+  const [preview, setPreview] = useState({ confirmed: "", provisional: "" });
+  const [speaking, setSpeaking] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const hasText = Boolean(preview.confirmed || preview.provisional);
+  const previewLength = preview.confirmed.length + preview.provisional.length;
+  const seconds = Math.min(90, elapsed);
+  const timeLabel = `0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const current = useRef<Recognition | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callback = useRef(onTranscript);
@@ -82,6 +94,13 @@ export function BrowserDictation({
     callback.current = onTranscript;
   }, [onTranscript]);
 
+  useEffect(() => {
+    if (!started || stopping) return;
+    const began = Date.now();
+    const interval = setInterval(() => setElapsed(Math.floor((Date.now() - began) / 1000)), 250);
+    return () => clearInterval(interval);
+  }, [started, stopping]);
+
   function dispose() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -89,6 +108,8 @@ export function BrowserDictation({
     if (!recognition) return;
     current.current = null;
     recognition.onstart = null;
+    recognition.onspeechstart = null;
+    recognition.onspeechend = null;
     recognition.onresult = null;
     recognition.onerror = null;
     recognition.onend = null;
@@ -121,11 +142,14 @@ export function BrowserDictation({
     }
     showConsent(false);
     setStatus("");
+    setPreview({confirmed:"",provisional:""});
+    setElapsed(0);
+    setSpeaking(false);
     try {
       const recognition = new NativeRecognition();
       recognition.lang = dictationLocale(locale) ?? navigator.language;
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       current.current = recognition;
       let transcript = "";
       finalText.current = "";
@@ -145,6 +169,12 @@ export function BrowserDictation({
           else setStatus("Recording limit reached. No speech was recognized.");
         }, 90000);
       };
+      recognition.onspeechstart = () => {
+        if (current.current === recognition) setSpeaking(true);
+      };
+      recognition.onspeechend = () => {
+        if (current.current === recognition) setSpeaking(false);
+      };
       recognition.onresult = (event) => {
         if (current.current !== recognition) return;
         transcript = Array.from(event.results)
@@ -153,6 +183,11 @@ export function BrowserDictation({
           .filter(Boolean)
           .join(" ");
         finalText.current = transcript;
+        const provisional = Array.from(event.results)
+          .filter((result) => !result.isFinal)
+          .map((result) => result[0].transcript.trim())
+          .filter(Boolean).join(" ");
+        setPreview({ confirmed: transcript.slice(0, 2000), provisional: provisional.slice(0, 1200) });
       };
       recognition.onerror = (event) => {
         if (current.current !== recognition) return;
@@ -209,21 +244,49 @@ export function BrowserDictation({
     setListening(false);
     setStopping(false);
     setStarted(false);
+    setPreview({ confirmed:"", provisional:"" });
+    setSpeaking(false);
     setStatus("Dictation cancelled. Your draft is unchanged.");
   }
   return (
-    <div className={`browser-dictation ${className}`}>
+    <div className={`browser-dictation ${studio ? "dictation-studio" : "dictation-compact"} ${className}`}
+      data-phase={listening ? stopping ? "finishing" : started ? "listening" : "starting" : "idle"}>
       {listening ? (
-        <div className="dictation-actions">
-          <span className="dictation-listening" role="status">
+        <div className="dictation-capture">
+          <div className="dictation-capture-header">
+            <span className="dictation-indicator" aria-hidden="true"><Mic size={18}/></span>
+            <span className="dictation-listening" role="status">
             {stopping
               ? "Finishing…"
               : started
                 ? "Listening…"
                 : "Starting microphone…"}
-          </span>
+            </span>
+            {started && <time className="dictation-elapsed" aria-label="Elapsed dictation time">{timeLabel}</time>}
+          </div>
+          {started && !stopping && (
+            <div className="dictation-progress">
+              <progress max={90} value={seconds} aria-label="90 second recording limit" />
+              {studio && <small>90 sec max</small>}
+            </div>
+          )}
+          {started && (
+            <div className="dictation-preview" role="region" aria-label="Recognition preview">
+              <div className="dictation-preview-heading">
+                <span>Speech preview</span>
+                <span>{speaking ? "Speech detected" : "Awaiting speech"}</span>
+              </div>
+              <GlyphField compact={!studio} level={Math.min(1, previewLength / 120)} />
+              <p className="dictation-preview-text">
+                {hasText ? <>{preview.confirmed}{preview.provisional && <em> {preview.provisional}</em>}</> : "Words appear here as your browser recognizes them."}
+              </p>
+              <small>Text-driven visualization · italic text is interim and not saved.</small>
+            </div>
+          )}
+          <div className="dictation-actions">
           <button
             type="button"
+            className="dictation-stop"
             disabled={stopping || !started}
             onClick={() => {
               const recognition = current.current;
@@ -255,8 +318,9 @@ export function BrowserDictation({
             <Square size={13} /> Stop & add
           </button>
           <button type="button" aria-label="Cancel dictation" onClick={cancel}>
-            <X size={15} />
+            <X size={15} /> {studio && "Cancel"}
           </button>
+          </div>
         </div>
       ) : (
         <button
@@ -270,12 +334,16 @@ export function BrowserDictation({
           }
           onClick={() => (allowed.current ? start() : showConsent(true))}
         >
-          <Mic size={15} aria-hidden="true" />
-          {supported ? "Dictate" : "Dictation unavailable"}
+          <span className="dictation-start-icon"><Mic size={studio ? 27 : 18} aria-hidden="true" /></span>
+          <span className="dictation-start-copy">
+            <strong>{supported ? studio ? "Start dictation" : "Dictate" : "Dictation unavailable"}</strong>
+            {studio && <small>{supported ? "Capture your question, then review the text." : "Use keyboard voice typing or enter text."}</small>}
+          </span>
+          {studio && supported && <span className="dictation-start-arrow" aria-hidden="true">↗</span>}
         </button>
       )}
       {consent && !disabled && (
-        <div className="dictation-consent">
+        <div className="dictation-consent"><strong>Use your microphone?</strong>
           <p>
             Voice recognition uses your browser and may send audio to its speech
             provider. Avoid sensitive information. Review the editable

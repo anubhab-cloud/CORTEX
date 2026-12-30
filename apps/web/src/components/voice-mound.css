@@ -142,3 +142,8 @@
 .browser-draft-glyph {display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:9px;border:1px solid var(--line);padding:5px 9px;background:var(--surface-soft)}
 .browser-draft-glyph>span {font-size:.72rem;color:var(--muted)}
 .browser-draft-glyph .voice-mound-field {width:min(57%,200px)}
+
+.browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled{min-height:94px;padding:15px 18px;color:white;background:var(--accent-button);border-color:var(--accent-button);box-shadow:0 3px 0 var(--dark)}
+.browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled:hover{box-shadow:0 5px 0 var(--dark);transform:translateY(-2px)}
+.browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled:active{box-shadow:none;transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){.browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled:hover,.browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled:active{transform:none}}

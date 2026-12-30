@@ -24,7 +24,7 @@ import { Card, Rich } from "./responses";
 import { RunTrail } from "./run-trail";
 import { PromptTextarea } from "./prompt-textarea";
 import { BrowserDictation, dictationLocale } from "./browser-dictation";
-import { ReadAloud } from "./read-aloud";
+import { ReadAloud, useSpeechReplies, SpeechRepliesControl } from "./read-aloud";
 import { CortexMark, StudyArt, type StudyArtKind } from "./study-art";
 import "./chat.css";
 
@@ -54,6 +54,7 @@ export function Chat({
 }: Props) {
   const { account, profile, catalog, dashboard, run, busy } = useStudent();
   const path = usePathname();
+  const voice = useSpeechReplies(account.id + path);
   const [status, configure] = useState<Models["Availability"]>();
   const [mode, select] = useState("local");
   const [privateSubjects, setPrivateSubjects] = useState<
@@ -180,6 +181,7 @@ export function Chat({
     return () => clearTimeout(timer);
   }, [thread, refresh]);
   function choose(id: string) {
+    voice.reset();
     revision.current++;
     inspection.current++;
     focusTopic(null);
@@ -215,6 +217,9 @@ export function Chat({
   }
   async function send(question: string) {
     if (!question.trim() || loading || running || controller.current) return;
+    const speechTicket = voice.begin();
+    let spokenAnswer = "";
+    let completed = false;
     fail("");
     notify("");
     inspection.current++;
@@ -275,6 +280,8 @@ export function Chat({
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
         (event) => {
           runId.current = event.run_id;
+          if (event.kind === "answer.delta") spokenAnswer += event.payload.delta;
+          if (event.status === "completed") completed = true;
           if (event.status === "cancelled" && !stopping.current) {
             notify(recoverDraft() ? "Connection interrupted. Your question is ready to retry." : "Connection interrupted. Your new draft was kept.");
           }
@@ -288,6 +295,9 @@ export function Chat({
           }
         },
       );
+      if (completed && !stopping.current && !abort.signal.aborted) {
+        voice.complete(speechTicket, spokenAnswer, dictationLocale(language === "auto" ? profile.language : language));
+      }
     } catch (e) {
       if (!stopping.current) {
         report(e);
@@ -427,6 +437,7 @@ export function Chat({
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
         <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "advanced" ? "Advanced Gemini" : "Gemini"}</span>
       </div>
+      <SpeechRepliesControl voice={voice} />
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
         <div className="chat-empty">

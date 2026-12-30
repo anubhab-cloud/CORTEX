@@ -59,6 +59,8 @@ test("Nova browser dictation requires consent, appends editable text, cancels, a
   expect(await starts()).toBe(0);
   await panel.getByRole("button", { name: "Allow & start" }).click();
   await expect(panel).toContainText("Listening");
+  await expect(panel.getByLabel("Recognition preview")).toContainText("interim should not appear");
+  await expect(panel.getByLabel("90 second recording limit")).toBeVisible();
   expect(await starts()).toBe(1);
   await expect(draft).toHaveValue("Tell me");
   await panel.getByRole("button", { name: "Stop & add" }).click();

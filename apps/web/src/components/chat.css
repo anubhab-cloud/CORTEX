@@ -312,3 +312,5 @@
 .conversation .run-stages li:last-child{padding-right:8px;border:1px solid var(--line)}
 @media(max-width:520px){.idea-list .idea{min-height:65px;padding:8px}.idea-list .idea-art{height:47px;width:49px}.idea-list .idea-art .study-art{width:40px;height:36px}.conversation .composer{padding:10px}}
 @media(prefers-reduced-motion:reduce){.idea-list .idea-art,.idea-list .idea-arrow{transition:none}.idea-list .idea:hover .idea-art,.idea-list .idea:focus-visible .idea-art,.idea-list .idea:hover .idea-arrow,.idea-list .idea:focus-visible .idea-arrow{transform:none}}
+
+.conversation > .speech-reply-controls { align-self: flex-start; }

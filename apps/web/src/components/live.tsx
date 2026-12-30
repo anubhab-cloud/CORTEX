@@ -336,7 +336,7 @@ export function LiveStudio() {
             ))}
           </select>
         </label>
-          <BrowserDictation locale={({English:"en-IN",Hindi:"hi-IN",Hinglish:"hi-IN",Kannada:"kn-IN",Bengali:"bn-IN"} as const)[language]} disabled={phase !== "idle"} onTranscript={(text)=>setBrowserDraft(old=>((old.trim() ? old.trimEnd()+" " : "")+text).slice(0,2000))}/>
+          <BrowserDictation studio locale={({English:"en-IN",Hindi:"hi-IN",Hinglish:"hi-IN",Kannada:"kn-IN",Bengali:"bn-IN"} as const)[language]} disabled={phase !== "idle"} onTranscript={(text)=>setBrowserDraft(old=>((old.trim() ? old.trimEnd()+" " : "")+text).slice(0,2000))}/>
           <div className="browser-draft-glyph"><span>Draft text preview</span><GlyphField compact level={Math.min(1, browserDraft.trim().length / 72)} /></div>
           <div className="browser-draft-field">
             <label htmlFor="browser-voice-draft"><span><small>02 / Review</small> Your question</span><small>{browserDraft.length}/2000</small></label>

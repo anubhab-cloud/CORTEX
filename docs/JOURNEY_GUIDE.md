@@ -71,3 +71,24 @@ The signed-in desktop rail defaults to compact icons, expands when hovered or
 keyboard-focused and can be pinned open. Its real flex width changes the main
 pane's available container size. Mobile navigation stays touch-accessible;
 the expansion respects reduced-motion and does not cover page content.
+
+Sidebar interaction uses a short hover intent delay and collapse grace period.
+Labels now fade without changing the vertical layout, keeping icons and click
+targets aligned across expansion; the compact assistant action uses the same
+glyph vocabulary. The workspace width still genuinely reflows, and the user can
+pin the rail open. Fine-pointer and keyboard interactions receive subtle,
+tool-specific animation while reduced-motion stays static.
+
+Browser voice controls now expose live final/interim text, actual recognition
+start/speech states, elapsed recording time and an explicit stop/add or cancel
+workflow. Glyph visualization indicates real recognized draft text and activity,
+not invented amplitude. Nova and the study assistant can opt into speaking
+newly submitted and completed answers through device-local voices only. That
+consent is ephemeral and can be disabled or stopped without auto-submitting
+a question. Provider-backed full duplex audio remains separate.
+
+The avatar now uses the exact existing TerraSentinel Loki GLB and visual
+interaction patterns: head tracking, blinking, drag, cape/leg motion and
+tap-to-hop. The covered fallback is a render of the same model. The port is
+presentation-only: no TerraSentinel chat routes, prompts, accounts or providers
+are imported, and Nova's journey scope, voice and answer controls remain intact.

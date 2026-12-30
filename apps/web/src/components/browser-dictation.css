@@ -10,3 +10,46 @@
 .dictation-listening { color:var(--accent-strong); font-weight:650; }
 @media(max-width:520px) { .browser-dictation.browser-dictation button { min-height:44px; } }
 .browser-dictation { margin:4px 0; }
+
+/* Real recognition instrumentation. No simulated waveform or fabricated volume. */
+.browser-dictation .dictation-capture{display:grid;gap:9px;border:1px solid var(--line);background:var(--surface);padding:9px;border-radius:12px;min-width:0}
+.dictation-capture-header{display:flex;align-items:center;gap:8px;min-width:0}
+.dictation-indicator,.dictation-start-icon{display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:50%;height:32px;width:32px;background:var(--surface-soft);color:var(--accent-strong);flex:none}
+.dictation-elapsed{margin-left:auto;color:var(--muted);font:650 .86rem/1.2 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.dictation-progress{display:flex;align-items:center;gap:8px}
+.dictation-progress progress{width:100%;height:5px;accent-color:var(--accent)}
+.dictation-progress small{white-space:nowrap;font-size:.69rem;color:var(--muted)}
+.dictation-preview{border:1px solid var(--line);background:var(--surface-soft);padding:9px;border-radius:8px;min-width:0}
+.dictation-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.69rem;font-weight:650;color:var(--muted)}
+.dictation-preview-heading>span:last-child{color:var(--accent-strong)}
+.dictation-preview .dictation-preview-text{font-size:.84rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:4px 0}
+.dictation-preview-text em{color:var(--muted)}
+.dictation-preview small{font-size:.66rem;color:var(--muted)}
+.browser-dictation .dictation-stop:enabled{background:var(--accent-button);border-color:var(--accent-button);color:white;}
+.browser-dictation .dictation-start{gap:8px;justify-content:flex-start;text-align:left;}
+.dictation-start-copy{display:grid;gap:3px;min-width:0}
+.dictation-start-copy small{font-weight:500;color:inherit;line-height:1.45}
+.dictation-studio.browser-dictation .dictation-start{display:flex;align-items:center;justify-content:flex-start;justify-self:stretch;width:100%;min-height:90px;border-radius:16px;gap:14px;padding:14px 18px}
+.dictation-studio .dictation-start-icon{width:54px;height:54px;background:var(--surface-soft);color:var(--accent-strong);border:0;box-shadow:0 0 0 5px color-mix(in srgb,var(--surface-soft) 25%,transparent)}
+.dictation-studio .dictation-start-copy strong{font-size:1.05rem}
+.dictation-studio .dictation-start-arrow{margin-left:auto;font-size:1.4rem}
+.dictation-studio .dictation-capture{padding:18px;gap:13px}
+.dictation-studio .dictation-indicator{height:42px;width:42px}
+.dictation-studio .dictation-preview{padding:12px}
+.dictation-studio .dictation-preview-text{font-size:1rem;max-height:180px;min-height:2.1em}
+.dictation-studio .dictation-actions button{min-height:46px;padding:8px 14px}
+.dictation-studio .dictation-progress progress{height:8px}
+.dictation-studio .dictation-consent{padding:14px}
+.dictation-consent>strong{display:block;margin-bottom:6px;color:var(--ink)}
+/* Compact Nova and assistant: keep live controls visible without dominating the chat. */
+.dictation-compact .dictation-preview .voice-mound-field{height:27px}
+.dictation-compact .dictation-preview-text{max-height:46px}
+.journey-guide .dictation-compact .dictation-preview{padding:5px}
+.journey-guide .dictation-compact .dictation-preview small{font-size:.63rem}
+.journey-guide .dictation-compact .dictation-capture{gap:5px;padding:6px}
+@media(max-width:520px){.dictation-studio .dictation-capture{padding:11px}.dictation-studio.browser-dictation .dictation-start{min-height:81px;padding:10px;gap:10px}.dictation-studio .dictation-start-icon{width:43px;height:43px}}
+
+.journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])){overflow-y:auto}
+.journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-suggestions{display:none}
+.journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-log{min-height:36px}
+.journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-input-visual .glyph-field-compact{display:none}

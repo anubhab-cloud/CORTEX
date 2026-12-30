@@ -158,7 +158,7 @@ test("locales and full screen draft", async ({ page }) => {
 test("outage and invalid route", async ({ page }) => {
   await page.route("**/system/status", (route) => route.abort());
   await page.goto("/exam");
-  await expect(page.getByRole("status")).toContainText("API unavailable");
+  await expect(page.locator(".status")).toContainText("API unavailable");
   await expect(page.getByText(/No upcoming exams/)).toBeVisible();
   await page.goto("/unknown");
   await expect(page.getByText("Page not found")).toBeVisible();

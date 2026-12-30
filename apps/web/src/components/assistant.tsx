@@ -2,7 +2,8 @@
 import { createContext, useState, useContext, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Sparkles, Maximize2, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
+import { StudyGlyph } from "./study-glyph";
 import {
   MotionConfig,
   AnimatePresence,
@@ -32,9 +33,9 @@ const Session = createContext({
 export function Launcher() {
   const { open, toggle } = useContext(Session);
   return (
-    <button className="btn" aria-expanded={open} onClick={toggle}>
-      <Sparkles size={17} />
-      Assistant
+    <button className="btn assistant-launcher" aria-label="Assistant" aria-expanded={open} onClick={toggle}>
+      <StudyGlyph name="assistant" size={23}/>
+      <span>Assistant</span>
     </button>
   );
 }

@@ -63,6 +63,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [railPinned, pinRail] = useState(false);
   const [railHovered, hoverRail] = useState(false);
   const [railKeyboard, focusRail] = useState(false);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const railPointer = useRef(false);
+  function setPointerRail(inside: boolean, immediate = false) {
+    railPointer.current = inside;
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+    if (immediate) { hoverRail(inside); return; }
+    // Crossing the rail boundary should not immediately move the link under the cursor.
+    hoverTimer.current = setTimeout(() => {
+      hoverTimer.current = null;
+      hoverRail(railPointer.current);
+    }, inside ? 90 : 160);
+  }
+  useEffect(() => () => { if (hoverTimer.current) clearTimeout(hoverTimer.current); }, []);
   const railCollapsed = !(railPinned || railHovered || railKeyboard);
   useEffect(() => {
     try {
@@ -93,7 +107,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           aria-label={id in t ? t[id as keyof typeof t] : sections[id][0]}
           href={"/" + id}
           aria-current={active ? "page" : undefined}
-          onClick={() => drawer.current?.close()}
+          onClick={() => { if (drawer.current?.open) drawer.current.close(); }}
         >
           <StudyGlyph name={id} size={23} />
           <span className="nav-link-label">{id in t ? t[id as keyof typeof t] : sections[id][0]}</span>
@@ -159,10 +173,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav
           id="workspace-rail"
           aria-label="Workspace navigation"
-          onPointerEnter={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") hoverRail(true); }}
-          onPointerMove={(event) => { if (!railHovered && (event.pointerType === "mouse" || event.pointerType === "pen")) hoverRail(true); }}
-          onPointerLeave={() => hoverRail(false)}
-          onPointerCancel={() => hoverRail(false)}
+          onPointerEnter={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") setPointerRail(true); }}
+          onPointerLeave={() => setPointerRail(false)}
+          onPointerCancel={() => setPointerRail(false, true)}
           onFocusCapture={(event) => { if (event.target.matches(":focus-visible")) focusRail(true); }}
           onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) focusRail(false); }}
         >
@@ -170,7 +183,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
           <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
           <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>
-          <div className="rail-assistant"><StudyGlyph name="assistant" size={23} /><span>Ask a study question</span><Launcher /></div>
+          <div className="rail-assistant"><Launcher /></div>
         </nav>
         <main id="study-main" tabIndex={-1}>
           <motion.div key={path} initial={reduceMotion ? false : { y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: reduceMotion ? 0 : .22, ease: "easeOut"}}>
@@ -204,7 +217,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button
             className="p-2"
             aria-label="Close navigation"
-            onClick={() => drawer.current?.close()}
+            onClick={() => { if (drawer.current?.open) drawer.current.close(); }}
           >
             <X />
           </button>
@@ -215,7 +228,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <p className="command-group-label">Pages</p>
               {nav(matchingPages)}
               {assistantMatch && (
-                <Link href="/assistant" onClick={() => drawer.current?.close()} aria-current={path === "/assistant" ? "page" : undefined}>
+                <Link href="/assistant" onClick={() => { if (drawer.current?.open) drawer.current.close(); }} aria-current={path === "/assistant" ? "page" : undefined}>
                   <StudyGlyph name="assistant" size={23} /> {t.assistant}
                 </Link>
               )}

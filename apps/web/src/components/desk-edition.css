@@ -123,3 +123,65 @@
 .shell .workspace-navbar .shell-context strong{overflow:hidden;text-overflow:ellipsis}
 @container(max-width:1100px){.shell .workspace-navbar .shell-context{display:none}}
 @container(min-width:901px){.shell[data-rail=collapsed] .desk>nav a .study-glyph{margin:0}.shell[data-rail=collapsed] .desk>nav .rail-assistant .btn{min-height:42px}}
+
+/* Stable optical rail: hover reveals labels, never moves the tool hit targets.
+   Each row retains a fixed baseline and icon column through real-width reflow. */
+@container(min-width:901px){
+ .shell .desk>nav#workspace-rail{
+  --rail-pad:9px;--rail-icon-left:11px;--rail-row:44px;
+  width:228px;flex:0 0 auto;align-self:flex-start;
+  min-width:0;height:calc(100dvh - 93px);padding:13px var(--rail-pad) 12px;
+  gap:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-gutter:stable;
+  background:var(--surface);border-inline-end:1px solid var(--line);
+  transition:width 240ms cubic-bezier(.22,.75,.3,1);
+ }
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail{width:68px;padding-inline:var(--rail-pad)}
+ .shell .desk>nav#workspace-rail .rail-identity,
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-identity{
+  position:relative;display:flex;justify-content:flex-start;align-items:center;flex:none;
+  min-height:60px;height:60px;padding:0 0 0 7px;margin:0 0 6px;gap:10px;overflow:hidden;
+ }
+ .shell .desk>nav#workspace-rail .rail-initial{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--surface-soft);font-size:14px}
+ .shell .desk>nav#workspace-rail .rail-identity>div{display:block;position:absolute;left:53px;right:0;min-width:0;overflow:hidden;white-space:nowrap}
+ .shell .desk>nav#workspace-rail .rail-section{flex:0 0 auto;min-width:0;margin:0 0 6px;padding:0;border:0}
+ .shell .desk>nav#workspace-rail .rail-section+.rail-section{padding:5px 0 0;border-top:1px solid var(--line)}
+ .shell .desk>nav#workspace-rail .rail-label,
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-label{
+  display:block;height:23px;line-height:23px;padding:0 0 0 10px;margin:0;font-size:9.5px;white-space:nowrap;overflow:hidden;
+ }
+ .shell .desk>nav#workspace-rail a,
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail a{
+  position:relative;display:flex;align-items:center;justify-content:flex-start;
+  min-height:var(--rail-row);height:var(--rail-row);margin:1px 0;padding:0 0 0 var(--rail-icon-left);
+  min-width:0;gap:0;border-radius:10px;white-space:nowrap;overflow:hidden;
+  flex:none;transition:background-color 140ms,border-color 140ms,color 140ms;
+ }
+ .shell .desk>nav#workspace-rail a .study-glyph{width:24px;height:24px;min-width:24px;margin:0;flex:none;transform-origin:center;transition:transform 150ms cubic-bezier(.2,.7,.3,1)}
+ .shell .desk>nav#workspace-rail a:hover .study-glyph{transform:scale(1.07)}
+ .shell .desk>nav#workspace-rail a:active .study-glyph{transform:scale(.96)}
+ .shell .desk>nav#workspace-rail .nav-link-label{position:absolute;left:49px;right:15px;display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+ .shell .desk>nav#workspace-rail a .rail-marker{display:block;position:absolute;right:8px;flex:none;width:3px;height:15px;border-radius:4px;background:var(--accent)}
+ .shell .desk>nav#workspace-rail a[aria-current]{background:var(--accent-soft);border-color:var(--line);box-shadow:none;color:var(--ink)}
+ .shell .desk>nav#workspace-rail a[aria-current]::before{background:var(--accent-strong);width:3px;top:10px;bottom:10px}
+ .shell .desk>nav#workspace-rail a:hover:not([aria-current]){background:var(--surface-soft);border-color:var(--line)}
+ .shell .desk>nav#workspace-rail :is(.rail-label,.nav-link-label,.rail-marker,.rail-identity>div){opacity:1;transform:translateX(0);transition:opacity 120ms ease 85ms,transform 190ms cubic-bezier(.2,.75,.3,1);pointer-events:none}
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail :is(.rail-label,.nav-link-label,.rail-marker,.rail-identity>div){display:block;opacity:0;transform:translateX(-4px);transition-delay:0s}
+ .shell .desk>nav#workspace-rail .rail-assistant,
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-assistant{
+  display:block;margin-top:auto;flex:none;min-height:48px;padding:4px 0 0;
+  border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;overflow:hidden
+ }
+ .shell .desk>nav#workspace-rail .rail-assistant .assistant-launcher,
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-assistant .assistant-launcher{
+  display:flex;align-items:center;justify-content:flex-start;position:relative;margin:0;
+  width:100%;min-width:0;min-height:42px;height:42px;padding:0 0 0 var(--rail-icon-left);
+  gap:0;border-radius:10px;border:1px solid var(--line);background:var(--accent-soft);
+  box-shadow:none;color:var(--accent-strong);font-size:13px;overflow:hidden
+ }
+ .shell .desk>nav#workspace-rail .rail-assistant .assistant-launcher svg{width:24px;height:24px;min-width:24px;flex:none}
+ .shell .desk>nav#workspace-rail .rail-assistant .assistant-launcher span{display:block;position:absolute;left:49px;white-space:nowrap;opacity:1;transition:opacity 120ms ease 85ms}
+ .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-assistant .assistant-launcher span{opacity:0;transition-delay:0s}
+}
+@media(prefers-reduced-motion:reduce){
+ .shell .desk>nav#workspace-rail,.shell .desk>nav#workspace-rail :is(.rail-label,.nav-link-label,.rail-marker,.rail-identity>div,.study-glyph,.assistant-launcher span){transition:none!important;transform:none!important}
+}

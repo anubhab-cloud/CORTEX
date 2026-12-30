@@ -418,69 +418,53 @@ body:has(.dock) .journey-guide {
   display: none;
 }
 
-/* Nova's stage: discrete focus, not an extra notification or talking indicator. */
+/* The original TerraSentinel Loki model, with its own interactive stage.
+ * No AI or provider behavior is imported from TerraSentinel. */
 .nova-sculpture {
   position: relative;
-  isolation: isolate;
+  flex-shrink: 0;
   overflow: hidden;
   margin: 0;
-  border-radius: 34% 39% 32% 39%;
-  background: radial-gradient(
-    ellipse at 38% 25%,
-    #477563,
-    #22483d 72%,
-    #16382f
-  );
-  box-shadow: inset 0 0 0 1px #a6c6a740;
 }
-.nova-sculpture canvas,
-.nova-sculpture > b {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+.nova-sculpture canvas { display:block; width:100%;height:100%; }
+.nova-sculpture:not([data-renderer="webgl"]) {
+  background-image:url("/loki-avatar-poster.webp");
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
 }
-.nova-sculpture > b {
-  display: grid;
-  place-items: center;
-  color: #e6ebd2;
-  font:
-    italic 600 1.4rem Georgia,
-    serif;
+.nova-sculpture:not([data-renderer="webgl"]) canvas { visibility:hidden; }
+.guide-launch .nova-preview { width:86px;height:100px; pointer-events:none; }
+.guide-launch:has(.nova-preview) {
+  background:transparent;border:0;padding:0;box-shadow:none;
+  display:grid;gap:0;justify-items:center;min-height:0;
 }
-.nova-sculpture[data-renderer] > b {
-  visibility: hidden;
+.guide-launch:has(.nova-preview) > span, .guide-launch:has(.nova-preview) > i {display:none;}
+.guide-launch .nova-collapse { width:28px;height:28px;padding:4px;box-sizing:border-box; }
+.nova-stage {
+  width:100%;height:clamp(98px,21vh,176px);
+  background-color:var(--surface-soft);
+  border-bottom:1px solid var(--line);
 }
-.guide-head .nova-sculpture {
-  width: 64px;
-  height: 64px;
+.nova-stage canvas { touch-action:none;cursor:grab; }
+.nova-stage canvas:active {cursor:grabbing;}
+.nova-stage canvas:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;}
+.nova-stage figcaption { pointer-events:none;position:absolute;bottom:4px;right:8px;font-size:10px;color:var(--muted); }
+.guide-panel:has(.nova-stage) { max-height:min(690px,calc(100dvh - 80px)); overflow-y:auto; }
+.journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) { max-height:min(690px,calc(100dvh - 120px)); }
+@media(max-width:500px) {
+ .guide-launch .nova-preview {width:63px;height:74px;}
+ .nova-stage {height:clamp(76px,15dvh,130px);}
+ .guide-panel:has(.nova-stage),.journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {max-height:calc(100dvh - 64px);}
 }
-.guide-launch .nova-sculpture {
-  width: 52px;
-  height: 52px;
+@media(max-height:500px) {
+ .nova-stage {height:68px;}
 }
-.guide-launch .nova-collapse {
-  padding: 12px;
-  box-sizing: border-box;
-}
-@media (max-width: 480px) {
-  .guide-launch .nova-sculpture {
-    width: 44px;
-    height: 44px;
-  }
-}
-@media (max-height: 500px) {
-  .guide-head .nova-sculpture,
-  .guide-launch .nova-sculpture {
-    width: 38px;
-    height: 38px;
-  }
-}
-@media(min-width:768px){
-  .guide-head .nova-sculpture{width:76px;height:76px}
-  .guide-launch .nova-sculpture{width:60px;height:60px}
-  .guide-launch:not([aria-expanded="true"]){padding-right:17px;border-radius:21px}
+/* Explicit, temporary opt-in; remains separate from the microphone. */
+.guide-panel .speech-reply-controls {
+  flex-shrink: 0;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--line);
 }
 .journey-guide.guide-inline {
   position: static;
