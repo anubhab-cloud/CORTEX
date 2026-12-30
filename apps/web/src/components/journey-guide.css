@@ -1,152 +1,129 @@
+/* The launcher owns the animated Loki character. The open surface is a chat,
+   not another avatar preview: keep the conversation and composer in view. */
 .journey-guide {
+  --guide-bottom: max(18px, env(safe-area-inset-bottom));
   position: fixed;
   right: max(18px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
+  bottom: var(--guide-bottom);
   z-index: 24;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
   font-size: 14px;
   line-height: 1.45;
   color: var(--ink);
 }
-body:has(.dock) .journey-guide {
-  display: none;
-}
+body:has(.dock) .journey-guide { display: none; }
 .journey-guide[data-stage="workspace"] {
-  bottom: calc(56px + env(safe-area-inset-bottom));
-}
-.guide-avatar {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  display: block;
+  --guide-bottom: calc(56px + env(safe-area-inset-bottom));
 }
 .guide-launch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 14px 5px 5px;
-  min-height: 56px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 7px 26px #132c2450;
-  color: var(--ink);
-  text-align: left;
-}
-.guide-launch:hover {
-  border-color: var(--accent);
-  color: var(--ink);
-  transform: translateY(-2px);
-}
-.guide-launch span {
   display: grid;
   gap: 0;
+  justify-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  box-shadow: none;
+  color: var(--ink);
+  border-radius: 14px;
+  text-align: left;
+  transition: transform 160ms ease;
 }
-.guide-launch small {
-  font-size: 10px;
-  color: var(--muted);
+.guide-launch:hover { transform: translateY(-2px); }
+.guide-launch > span:not(.guide-launch-placeholder) { display: none; }
+.guide-launch small { font-size: 10px; color: var(--muted); }
+.guide-launch strong { font-size: 14px; font-weight: 750; }
+.journey-guide[data-open="true"] .guide-launch { display: none; }
+.nova-sculpture {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  margin: 0;
 }
-.guide-launch strong {
-  font-size: 14px;
-  font-weight: 750;
+.nova-sculpture canvas { display: block; width: 100%; height: 100%; }
+.nova-sculpture:not([data-renderer="webgl"]) {
+  background-image: url("/loki-avatar-poster.webp");
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
 }
-.guide-launch i {
-  width: 8px;
-  height: 8px;
-  background: #78a269;
-  border-radius: 100%;
-  align-self: flex-start;
-  margin-top: 10px;
-}
-.guide-panel {
-  width: min(360px, calc(100vw - 28px));
-  max-height: min(550px, calc(100dvh - 110px));
+.nova-sculpture:not([data-renderer="webgl"]) canvas { visibility: hidden; }
+.guide-launch .nova-preview,
+.guide-launch-placeholder { width: 86px; height: 100px; pointer-events: none; }
+
+.journey-guide .guide-panel {
+  padding: 0;
+  margin: 0;
+  width: min(364px, calc(100vw - 24px));
+  height: min(400px, calc(100dvh - var(--guide-bottom) - 12px));
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: 0 16px 60px #132c2440;
   overflow: hidden;
   animation: guide-enter 0.18s ease-out;
 }
-.journey-guide[data-stage="workspace"] .guide-panel {
-  max-height: min(550px, calc(100dvh - 160px));
-}
 @keyframes guide-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-.guide-head {
-  padding: 12px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-soft);
-}
-.guide-head .guide-avatar {
-  width: 43px;
-  height: 43px;
-}
-.guide-head > div {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.guide-head strong {
-  font-size: 15px;
-  font-weight: 750;
-}
-.guide-head strong span {
-  color: var(--muted);
-}
-.guide-head small {
-  font-size: 12px;
-  color: var(--muted);
-}
-.guide-close {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
+.journey-guide .guide-head {
+  position: relative;
+  z-index: auto;
   background: var(--surface);
-  color: var(--ink);
-}
-.guide-scope {
-  padding: 8px 13px;
+  padding: 10px 12px;
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 11px;
-  font-weight: 650;
-  color: var(--accent-strong);
   border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
 }
+.guide-head > div:first-child { display: grid; flex: 1; min-width: 0; }
+.guide-head strong { font-size: 16px; font-weight: 750; }
+.guide-head small { font-size: 11px; color: var(--muted); }
+.guide-close,
+.guide-head .speech-reply-compact button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background: transparent;
+}
+.guide-close:hover { background: var(--surface-soft); border-color: var(--line); }
+.guide-head .speech-reply-compact {
+  flex: none;
+  gap: 3px;
+  justify-content: flex-end;
+}
+.guide-head .speech-reply-compact small { max-width: 96px; overflow-wrap: anywhere; }
+
 .guide-log {
-  min-height: 76px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px;
+  scrollbar-width: thin;
+  padding: 13px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-.guide-reply,
-.guide-question {
+.guide-log > * { flex: none; }
+.journey-guide .guide-reply, .journey-guide .guide-question {
+  font-size: 14px;
+  line-height: 1.5;
   margin: 0;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 12px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -157,10 +134,7 @@ body:has(.dock) .journey-guide {
   border: 1px solid var(--line);
   border-top-left-radius: 3px;
 }
-.guide-exchange {
-  display: grid;
-  gap: 9px;
-}
+.guide-exchange { display: grid; gap: 9px; }
 .guide-question {
   justify-self: end;
   max-width: 90%;
@@ -182,16 +156,18 @@ body:has(.dock) .journey-guide {
 .guide-suggestions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 12px 10px;
+  flex-shrink: 0;
+  gap: 5px;
+  padding: 0 12px 9px;
 }
 .guide-suggestions button {
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  padding: 7px 10px;
+  min-height: 34px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 18px;
   background: var(--surface);
   color: var(--ink);
 }
@@ -199,311 +175,115 @@ body:has(.dock) .journey-guide {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+
+/* Idle dictation is one microphone button in the composer. Actual consent,
+   live recording, transcript and error states expand only when requested. */
 .guide-input {
-  margin: 0 12px;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  margin: 0 10px 10px;
   padding: 5px;
-  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-soft);
+  flex-shrink: 0;
 }
-.guide-input:focus-within {
-  border-color: var(--accent);
-}
+.guide-input:focus-within { border-color: var(--accent); }
+.guide-input-row { display: flex; gap: 3px; min-width: 0; align-items: center; }
 .guide-input input {
   min-width: 0;
   width: 100%;
-  padding: 6px;
+  padding: 8px 4px;
   font: inherit;
   background: transparent;
   border: 0;
   color: var(--ink);
 }
-.guide-input button {
-  background: #214c38;
+.guide-input-row button {
+  background: var(--accent-button, #214c38);
   color: #fff;
-  width: 37px;
-  height: 37px;
+  width: 40px;
+  height: 40px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
 }
-.guide-input button:hover {
-  background: #32694f;
-  color: #fff;
-}
-.guide-note {
-  padding: 7px 12px 11px;
-  color: var(--muted);
-  font-size: 10px;
-}
-@media (max-width: 900px) {
-  .journey-guide[data-stage="workspace"] {
-    bottom: calc(79px + env(safe-area-inset-bottom));
-  }
-  .journey-guide[data-stage="workspace"] .guide-panel {
-    max-height: calc(100dvh - 160px);
-  }
-}
-@media (max-width: 480px) {
-  .journey-guide {
-    right: 12px;
-    bottom: 12px;
-  }
-  .guide-launch {
-    padding: 4px;
-    border-radius: 17px;
-  }
-  .guide-launch span,
-  .guide-launch i {
-    display: none;
-  }
-  .guide-panel {
-    max-height: calc(100dvh - 88px);
-  }
-  .guide-avatar {
-    width: 46px;
-    height: 46px;
-  }
-  .guide-input input {
-    font-size: 16px;
-  }
-}
-
-/* Keep actionable controls visible even in landscape/keyboard-constrained views. */
-.guide-head,
-.guide-scope,
-.guide-suggestions,
-.guide-input,
-.guide-note {
-  flex-shrink: 0;
-}
-.guide-close {
-  width: 42px;
-  height: 42px;
-  flex: none;
-}
-.guide-suggestions button {
-  min-height: 34px;
-}
-@media (max-height: 500px) {
-  .guide-launch {
-    min-height: 44px;
-  }
-  .guide-launch .guide-avatar {
-    width: 38px;
-    height: 38px;
-  }
-  .guide-panel,
-  .journey-guide[data-stage="workspace"] .guide-panel {
-    max-height: calc(100dvh - 90px);
-  }
-  .guide-suggestions {
-    display: none;
-  }
-  .guide-head {
-    padding: 7px 10px;
-  }
-  .guide-head .guide-avatar {
-    width: 34px;
-    height: 34px;
-  }
-  .guide-log {
-    min-height: 36px;
-  }
-  .guide-note {
-    padding-block: 4px;
-  }
-  .journey-guide[data-stage="workspace"] {
-    bottom: 18px;
-  }
-}
-
-@media (max-width: 480px) {
-  .journey-guide {
-    right: max(8px, env(safe-area-inset-right));
-    bottom: calc(8px + env(safe-area-inset-bottom));
-  }
-  .guide-launch {
-    min-height: 48px;
-    padding: 3px;
-    border-radius: 15px;
-  }
-  .guide-launch .guide-avatar {
-    width: 40px;
-    height: 40px;
-  }
-  .guide-panel {
-    width: min(360px, calc(100vw - 16px));
-    border-radius: 16px;
-  }
-  .guide-input button {
-    width: 44px;
-    height: 44px;
-  }
-  html:has(.journey-guide[data-stage="guest"]:not(.guide-inline)) {
-    scroll-padding-bottom: 70px;
-  }
-}
-
-/* 21st.dev glyph-mound inspired text composer: actual draft length drives the
-   field, never simulated voice activity or a fake thinking animation. */
-.guide-input {
+.guide-input-row button:hover:not(:disabled) { background: #32694f; color: #fff; }
+.guide-input-row button:disabled { opacity: .55; cursor: not-allowed; }
+.guide-input .browser-dictation { margin: 0; }
+.guide-input .browser-dictation .dictation-start {
   display: grid;
-  gap: 0;
-  border-radius: 14px;
-  padding: 7px;
-  background: var(--surface-soft);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 9px;
+  background: transparent;
 }
-.guide-input-visual {
-  display: grid;
-  gap: 2px;
-  padding: 2px 4px 3px;
+.guide-input .dictation-start-icon {
+  width: auto; height: auto; background: transparent; border: 0;
 }
-.guide-input-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10px;
-  color: var(--muted);
+.guide-input .dictation-start-copy,
+.guide-input .dictation-status:not([role="status"]) { display: none; }
+.guide-input:has(.dictation-consent, .dictation-status[role="status"], .browser-dictation:not([data-phase="idle"])) > * {
+  grid-column: 1 / -1;
 }
-.guide-input-label strong {
-  font-weight: 700;
-  letter-spacing: 0.045em;
-  color: var(--accent-strong);
+.guide-input:has(.dictation-consent, .browser-dictation:not([data-phase="idle"])) {
+  align-items: stretch;
 }
-.guide-input-row {
-  display: flex;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 3px;
-}
-.guide-input-visual[data-drafting="true"] .guide-input-label span {
-  color: var(--accent-strong);
-}
-@media (max-height: 500px) {
-  .guide-input-visual .glyph-field-compact {
-    display: none;
-  }
-}
+.guide-panel:has(.dictation-consent, .browser-dictation:not([data-phase="idle"])) { overflow-y: auto; }
+.guide-panel:has(.dictation-consent, .browser-dictation:not([data-phase="idle"])) .guide-suggestions { display: none; }
+.guide-panel:has(.dictation-consent, .browser-dictation:not([data-phase="idle"])) .guide-log { min-height: 36px; }
 .guide-read-aloud {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  margin-left: 6px;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--accent-strong);
-  background: var(--surface);
+  display: inline-grid; place-items: center; vertical-align: middle;
+  margin-left: 6px; width: 32px; height: 32px;
+  border: 1px solid var(--line); border-radius: 8px;
+  color: var(--accent-strong); background: var(--surface);
 }
-.guide-read-aloud:hover {
-  background: var(--accent-soft);
-}
-.guide-panel:has(.dictation-consent) {
-  overflow-y: auto;
-}
-.guide-panel:has(.dictation-consent) .guide-suggestions {
-  display: none;
-}
-.guide-panel:has(.dictation-consent) .guide-log {
-  min-height: 36px;
-}
-.guide-panel:has(.dictation-consent) .guide-input-visual .glyph-field-compact {
-  display: none;
-}
+.guide-read-aloud:hover { background: var(--accent-soft); }
 
-/* The original TerraSentinel Loki model, with its own interactive stage.
- * No AI or provider behavior is imported from TerraSentinel. */
-.nova-sculpture {
-  position: relative;
-  flex-shrink: 0;
-  overflow: hidden;
-  margin: 0;
-}
-.nova-sculpture canvas { display:block; width:100%;height:100%; }
-.nova-sculpture:not([data-renderer="webgl"]) {
-  background-image:url("/loki-avatar-poster.webp");
-  background-position:center;
-  background-size:contain;
-  background-repeat:no-repeat;
-}
-.nova-sculpture:not([data-renderer="webgl"]) canvas { visibility:hidden; }
-.guide-launch .nova-preview { width:86px;height:100px; pointer-events:none; }
-.guide-launch:has(.nova-preview) {
-  background:transparent;border:0;padding:0;box-shadow:none;
-  display:grid;gap:0;justify-items:center;min-height:0;
-}
-.guide-launch:has(.nova-preview) > span, .guide-launch:has(.nova-preview) > i {display:none;}
-.guide-launch .nova-collapse { width:28px;height:28px;padding:4px;box-sizing:border-box; }
-.nova-stage {
-  width:100%;height:clamp(98px,21vh,176px);
-  background-color:var(--surface-soft);
-  border-bottom:1px solid var(--line);
-}
-.nova-stage canvas { touch-action:none;cursor:grab; }
-.nova-stage canvas:active {cursor:grabbing;}
-.nova-stage canvas:focus-visible {outline:2px solid var(--accent);outline-offset:-3px;}
-.nova-stage figcaption { pointer-events:none;position:absolute;bottom:4px;right:8px;font-size:10px;color:var(--muted); }
-.guide-panel:has(.nova-stage) { max-height:min(690px,calc(100dvh - 80px)); overflow-y:auto; }
-.journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) { max-height:min(690px,calc(100dvh - 120px)); }
-@media(max-width:500px) {
- .guide-launch .nova-preview {width:63px;height:74px;}
- .nova-stage {height:clamp(76px,15dvh,130px);}
- .guide-panel:has(.nova-stage),.journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {max-height:calc(100dvh - 64px);}
-}
-@media(max-height:500px) {
- .nova-stage {height:68px;}
-}
-/* Explicit, temporary opt-in; remains separate from the microphone. */
-.guide-panel .speech-reply-controls {
-  flex-shrink: 0;
-  padding: 3px 12px;
-  border-bottom: 1px solid var(--line);
-}
 .journey-guide.guide-inline {
+  --guide-bottom: max(12px, env(safe-area-inset-bottom));
   position: static;
   display: block;
   margin-top: 18px;
 }
 .guide-inline .guide-launch {
+  display: flex; gap: 8px; align-items: center;
   padding: 4px 14px 4px 4px;
-  border-radius: 14px;
   min-height: 44px;
-  box-shadow: none;
 }
-.guide-inline .guide-launch span {
-  display: grid;
-}
-.guide-inline .guide-launch .guide-avatar {
-  width: 42px;
-  height: 42px;
+.guide-inline .guide-launch > span:not(.guide-launch-placeholder) { display: grid; }
+.guide-inline[data-open="true"] .guide-launch {
+  display: flex;
+  visibility: hidden;
 }
 .guide-inline .guide-panel {
-  position: fixed;
-  z-index: 30;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
+  position: fixed; z-index: 30;
+  right: max(12px, env(safe-area-inset-right)); bottom: var(--guide-bottom);
 }
 
-/* Keep the floating character clear of fixed mobile navigation and the
-   lesson reader's sticky Previous/Next controls. Never cover the next action. */
 @media (max-width: 900px) {
-  .journey-guide[data-stage="workspace"] {
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
-  .journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {
-    max-height: min(690px, calc(100dvh - 140px - env(safe-area-inset-bottom)));
-  }
+  .journey-guide[data-stage="workspace"] { --guide-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 body:has(.topicControls) .journey-guide[data-stage="workspace"] {
-  bottom: calc(144px + env(safe-area-inset-bottom));
+  --guide-bottom: calc(144px + env(safe-area-inset-bottom));
 }
-body:has(.topicControls) .journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {
-  max-height: min(690px, calc(100dvh - 200px - env(safe-area-inset-bottom)));
+@media (max-width: 500px) {
+  .journey-guide { right: max(8px, env(safe-area-inset-right)); --guide-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .guide-launch .nova-preview, .guide-launch-placeholder { width: 63px; height: 74px; }
+  .journey-guide .guide-panel { width: min(364px, calc(100vw - 16px)); border-radius: 16px; }
+  .guide-input input { font-size: 16px; }
+  .guide-close, .guide-head .speech-reply-compact button, .guide-input-row button,
+  .guide-input .browser-dictation .dictation-start { width: 44px; height: 44px; min-height: 44px; }
+  .guide-suggestions button { min-height: 38px; }
+  html:has(.journey-guide[data-stage="guest"]:not(.guide-inline)) { scroll-padding-bottom: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-launch, .guide-panel { animation: none; transition: none; }
 }

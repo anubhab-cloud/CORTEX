@@ -3,9 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, ArrowUp, LockKeyhole, X } from "lucide-react";
+import { ArrowUpRight, ArrowUp, X } from "lucide-react";
 import { NovaAvatar } from "./nova-avatar";
-import { GlyphField } from "./voice-mound";
 import { BrowserDictation } from "./browser-dictation";
 import { ReadAloud, useSpeechReplies, SpeechRepliesControl } from "./read-aloud";
 import "./journey-guide.css";
@@ -283,7 +282,6 @@ function GuidePanel({
   inline: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [hop, setHop] = useState(0);
   const voice = useSpeechReplies(stage + route + step);
   const mute = voice.reset;
   const [draft, setDraft] = useState("");
@@ -294,12 +292,12 @@ function GuidePanel({
   const current = tools[route] ?? tools.workspace;
   const scope =
     stage === "guest"
-      ? "Visitor guide"
+      ? "Public guidance only"
       : stage === "onboarding"
         ? "Setup · Step " + (step + 1) + " of 4"
         : stage === "workspace"
           ? current.label
-          : "Account help";
+          : "Account help · Setup guidance only";
   const greeting =
     stage === "guest"
       ? "Hi, I'm Nova. I can show you around CORTEX. Want to try a demo or see how to get started?"
@@ -332,7 +330,6 @@ function GuidePanel({
       { question: sensitive ? "Private credentials omitted" : clean, answer },
     ]);
     voice.complete(ticket, answer.text);
-    setHop((n) => n + 1);
     setDraft("");
   }
   useEffect(() => {
@@ -359,6 +356,7 @@ function GuidePanel({
     <aside
       className={inline ? "journey-guide guide-inline" : "journey-guide"}
       data-stage={stage}
+      data-open={open}
       aria-label="CORTEX journey guide"
     >
       {open && (
@@ -370,11 +368,10 @@ function GuidePanel({
         >
           <header className="guide-head">
             <div>
-              <strong>
-                Nova <span>·</span> CORTEX
-              </strong>
+              <strong>Nova</strong>
               <small>{scope}</small>
             </div>
+            {voice.available && <SpeechRepliesControl voice={voice} compact />}
             <button
               type="button"
               className="guide-close"
@@ -385,16 +382,6 @@ function GuidePanel({
               <X size={19} />
             </button>
           </header>
-          <NovaAvatar hop={hop} />
-          <div className="guide-scope">
-            <LockKeyhole size={13} />
-            {stage === "guest"
-              ? "Public guidance only"
-              : stage === "workspace"
-                ? "Workspace and study guidance"
-                : "Setup guidance only"}
-          </div>
-          <SpeechRepliesControl voice={voice} />
           <div
             className="guide-log"
             ref={log}
@@ -422,16 +409,15 @@ function GuidePanel({
               </div>
             ))}
           </div>
-          <div
-            className="guide-suggestions"
-            aria-label="Suggested guide questions"
-          >
-            {suggestions.map((q) => (
-              <button type="button" key={q} onClick={() => ask(q)}>
-                {q}
-              </button>
-            ))}
-          </div>
+          {history.length === 0 && (
+            <div className="guide-suggestions" aria-label="Suggested guide questions">
+              {suggestions.map((q) => (
+                <button type="button" key={q} onClick={() => ask(q)}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
           <form
             className="guide-input"
             onSubmit={(e) => {
@@ -439,20 +425,6 @@ function GuidePanel({
               ask(draft);
             }}
           >
-            <div
-              className="guide-input-visual"
-              data-mode="text"
-              data-drafting={Boolean(draft.trim())}
-            >
-              <div className="guide-input-label">
-                <strong>Nova glyph input</strong>
-                <span>{draft.trim() ? "Draft ready" : "Text mode"}</span>
-              </div>
-              <GlyphField
-                compact
-                level={Math.min(1, draft.trim().length / 72)}
-              />
-            </div>
             <BrowserDictation
               onTranscript={(text) =>
                 setDraft((previous) =>
@@ -481,38 +453,25 @@ function GuidePanel({
               </button>
             </div>
           </form>
-          <small className="guide-note">
-            On-device guide · Never share private credentials.
-          </small>
         </section>
       )}
       <button
         type="button"
         className="guide-launch"
-        aria-label={
-          open
-            ? "Hide journey guide · Need a hand? Ask Nova"
-            : "Open journey guide · Need a hand? Ask Nova"
-        }
+        aria-label="Open journey guide · Need a hand? Ask Nova"
+        aria-hidden={open || undefined}
+        tabIndex={open ? -1 : 0}
         aria-expanded={open}
         aria-controls={open ? "journey-guide-panel" : undefined}
         ref={launcher}
         onClick={() => (open ? dismiss() : setOpen(true))}
       >
-        {open ? (
-          <X
-            size={23}
-            aria-hidden="true"
-            className="guide-avatar nova-collapse"
-          />
-        ) : (
-          <NovaAvatar preview />
-        )}
+        {!open ? <NovaAvatar preview /> : <span className="guide-launch-placeholder" aria-hidden="true" />}
         <span>
           <small>Need a hand?</small>
           <strong>Ask Nova</strong>
         </span>
-        <i aria-hidden="true" />
+
       </button>
     </aside>
   );

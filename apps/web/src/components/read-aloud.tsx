@@ -185,15 +185,19 @@ export function useSpeechReplies(scope: string) {
 
 export function SpeechRepliesControl({
   voice,
+  compact = false,
 }: {
   voice: ReturnType<typeof useSpeechReplies>;
+  compact?: boolean;
 }) {
+  const label = voice.enabled ? "Spoken replies on" : voice.available ? "Speak next replies" : "No device voice";
   return (
-    <div className="speech-reply-controls">
+    <div className={compact ? "speech-reply-controls speech-reply-compact" : "speech-reply-controls"}>
       <button
         type="button"
         className="speech-reply-toggle"
         aria-pressed={voice.enabled}
+        aria-label={label}
         disabled={!voice.available}
         onClick={voice.toggle}
         title={
@@ -207,13 +211,7 @@ export function SpeechRepliesControl({
         ) : (
           <VolumeX size={15} aria-hidden="true" />
         )}
-        <span>
-          {voice.enabled
-            ? "Spoken replies on"
-            : voice.available
-              ? "Speak next replies"
-              : "No device voice"}
-        </span>
+        {!compact && <span>{label}</span>}
       </button>
       {voice.speaking && (
         <button
@@ -222,7 +220,7 @@ export function SpeechRepliesControl({
           onClick={voice.stop}
           aria-label="Stop spoken reply"
         >
-          <Square size={13} aria-hidden="true" /> <span>Stop</span>
+          <Square size={13} aria-hidden="true" /> {!compact && <span>Stop</span>}
         </button>
       )}
       {!!voice.error && <small role="status">{voice.error}</small>}

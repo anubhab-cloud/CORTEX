@@ -52,4 +52,3 @@
 .journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])){overflow-y:auto}
 .journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-suggestions{display:none}
 .journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-log{min-height:36px}
-.journey-guide .guide-panel:has(.browser-dictation[data-phase]:not([data-phase="idle"])) .guide-input-visual .glyph-field-compact{display:none}
