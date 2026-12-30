@@ -343,11 +343,8 @@ body:has(.dock) .journey-guide {
     width: 44px;
     height: 44px;
   }
-  html:has(.journey-guide[data-stage="guest"]) {
+  html:has(.journey-guide[data-stage="guest"]:not(.guide-inline)) {
     scroll-padding-bottom: 70px;
-  }
-  body:has(.journey-guide[data-stage="guest"]) .landing {
-    padding-bottom: 60px;
   }
 }
 
@@ -484,4 +481,28 @@ body:has(.dock) .journey-guide {
   .guide-head .nova-sculpture{width:76px;height:76px}
   .guide-launch .nova-sculpture{width:60px;height:60px}
   .guide-launch:not([aria-expanded="true"]){padding-right:17px;border-radius:21px}
+}
+.journey-guide.guide-inline {
+  position: static;
+  display: block;
+  margin-top: 18px;
+}
+.guide-inline .guide-launch {
+  padding: 4px 14px 4px 4px;
+  border-radius: 14px;
+  min-height: 44px;
+  box-shadow: none;
+}
+.guide-inline .guide-launch span {
+  display: grid;
+}
+.guide-inline .guide-launch .guide-avatar {
+  width: 42px;
+  height: 42px;
+}
+.guide-inline .guide-panel {
+  position: fixed;
+  z-index: 30;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
 }

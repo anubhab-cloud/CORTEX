@@ -1,5 +1,10 @@
 # Evidence register
 
+## Landing hero and Nova placement
+
+- `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` exited 0. The build generated 16 static pages.
+- `npx.cmd playwright test --config apps/web/playwright.config.ts landing-edition.spec.ts landing-edge-cases.spec.ts landing-planner.spec.ts journey-guide.spec.ts --grep "landing edition|mobile navigation|public lab|study goal|visitor guide"` exited 0 with 10 passing tests. The checks include both themes at 360, 768 and 1440 px, a 320 px keyboard navigation check, automated accessibility checks, Nova focus restoration and separation between the launcher and preview. The edition tests capture `landing-edition-{width}-{theme}.png` for the 360 and 1440 px cases in their test-results output.
+
 ## Appearance verification
 
 - `npx.cmd playwright test --config apps/web/playwright.config.ts theme.spec.ts exam.spec.ts exam-demo.spec.ts` exited 0 with 9 passing Chromium tests. Covers appearance and navigation at 360, 768 and 1440 px, keyboard activation, reload persistence, the signed-in mobile exam screen and the public demo. The first merged run exposed a hard-coded light workspace header. The full rerun passed after the header used the theme's surface color.

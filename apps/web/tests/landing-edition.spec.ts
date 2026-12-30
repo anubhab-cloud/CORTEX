@@ -8,7 +8,14 @@ for (const width of [360, 768, 1440]) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(/From the lecture.*to the exam/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Turn course notes into exam practice.");
+      const nova = page.getByRole("button", { name: /Open journey guide/ });
+      await expect(nova).toBeVisible();
+      const [launcher, preview] = await Promise.all([nova.boundingBox(), page.locator(".hero-product").boundingBox()]);
+      expect(launcher && preview && (
+        launcher.x + launcher.width <= preview.x ||
+        launcher.y + launcher.height <= preview.y
+      )).toBe(true);
       await expect(page.locator("header .brand-fold")).toBeVisible();
       const menu = page.getByRole("button", { name: "Menu", exact: true });
       const nav = page.getByRole("navigation", { name: "Main navigation" });

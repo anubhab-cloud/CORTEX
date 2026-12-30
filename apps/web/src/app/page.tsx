@@ -14,6 +14,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Brand } from "@/components/brand";
 import { Figure } from "@/components/figure";
 import { LandingLab } from "@/components/landing-lab";
+import { JourneyGuide } from "@/components/journey-guide";
 import { StudyGlyph } from "@/components/public-study-glyphs";
 import "./landing.css";
 const pillars = [
@@ -171,23 +172,18 @@ export default function Home() {
       </header>
       <main id="landing-main" tabIndex={-1}>
         <div className="wrap hero" id="preview">
-          <div className="hero-topline">
-            <span><i /> CORTEX / Study tools</span>
-            <span>Computer science <b aria-hidden="true">/</b> Issue 01</span>
-          </div>
           <motion.div
             className="intro"
             initial={reducedMotion ? false : { y: 12 }}
             animate={{ y: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.55 }}
           >
-            <div className="edition-eyeline"><StudyGlyph name="document" size={15}/> An academic workspace</div>
+            <div className="edition-eyeline">Study workspace for engineering students</div>
             <h1>
-              From the lecture<br className="hero-break" />{" "}
-              to the <em>exam.</em>
+              Turn course notes into <em>exam practice.</em>
             </h1>
             <p>
-              Read the course, work through an example and test your recall. Keep your questions and revision together.
+              Study from lecture notes and past papers. Find questions by topic, test your recall, and see what to revise next.
             </p>
             <div className="actions">
               <Link className="btn primary-start" href="/demo/exam">
@@ -198,8 +194,9 @@ export default function Home() {
               </Link>
             </div>
             <div className="hero-footnote">
-              <span><LockKeyhole size={13} aria-hidden="true"/> Free to explore the sample. Sign in for your own desk.</span>
+              <span><LockKeyhole size={13} aria-hidden="true"/> Try the sample without an account. Sign in to use your own notes and past papers.</span>
             </div>
+            <JourneyGuide stage="guest" inline />
           </motion.div>
           <div className="hero-product">
             <div className="product-label"><span><StudyGlyph name="desk" size={17}/> Sample study desk</span><span>Interactive <i aria-hidden="true"/></span></div>
@@ -208,21 +205,19 @@ export default function Home() {
         </div>
         <div className="landing-index wrap">
           <span className="index-title"><StudyGlyph name="planning" size={19}/> On this page</span>
-          <a href="#platform"><small>01</small> Tool directory <ArrowRight size={14}/></a>
-          <a href="#how"><small>02</small> Study planner <ArrowRight size={14}/></a>
-          <a href="#lab"><small>03</small> Sample lab <ArrowRight size={14}/></a>
+          <a href="#platform">Study tools <ArrowRight size={14}/></a>
+          <a href="#how">Study planner <ArrowRight size={14}/></a>
+          <a href="#lab">Sample lab <ArrowRight size={14}/></a>
         </div>
         <section id="platform" tabIndex={-1} aria-label="Tool directory">
           <div className="wrap">
-            <div className="section-label"><span>01 / Tool directory</span><span>5 study tools</span></div>
             <div className="section-lead">
-              <h2>The <em>tool directory.</em></h2>
+              <h2>Study <em>tools.</em></h2>
               <p>Your private workspace connects lessons, practice and revision. Sign in to use the tools below with your own course material.</p>
             </div>
             <div className="pillars">
-              {pillars.map(([glyph, title, desc, route], index) => (
+              {pillars.map(([glyph, title, desc, route]) => (
                 <Link key={title} href={"/" + route}>
-                  <span className="pillar-number">0{index + 1}</span>
                   <span className="pillar-icon"><StudyGlyph name={glyph} size={27}/></span>
                   <h3>{title}</h3>
                   <p>{desc}</p>

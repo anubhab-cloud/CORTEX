@@ -247,10 +247,12 @@ export function JourneyGuide({
   stage,
   step = 0,
   study,
+  inline = false,
 }: {
   stage: Stage;
   step?: number;
   study?: StudyContext;
+  inline?: boolean;
 }) {
   const path = usePathname();
   // The full study assistant already owns its input surface; a second floating
@@ -262,6 +264,7 @@ export function JourneyGuide({
       stage={stage}
       route={path.split("/")[1] || "workspace"}
       step={step}
+      inline={inline}
       study={stage === "workspace" ? study : undefined}
     />
   );
@@ -271,11 +274,13 @@ function GuidePanel({
   route,
   step,
   study,
+  inline,
 }: {
   stage: Stage;
   route: string;
   step: number;
   study?: StudyContext;
+  inline: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -348,7 +353,7 @@ function GuidePanel({
   }
   return (
     <aside
-      className="journey-guide"
+      className={inline ? "journey-guide guide-inline" : "journey-guide"}
       data-stage={stage}
       aria-label="CORTEX journey guide"
     >

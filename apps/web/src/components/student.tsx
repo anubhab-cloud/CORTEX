@@ -35,6 +35,7 @@ export function useStudent() {
 }
 export function Gate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  if (path === "/") return <>{children}</>;
   if (
     !path.startsWith("/lab/") &&
     ![...ids, "assistant"].some((id) => path === "/" + id)
