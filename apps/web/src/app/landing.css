@@ -223,3 +223,31 @@
  .pillar-arrow svg{width:16px}
 }
 @media(prefers-reduced-motion:reduce){.landing .brand-fold,.landing header nav a::after,.pillar-arrow{transition:none}}
+
+/* The landing's lab example is an actual deterministic BFS walkthrough. */
+.landing #platform,.landing #how,.landing #lab{scroll-margin-top:88px}
+.landing .header-start{background:transparent;color:var(--lp-ink);border-color:var(--lp-rule)}
+.landing .header-start:hover{background:var(--lp-panel);border-color:var(--lp-rule);color:var(--lp-ink)}
+:root[data-theme=dark] .landing .header-start{background:transparent;color:var(--lp-ink);border-color:var(--lp-rule)}
+:root[data-theme=dark] .landing .header-start:hover{background:var(--lp-panel);color:var(--lp-ink)}
+.lab-mini{margin-top:16px;display:grid;gap:12px}
+.lab-mini-top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--lp-label);font-size:12px;letter-spacing:.03em;font-weight:650}
+.lab-mini svg[role=img]{width:100%;height:auto;max-height:170px;background:var(--lp-bg);border:1px solid var(--lp-rule)}
+.lab-mini svg line{stroke:var(--lp-rule);stroke-width:2.2}
+.lab-mini svg line.solved{stroke:var(--accent-strong);stroke-width:4}
+.lab-mini svg circle{fill:var(--surface);stroke:var(--lp-rule);stroke-width:1.5}
+.lab-mini svg .queued circle{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-dasharray:4 2;stroke-width:2}
+.lab-mini svg .visited circle{fill:var(--accent-strong);stroke:var(--accent-strong)}
+.lab-mini svg text{fill:var(--ink);font:700 12px var(--serif)}
+.lab-mini svg .visited text{fill:#fff}
+:root[data-theme=dark] .lab-mini svg .visited circle{fill:var(--accent-button)}
+.lab-mini-queue{display:flex;gap:9px;align-items:center;color:var(--lp-label);min-height:32px;font-size:12px;font-weight:650}
+.lab-mini-queue>div{display:flex;flex-wrap:wrap;gap:5px}
+.lab-mini-queue>div span{background:var(--lp-bg);min-width:31px;text-align:center;border:1px solid var(--lp-rule);padding:5px 7px;font:650 12px monospace;color:var(--lp-ink)}
+.landing .lab-mini-message{font-size:14px;min-height:48px;margin:0;line-height:1.55;color:var(--lp-label)}
+.lab-mini-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.landing .lab-mini-actions button{min-height:40px;margin:0;display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:8px 11px}
+.landing .lab-mini-actions .lab-mini-step{background:#204f3a;border-color:#204f3a;color:white}
+.landing .lab-mini-actions button:disabled{opacity:.6;cursor:default}
+.lab-mini-actions a{display:inline-flex;align-items:center;gap:5px;color:var(--accent-strong);font-size:12px;font-weight:650;margin-left:auto}
+@container(max-width:520px){.landing #platform,.landing #how,.landing #lab{scroll-margin-top:75px}.lab-mini-actions a{margin-left:0}.landing .lab-mini-message{min-height:65px}}

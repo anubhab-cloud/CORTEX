@@ -32,6 +32,13 @@ for (const width of [360, 768, 1440]) {
       await page.getByRole("button", { name: "Breadth-first search", exact: true }).click();
       await expect(page.getByText(/Correct — BFS expands/)).toBeVisible();
       await expect(page.locator("#platform .pillars a")).toHaveCount(5);
+      await expect(page.getByRole("link", { name: "Try a search example" })).toHaveAttribute("href", "#lab");
+      const next = page.getByRole("button", { name: "Next step" });
+      for (let step = 0; step < 4; step++) await next.click();
+      await expect(page.getByText(/Found D. The shortest path by edge count/)).toBeVisible();
+      await expect(next).toBeDisabled();
+      await page.getByRole("button", { name: "Reset search example" }).click();
+      await expect(page.getByText(/Start at A. The frontier/)).toBeVisible();
       await expect(page.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/workspace");
       await expect(page.getByRole("link", { name: "Try Exam Prep" })).toHaveAttribute("href", "/demo/exam");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

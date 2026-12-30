@@ -18,6 +18,7 @@ import { motion } from "motion/react";
 import { Brand } from "@/components/brand";
 import { Figure } from "@/components/figure";
 import { Launcher } from "@/components/assistant";
+import { LandingLab } from "@/components/landing-lab";
 import "./landing.css";
 const pillars = [
   [
@@ -65,7 +66,12 @@ export default function Home() {
     [example, setExample] = useState<keyof typeof examples>("Search");
   return (
     <div className="landing" id="top">
-      <header className="landing-header">
+      <header className="landing-header" onKeyDown={(event) => {
+        if (event.key === "Escape" && menu) {
+          setMenu(false);
+          menuButton.current?.focus();
+        }
+      }}>
         <div className="wrap header-inner">
           <Brand />
           <nav
@@ -73,12 +79,6 @@ export default function Home() {
             aria-label="Main navigation"
             className={menu ? "expanded" : ""}
             onClick={() => setMenu(false)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && menu) {
-                setMenu(false);
-                menuButton.current?.focus();
-              }
-            }}
           >
             <a href="#platform">Platform</a>
             <a href="#how">How It Works</a>
@@ -123,11 +123,11 @@ export default function Home() {
               Understand a concept, work through it, then see what needs revision.
             </p>
             <div className="actions">
-              <Link className="btn primary-start" href="/workspace">
-                <span>Enter Workspace</span><span className="arrow-box"><ArrowRight size={17} /></span>
+              <Link className="btn primary-start" href="/demo/exam">
+                <span>Try Exam Prep</span><span className="arrow-box"><ArrowRight size={17} /></span>
               </Link>
-              <Link className="btn secondary exam-start" href="/demo/exam">
-                Try Exam Prep <ArrowUpRight size={17} />
+              <Link className="btn secondary exam-start" href="/workspace">
+                Enter Workspace <ArrowUpRight size={17} />
               </Link>
             </div>
             <div className="hero-footnote">
@@ -174,9 +174,9 @@ export default function Home() {
                 Start with graph search. Sketch a route, draft a question for
                 the assistant and check off the routes you compared.
               </p>
-              <Link className="btn secondary" href="/learn">
-                Try a sample lesson <ArrowRight size={16} />
-              </Link>
+              <a className="btn secondary" href="#lab">
+                Try a search example <ArrowRight size={16} />
+              </a>
             </div>
             <article className="sample">
               <small>LANGUAGE NOTEBOOK · ILLUSTRATIVE CAPTIONS</small>
@@ -210,9 +210,11 @@ export default function Home() {
                   {k}
                 </button>
               ))}
-              <motion.p key={example} initial={{ y: 6 }} animate={{ y: 0 }}>
-                {examples[example]}
-              </motion.p>
+              {example === "Search" ? <LandingLab /> : (
+                <motion.p key={example} initial={{ y: 6 }} animate={{ y: 0 }}>
+                  {examples[example]}
+                </motion.p>
+              )}
             </article>
           </div>
         </section>
