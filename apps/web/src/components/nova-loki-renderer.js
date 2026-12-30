@@ -31,7 +31,7 @@ export function mountLoki(canvas, preview, report) {
     antialias: true,
     powerPreference: "low-power",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preview ? 1.25 : 1.75));
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9397ad, 1.15));
@@ -103,7 +103,12 @@ export function mountLoki(canvas, preview, report) {
   function loop(now) {
     frame = 0;
     if (disposed || !ready || !visible || document.hidden) return;
-    const dt = Math.min(0.05, (now - last) / 1000),
+    // A small, always-visible avatar must not take over the workspace GPU.
+    if (!motion.matches && now - last < (preview ? 42 : 30)) {
+      frame = requestAnimationFrame(loop);
+      return;
+    }
+    const dt = Math.min(0.08, (now - last) / 1000),
       t = now / 1000;
     last = now;
     const reduced = motion.matches,

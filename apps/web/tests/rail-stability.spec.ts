@@ -7,6 +7,17 @@ test("rail reveals labels without moving icons or obscuring the clicked destinat
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1440, height: 850 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // This regression exercises rail CSS and navigation, not the separately
+  // tested 3D renderer. Avoid software-GPU contention on CI runners.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement, id: string, ...args: unknown[]
+    ) {
+      if (["webgl", "webgl2", "experimental-webgl"].includes(id)) return null;
+      return Reflect.apply(original, this, [id, ...args]);
+    } as typeof original;
+  });
   const post = (path: string, data: unknown) =>
     page.request.post("http://127.0.0.1:8000/api/v1/" + path, {
       headers: { "X-Cortex": "web" },
@@ -44,7 +55,7 @@ test("rail reveals labels without moving icons or obscuring the clicked destinat
   const rail = page.getByRole("navigation", { name: "Workspace navigation" });
   const main = page.locator("#study-main");
   const links = rail.locator("a .study-glyph");
-  await expect(shell).toHaveAttribute("data-rail", "collapsed", {timeout: 20000});
+  await expect(shell).toHaveAttribute("data-rail", "collapsed", { timeout: 20000 });
   const geometry = async () =>
     links.evaluateAll((nodes) =>
       nodes.map((n) => {
@@ -88,7 +99,7 @@ test("rail reveals labels without moving icons or obscuring the clicked destinat
   // Sidebar labels can be localized; use the verified route if title differs.
   const labLink = rail.locator('a[href="/lab"]');
   await expect(labLink).toBeVisible();
-  await labLink.click({position:{x:23,y:22}});
+  await labLink.click({ position: { x: 23, y: 22 } });
   await expect(page).toHaveURL(/\/lab$/, { timeout: 15000 });
   await expect(page.locator("main h1")).toBeVisible({ timeout: 10000 });
   expect(
