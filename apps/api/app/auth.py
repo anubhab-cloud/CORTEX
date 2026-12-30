@@ -1,17 +1,24 @@
 """Local accounts with opaque sessions and rotating offline recovery codes."""
 
+import base64
 import hashlib
+import re
 import secrets
 import time
 from collections import deque
 from collections.abc import Iterator
 from threading import Lock, Semaphore
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Connection, text
+
+from .auth_providers import ProviderUnavailable, exchange_google, send_verification
+from .core import Settings
 
 router = APIRouter(prefix="/auth")
 cookie = "cortex_session"
@@ -41,12 +48,32 @@ class Recovery(Credentials):
 
 class Ticket(BaseModel):
     recovery_code: str | None = None
+    verification_delivery: Literal["sent", "pending", "unavailable"] | None = None
+
+
+class AuthOptions(BaseModel):
+    google: bool
+    email_verification: bool
+
+
+class Verification(Input):
+    token: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class VerificationDelivery(BaseModel):
+    status: Literal["sent", "pending", "unavailable", "verified"]
+
+
+class GoogleStart(BaseModel):
+    url: str
 
 
 class Account(BaseModel):
     id: UUID
     email: str
     role: Literal["student", "admin"]
+    email_verified: bool = False
+    email_verification_required: bool = False
 
 
 def database(request: Request) -> Iterator[Connection]:
@@ -63,10 +90,22 @@ def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def current(request: Request, db: DB) -> Account:
+def configuration(request: Request) -> Settings:
+    cfg: Settings = request.app.state.settings
+    return cfg
+
+
+def session_account(request: Request, db: DB) -> Account:
+    cfg = configuration(request)
+    # The provider-disabled preview remains compatible with revision 0014.
+    verified = (
+        ",email_verified_at IS NOT NULL AS email_verified"
+        if cfg.external_auth_enabled
+        else ""
+    )
     record = (
         db.execute(
-            text("""SELECT id,email,role FROM sessions JOIN users ON owner_id=id
+            text(f"""SELECT id,email,role{verified} FROM sessions JOIN users ON owner_id=id
     WHERE digest=:token AND expires_at>now()"""),
             {"token": digest(request.cookies.get(cookie, ""))},
         )
@@ -75,7 +114,20 @@ def current(request: Request, db: DB) -> Account:
     )
     if not record or request.headers.get("x-account", str(record.id)) != str(record.id):
         raise HTTPException(401)
-    return Account.model_validate(record)
+    account = Account.model_validate(record)
+    account.email_verification_required = (
+        cfg.email_verification_enabled and not account.email_verified
+    )
+    return account
+
+
+Session = Annotated[Account, Depends(session_account, scope="function")]
+
+
+def current(account: Session) -> Account:
+    if account.email_verification_required:
+        raise HTTPException(403)
+    return account
 
 
 User = Annotated[Account, Depends(current, scope="function")]
@@ -102,9 +154,7 @@ def throttle(request: Request) -> None:
     with lock:
         now = time.monotonic()
         if len(attempts) > 1024:
-            stale = [
-                ip for ip, dq in attempts.items() if not dq or dq[-1] < now - 60
-            ]
+            stale = [ip for ip, dq in attempts.items() if not dq or dq[-1] < now - 60]
             for ip in stale:
                 del attempts[ip]
         hits = attempts.setdefault(key, deque())
@@ -151,7 +201,10 @@ def register(data: Credentials, request: Request, response: Response, db: DB) ->
     if not uid:
         raise HTTPException(409)
     issue(request, response, db, uid)
-    return Ticket(recovery_code=code)
+    delivery = None
+    if configuration(request).email_verification_enabled:
+        delivery = deliver_verification(request, db, uid, data.email)
+    return Ticket(recovery_code=code, verification_delivery=delivery)
 
 
 @router.post("/login")
@@ -200,7 +253,7 @@ def logout(request: Request, response: Response, db: DB) -> None:
 
 
 @router.get("/me")
-def me(user: User) -> Account:
+def me(user: Session) -> Account:
     return user
 
 
@@ -209,3 +262,241 @@ def admin(user: User) -> Account:
     if user.role != "admin":
         raise HTTPException(403)
     return user
+
+
+@router.get("/options")
+def options(request: Request) -> AuthOptions:
+    cfg = configuration(request)
+    return AuthOptions(
+        google=cfg.google_enabled, email_verification=cfg.email_verification_enabled
+    )
+
+
+def deliver_verification(
+    request: Request, db: Connection, uid: UUID, email: str
+) -> Literal["sent", "pending", "unavailable"]:
+    cfg = configuration(request)
+    # Serialized budget and per-account limits work across serverless instances.
+    # Keep the lock through token creation so simultaneous requests cannot rotate it.
+    if not db.scalar(text("SELECT pg_try_advisory_xact_lock(912841102)")):
+        return "pending"
+    db.execute(
+        text("DELETE FROM auth_email_attempts WHERE created_at<now()-interval '1 hour'")
+    )
+    if (
+        db.scalar(text("SELECT count(*) FROM auth_email_attempts"))
+        >= cfg.verification_hourly_limit
+    ):
+        return "pending"
+    if db.scalar(
+        text("SELECT count(*) FROM auth_email_attempts WHERE owner_id=:uid"),
+        {"uid": uid},
+    ) >= 5 or db.scalar(
+        text("""SELECT EXISTS(SELECT 1 FROM auth_email_attempts
+        WHERE owner_id=:uid AND created_at>now()-interval '1 minute')"""),
+        {"uid": uid},
+    ):
+        return "pending"
+    token = secrets.token_urlsafe(32)
+    db.execute(
+        text("INSERT INTO auth_email_attempts(owner_id) VALUES(:uid)"), {"uid": uid}
+    )
+    db.execute(
+        text("""INSERT INTO auth_email_challenges(owner_id,token_digest,expires_at)
+        VALUES(:uid,:digest,now()+interval '30 minutes')
+        ON CONFLICT(owner_id) DO UPDATE SET token_digest=excluded.token_digest,
+        created_at=now(),expires_at=excluded.expires_at"""),
+        {"uid": uid, "digest": digest(token)},
+    )
+    try:
+        send_verification(cfg, email, token)
+    except ProviderUnavailable:
+        return "unavailable"
+    return "sent"
+
+
+@router.post("/email/resend")
+def resend_email(request: Request, user: Session, db: DB) -> VerificationDelivery:
+    if not configuration(request).email_verification_enabled:
+        raise HTTPException(503)
+    if user.email_verified:
+        return VerificationDelivery(status="verified")
+    throttle(request)
+    delivery = deliver_verification(request, db, user.id, user.email)
+    return VerificationDelivery(status=delivery)
+
+
+@router.post("/email/verify")
+def verify_email(
+    data: Verification, request: Request, user: Session, db: DB
+) -> Account:
+    if not configuration(request).email_verification_enabled:
+        raise HTTPException(503)
+    throttle(request)
+    # A mail scanner or another account cannot complete verification. The
+    # recipient must also possess the signed-in session for the intended user.
+    consumed = db.scalar(
+        text("""DELETE FROM auth_email_challenges WHERE owner_id=:uid
+        AND token_digest=:digest AND expires_at>now() RETURNING owner_id"""),
+        {"uid": user.id, "digest": digest(data.token)},
+    )
+    if not consumed:
+        raise HTTPException(400)
+    db.execute(
+        text("UPDATE users SET email_verified_at=now() WHERE id=:uid"), {"uid": user.id}
+    )
+    user.email_verified = True
+    user.email_verification_required = False
+    return user
+
+
+oauth_cookie = "cortex_google_flow"
+oauth_path = "/api/v1/auth/google"
+
+
+@router.post("/google/start")
+def google_start(request: Request, response: Response, db: DB) -> GoogleStart:
+    cfg = configuration(request)
+    if not cfg.google_enabled:
+        raise HTTPException(503)
+    throttle(request)
+    state, browser, nonce = (secrets.token_urlsafe(32) for _ in range(3))
+    verifier = secrets.token_urlsafe(48)
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
+    db.execute(text("DELETE FROM auth_google_flows WHERE expires_at<=now()"))
+    db.execute(
+        text("""INSERT INTO auth_google_flows(state_digest,browser_digest,verifier,nonce,expires_at)
+        VALUES(:state,:browser,:verifier,:nonce,now()+interval '10 minutes')"""),
+        {
+            "state": digest(state),
+            "browser": digest(browser),
+            "verifier": verifier,
+            "nonce": nonce,
+        },
+    )
+    response.set_cookie(
+        oauth_cookie,
+        browser,
+        max_age=600,
+        httponly=True,
+        samesite="lax",
+        secure=cfg.app_env == "production",
+        path=oauth_path,
+    )
+    query = urlencode(
+        {
+            "client_id": cfg.google_client_id,
+            "redirect_uri": cfg.google_redirect_uri,
+            "response_type": "code",
+            "scope": "openid email",
+            "state": state,
+            "nonce": nonce,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+            "prompt": "select_account",
+        }
+    )
+    return GoogleStart(url="https://accounts.google.com/o/oauth2/v2/auth?" + query)
+
+
+def oauth_redirect(cfg: Settings, error: str | None = None) -> RedirectResponse:
+    url = str(cfg.auth_public_origin) + "/workspace"
+    if error:
+        url += "?" + urlencode({"auth_error": error})
+    response = RedirectResponse(url, status_code=303)
+    response.delete_cookie(
+        oauth_cookie,
+        path=oauth_path,
+        httponly=True,
+        samesite="lax",
+        secure=cfg.app_env == "production",
+    )
+    return response
+
+
+@router.get("/google/callback", include_in_schema=False)
+def google_callback(
+    request: Request, db: DB, state: str = "", code: str = "", error: str = ""
+) -> RedirectResponse:
+    cfg = configuration(request)
+    if not cfg.google_enabled:
+        raise HTTPException(503)
+    if len(state) != 43 or len(code) > 4096:
+        return oauth_redirect(cfg, "invalid")
+    # Consume an authenticated browser-bound flow only once; even on cancellation
+    # or provider failure, return (rather than raise) so consumption commits.
+    flow = db.execute(
+        text("""DELETE FROM auth_google_flows
+        WHERE state_digest=:state AND browser_digest=:browser AND expires_at>now()
+        RETURNING verifier,nonce"""),
+        {
+            "state": digest(state),
+            "browser": digest(request.cookies.get(oauth_cookie, "")),
+        },
+    ).first()
+    if not flow or error or not code:
+        return oauth_redirect(cfg, "cancelled" if flow and error else "invalid")
+    try:
+        claims = exchange_google(cfg, code, flow.verifier)
+    except ProviderUnavailable:
+        return oauth_redirect(cfg, "provider")
+    email, subject = claims.get("email"), claims.get("sub")
+    nonce = claims.get("nonce")
+    if (
+        not isinstance(nonce, str)
+        or not secrets.compare_digest(nonce, flow.nonce)
+        or not isinstance(subject, str)
+        or not subject
+        or len(subject) > 255
+        or not isinstance(email, str)
+        or len(email) > 254
+        or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+        or claims.get("email_verified") is not True
+        or claims.get("azp", cfg.google_client_id) != cfg.google_client_id
+    ):
+        return oauth_redirect(cfg, "invalid")
+    email = email.strip().lower()
+    # Google attests ongoing ownership only for Gmail or hosted Workspace
+    # addresses. Other email domains must use our own verification when enabled.
+    hd = claims.get("hd")
+    authoritative_email = email.endswith("@gmail.com") or (
+        isinstance(hd, str) and bool(hd)
+    )
+    uid = db.scalar(
+        text("SELECT id FROM users WHERE google_subject=:sub"), {"sub": subject}
+    )
+    if uid is None:
+        # Never merge identities merely because their emails match. Existing
+        # password accounts continue to sign in using their existing credentials.
+        uid = db.scalar(
+            text("""INSERT INTO users(email,password_hash,recovery_hash,google_subject,email_verified_at)
+            VALUES(:email,:pw,:recovery,:sub,CASE WHEN :verified THEN now() ELSE NULL END)
+            ON CONFLICT DO NOTHING RETURNING id"""),
+            {
+                "email": email,
+                "pw": secrets.token_hex(16) + ".disabled",
+                "recovery": digest(secrets.token_urlsafe(32)),
+                "sub": subject,
+                "verified": authoritative_email,
+            },
+        )
+        if (
+            uid is not None
+            and cfg.email_verification_enabled
+            and not authoritative_email
+        ):
+            deliver_verification(request, db, uid, email)
+        if uid is None:
+            # An identical Google identity may have concurrently registered.
+            uid = db.scalar(
+                text("SELECT id FROM users WHERE google_subject=:sub"), {"sub": subject}
+            )
+        if uid is None:
+            return oauth_redirect(cfg, "existing")
+    response = oauth_redirect(cfg)
+    issue(request, response, db, uid)
+    return response

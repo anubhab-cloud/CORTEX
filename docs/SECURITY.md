@@ -33,3 +33,7 @@ Study proposals expire after 30 minutes. Assessment snapshots constrain grading 
 ## Phase 7 privacy
 
 Room creation and every read or write require authenticated membership or a valid invitation as appropriate. Only the host revokes participants or closes a room. Capture requires a browser gesture and permission. Stopping or unmounting stops the video tracks. Only approved one-shot visual requests can transmit a frame. Provider mode is disabled by default. [Limits and remaining gates](PHASE7.md).
+
+## Optional external identity (revision 0015)
+
+Google OIDC and email ownership verification use the same opaque CORTEX sessions. See [activation, security boundaries and rollback](EXTERNAL_AUTH_SETUP.md). Existing accounts are not implicitly linked or marked verified. The provider-disabled preview preserves earlier behavior, while an enabled verification policy blocks unverified accounts from personal endpoints. Provider-mocked tests do not establish production credential or mail delivery readiness.

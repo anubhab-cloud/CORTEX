@@ -79,3 +79,7 @@ from 2/10 to 9/10 in the expanded benchmark; the previous benchmark retained
 exporter produces 52 grounded training and 16 validation examples separated
 by topic, plus fingerprints. [Pipeline and limitations](docs/RAG_PIPELINE.md).
 This is training of a small retrieval-intent model, not a fine-tuned Gemini LLM.
+
+## External identity — Google OIDC and email ownership verification
+
+Optional Google sign-in and verified email registration use the existing CORTEX session and account schema. Additive revision 0015, provider configuration, short-lived browser-bound PKCE/nonce flows, single-use email tokens, restricted unverified sessions, resend limits and a mobile-compatible verification flow are implemented. No live provider credentials were available; neither provider was activated. [Setup and rollback](docs/EXTERNAL_AUTH_SETUP.md). Local evidence covers isolated PostgreSQL, actual signed fixture ID-token validation, and Chromium UI; real credentials and inbox receipt remain release gates.

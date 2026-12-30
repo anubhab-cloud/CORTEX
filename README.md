@@ -145,3 +145,7 @@ Open [Faculty Demo](http://127.0.0.1:3000/demo) for the synthetic walkthrough. [
 - Verify Docker container startup, SMTP/OAuth account recovery and HTTPS production deployment.
 
 See the [roadmap](ROADMAP.md) for the remaining scope.
+
+## Optional external authentication
+
+Google OpenID Connect sign-in and verified email registration are implemented as opt-in providers on the existing account/session database. See the [authentication setup guide](docs/EXTERNAL_AUTH_SETUP.md) for migration 0015, Google callback and secure Resend configuration. Both are disabled until configured; real OAuth and email delivery acceptance must be verified after provisioning credentials.

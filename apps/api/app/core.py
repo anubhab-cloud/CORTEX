@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     vercel: bool = False
     vercel_env: str | None = None
     database_url: PostgresDsn | None = None
+    auth_public_origin: str | None = None
+    auth_google_redirect_uri: str | None = None
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    email_verification_enabled: bool = False
+    resend_api_key: SecretStr | None = None
+    verification_from_email: str | None = None
+    verification_hourly_limit: int = Field(default=50, ge=1, le=1000)
     ai_enabled: bool = False
     chat_webhook_enabled: bool = False
     chat_webhook_url: AnyHttpUrl | None = None
@@ -75,6 +83,68 @@ class Settings(BaseSettings):
                 not origin.startswith("https://") for origin in self.allowed_origins
             ):
                 raise ValueError("Production requires explicit HTTPS browser origins")
+        return self
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(
+            self.google_client_id
+            and self.google_client_secret
+            and self.google_client_secret.get_secret_value().strip()
+        )
+
+    @property
+    def external_auth_enabled(self) -> bool:
+        return self.google_enabled or self.email_verification_enabled
+
+    @property
+    def google_redirect_uri(self) -> str:
+        return self.auth_google_redirect_uri or (
+            str(self.auth_public_origin) + "/api/v1/auth/google/callback"
+        )
+
+    @model_validator(mode="after")
+    def auth_requirements(self) -> "Settings":
+        if bool(self.google_client_id) != bool(self.google_client_secret):
+            raise ValueError("Google authentication needs both client ID and secret")
+        if not self.external_auth_enabled:
+            return self
+        if (
+            self.database_url is None
+            or self.auth_public_origin not in self.allowed_origins
+        ):
+            raise ValueError(
+                "External auth needs DATABASE_URL and an exactly allowed AUTH_PUBLIC_ORIGIN"
+            )
+        if self.auth_google_redirect_uri:
+            uri = AnyHttpUrl(self.auth_google_redirect_uri)
+            if (
+                uri.username
+                or uri.password
+                or uri.query is not None
+                or uri.fragment is not None
+                or uri.path != "/api/v1/auth/google/callback"
+                or (self.app_env == "production" and uri.scheme != "https")
+            ):
+                raise ValueError("Use an exact Google callback URI")
+            if (
+                self.app_env == "production"
+                and self.auth_google_redirect_uri
+                != str(self.auth_public_origin) + "/api/v1/auth/google/callback"
+            ):
+                raise ValueError(
+                    "Production Google callback must be on AUTH_PUBLIC_ORIGIN"
+                )
+        if self.email_verification_enabled and (
+            not self.resend_api_key
+            or not self.resend_api_key.get_secret_value().strip()
+            or not self.verification_from_email
+            or "@" not in self.verification_from_email
+            or any(c.isspace() for c in self.verification_from_email)
+        ):
+            raise ValueError(
+                "Email verification needs a Resend API key and verified sender address"
+            )
         return self
 
     @property

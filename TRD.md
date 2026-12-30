@@ -93,3 +93,15 @@ All routes are authenticated under /api/v1. POST /lab/run validates an Experimen
 ## Phase 7 contracts
 
 [Visual and room contracts](docs/PHASE7.md#api-and-data) define one-frame extraction, room membership, optimistic board writes and discussion. Optional provider use defaults off.
+
+## Optional external authentication API (revision 0015)
+
+| Methods | Paths | Behavior |
+| --- | --- | --- |
+| GET | /auth/options | Explicit provider configuration status |
+| POST | /auth/google/start | CSRF-protected browser-bound Google authorization URL |
+| GET | /auth/google/callback | Consumes one-time state and verifies Google ID token before creating a CORTEX session |
+| POST | /auth/email/resend | Authenticated, durable-rate-limited delivery of a fresh verification link |
+| POST | /auth/email/verify | Consumes a matching unexpired single-use token, authenticated as its owner |
+
+`/auth/me` reports verification status even for restricted sessions. All other personal API routes require a verified email when policy is enabled. See [setup](docs/EXTERNAL_AUTH_SETUP.md).

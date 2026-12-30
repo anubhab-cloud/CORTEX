@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 import { api, message, ApiError, Snapshot, Models, Profile } from "@/lib/api";
 import { ids } from "@/lib/sections";
 import { Preferences } from "./preferences";
-import { Account } from "./account";
+import { Account, PendingEmail } from "./account";
 import { useLanguage } from "./language";
 import "./entry.css";
 import { JourneyGuide } from "./journey-guide";
@@ -51,6 +51,8 @@ function Protected({ children }: { children: React.ReactNode }) {
   const { change } = useLanguage();
   const owner = useRef<string | undefined>(undefined);
   const [identified, identify] = useState(false);
+  const [unverified, setUnverified] = useState<Models["Account"] | null>(null);
+  const awaitingEmail = useRef(false);
   const load = useCallback(async () => {
     try {
       const account = await api<Models["Account"]>(
@@ -61,6 +63,14 @@ function Protected({ children }: { children: React.ReactNode }) {
       );
       owner.current = account.id;
       identify(true);
+      if (account.email_verification_required) {
+        awaitingEmail.current = true;
+        setUnverified(account);
+        set(null);
+        return;
+      }
+      awaitingEmail.current = false;
+      setUnverified(null);
       const read = <T,>(path: string) =>
         api<T>(path, "GET", undefined, account.id);
       const [profile, catalog, dashboard] = await Promise.all([
@@ -70,17 +80,32 @@ function Protected({ children }: { children: React.ReactNode }) {
       ]);
       set({ account, profile, catalog, dashboard });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) set(null);
-      else fail(message(e));
+      if (e instanceof ApiError && e.status === 401) {
+        awaitingEmail.current = false;
+        setUnverified(null);
+        set(null);
+      } else fail(message(e));
     }
   }, []);
   useEffect(() => {
     const start = setTimeout(load, 0);
     const check = () => {
       if (owner.current)
-        api("/auth/me", "GET", undefined, owner.current).catch((e) => {
-          if (e instanceof ApiError && e.status === 401) set(null);
-        });
+        api<Models["Account"]>("/auth/me", "GET", undefined, owner.current)
+          .then((account) => {
+            if (account.email_verification_required) {
+              awaitingEmail.current = true;
+              setUnverified(account);
+              set(null);
+            } else if (awaitingEmail.current) void load();
+          })
+          .catch((e) => {
+            if (e instanceof ApiError && e.status === 401) {
+              awaitingEmail.current = false;
+              setUnverified(null);
+              set(null);
+            }
+          });
     };
     const timer = setInterval(check, 30000);
     window.addEventListener("focus", check);
@@ -152,6 +177,7 @@ function Protected({ children }: { children: React.ReactNode }) {
         )}
       </main>
     );
+  if (unverified) return <PendingEmail account={unverified} />;
   if (!snapshot) return <Account expired={identified} />;
   const { profile, catalog } = snapshot;
   if (!profile || editing)
