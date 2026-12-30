@@ -97,5 +97,7 @@
   .lesson-filters .field{flex:1 0 100%;width:100%!important;margin:3px 0}
   .reader .outlineNav{border:1px solid var(--line);border-radius:8px;padding:4px 12px;scrollbar-width:thin;max-height:200px}
   .reader .practice .btn{display:flex;width:100%;margin-right:0}
-  .topicControls{position:static}
+  /* Keep the lesson pager in the shared bottom safe region on narrow
+     screens; the floating guide occupies the separate row above it. */
+  .topicControls{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom))}
 }
