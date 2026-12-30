@@ -1,5 +1,7 @@
 # Build status
 
+Last-night exam preparation now includes evidence-ranked PYQ/faculty priorities, time budgeting, private reviewed-text imports and source-grounded exam answer formats. Production build, 226-test backend regression (before final retrieval refinement), 11 final PostgreSQL tests on revision 0014, and two browser workflows passed. See [last-night exam evidence](docs/EVIDENCE.md#last-night-exam-priorities-and-source-grounded-answers). External model/handwriting OCR is not activated.
+
 Landing typography and tool grid correction verified with six responsive browser cases and a production build. See [layout evidence](docs/EVIDENCE.md#tool-directory-layout).
 
 The public landing page now leads with exam practice from course notes and past papers. Nova's launcher sits inside the hero. [Landing verification](docs/EVIDENCE.md#landing-hero-and-nova-placement) covers both themes and three viewport widths.

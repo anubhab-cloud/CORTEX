@@ -18,6 +18,8 @@ from .ai import actions, api, history
 from .ai.webhooks import watch
 from .core import Settings
 from .cram import router as cram_router
+from .cram_answer import router as cram_answer_router
+from .cram_priority import router as cram_priority_router
 from .database import pool
 from .room_calls import router as room_calls_router
 from .routes import health, router
@@ -69,6 +71,8 @@ app.include_router(rooms.router, prefix="/api/v1")
 app.include_router(room_calls_router, prefix="/api/v1")
 app.include_router(verification_router, prefix="/api/v1")
 app.include_router(cram_router, prefix="/api/v1")
+app.include_router(cram_answer_router, prefix="/api/v1")
+app.include_router(cram_priority_router, prefix="/api/v1")
 app.include_router(api.router, prefix="/api/v1")
 
 

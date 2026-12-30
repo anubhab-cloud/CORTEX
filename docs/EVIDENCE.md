@@ -340,3 +340,12 @@ Integrated with main `8ebd22331cc43e865d792b8fcae25a297911297b` (persistent them
 - `ruff check app tests`, `mypy --strict app tests`, `npm run lint`, `npm run typecheck`, `npm run build`: successful. Production Next.js build includes static `/verify-email`.
 - `playwright test tests/external-auth.spec.ts` with local Chromium, production web build and isolated PostgreSQL-backed API: **4 passed**. Browser mocks enabled-provider transport only; real API confirms unconfigured preview state. Protected workspace, settings, assistant, rooms, lab and learning routes all show the email gate rather than private content. Mobile verification card passed targeted WCAG2 A/AA scan and 360px overflow check.
 - Real Google Cloud client and verified email sender/API key remain unconfigured. A real OAuth round trip and authorized test inbox receipt must be verified after setup.
+
+## Last-night exam priorities and source-grounded answers
+
+Local synthetic acceptance, 30 December 2026:
+- Full PostgreSQL revision 0015 backend regression: 226 passed before the final local passage-window ranking refinement. No provider or real student data was used.
+- Final targeted test run against the production-compatible revision 0014: 11 passed (`test_night_exam_flow.py`, `test_cram_priority.py`, `test_cram_answer.py`, and existing `test_cram.py`).
+- Chromium production-built entry point: 2 passed (`exam-night-real.spec.ts` with two actual selectable-text PDF uploads and a reviewed notebook transcription; `night-exam.spec.ts` with mocked partial batch failure, faculty selection, print state, and dark-mode mobile checks).
+- The real browser flow caught a retrieval quality edge case: an isolated example displaced its enclosing definition and method. The final ranker preserves the complete matching source window; the real browser test required the actual FIFO queue explanation and source citation.
+- No real prediction accuracy or external model, model-weight fine-tuning, OCR or unseen numeric solution accuracy claimed.

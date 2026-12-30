@@ -21,6 +21,8 @@ See [build status](BUILD_STATUS.md), [evidence register](docs/EVIDENCE.md) and [
 
 ## Last-day exam prep
 
+Use the [last-night exam workflow](docs/LAST_NIGHT_EXAM.md) to rank likely questions across uploaded papers and faculty priorities, then prepare source-based answers and revision notes. These are revision priorities, not predictions of guaranteed exam questions.
+
 Open **Try Exam Prep** on the running CORTEX site for a synthetic walkthrough without an account. It covers a BFS lesson, a sample paper question, recall practice and feedback.
 
 Open **Exam preparation → Last-day exam prep**. Create a private subject and list syllabus topics on separate lines. Add selectable-text PDFs as theory notes or previous-year papers. To see matching excerpts, enter a topic from the course. Previous-year questions include the source filename and page, paper year when supplied, and marks when the text explicitly identifies them.

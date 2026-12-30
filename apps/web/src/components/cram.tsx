@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FileText, Layers, Moon, Upload, CheckCircle2 } from "lucide-react";
+import { NightExam } from "./night-exam";
+import "./cram.css";
 import { api, ApiError, base, message, type Models } from "@/lib/api";
 import { useStudent } from "./student";
 
@@ -32,14 +35,32 @@ export function CramWorkspace() {
   }, [account.id]);
   const subject = subjects.find((item) => item.id === selected);
   return (
-    <section className="my-8 space-y-4" id="last-day">
-      <h2>Last-day exam prep</h2>
-      <p>
-        Study from your own notes and previous-year question papers. Each
-        subject and its study history are private.
-      </p>
+    <section className="my-8 space-y-4 cram-workspace" id="last-day">
+      <div className="cram-intro">
+        <div>
+          <span className="cram-eyebrow">
+            <Moon size={15} aria-hidden="true" /> One-night revision
+          </span>
+          <h2>Last-day exam prep</h2>
+          <p>
+            Turn your PYQs, class notes and faculty tips into a focused plan for
+            tomorrow. Study what matters first, with evidence.
+          </p>
+        </div>
+        <div className="cram-steps" aria-label="Revision workflow">
+          <span>
+            <b>01</b> Add materials
+          </span>
+          <span>
+            <b>02</b> Rank questions
+          </span>
+          <span>
+            <b>03</b> Study & recall
+          </span>
+        </div>
+      </div>
       <form
-        className="space-y-3"
+        className="space-y-3 cram-subject-form"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -128,6 +149,65 @@ function SubjectWorkspace({
   const [minutes, setMinutes] = useState(45);
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
+  const [sourceVersion, bumpSource] = useState(0);
+  const [uploadKind, setUploadKind] = useState("theory");
+  const facultyKey = "cortex:faculty:" + accountId + ":" + subject.id;
+  const [facultyIds, setFacultyIds] = useState<string[]>(() => {
+    try {
+      const raw: unknown = JSON.parse(
+        window.localStorage.getItem(facultyKey) ?? "[]",
+      );
+      return Array.isArray(raw)
+        ? raw
+            .filter((item): item is string => typeof item === "string")
+            .slice(0, 10)
+        : [];
+    } catch {
+      return [];
+    }
+  });
+  function facultySelection(ids: string[]) {
+    const next = [...new Set(ids)].slice(0, 10);
+    setFacultyIds(next);
+    try {
+      window.localStorage.setItem(facultyKey, JSON.stringify(next));
+    } catch {
+      /* selection remains usable this session */
+    }
+  }
+  const selectedFaculty = facultyIds.filter((id) =>
+    sources.some((source) => source.document_id === id),
+  );
+  async function refreshSources() {
+    setSources(
+      await api<Source[]>(path + "/sources", "GET", undefined, accountId),
+    );
+    bumpSource((value) => value + 1);
+  }
+  async function attachDocument(id: string, kind: string, year: number | null) {
+    await api(
+      path + "/sources",
+      "POST",
+      {
+        document_id: id,
+        kind: kind === "pyq" ? "pyq" : "theory",
+        paper_year: kind === "pyq" ? year : null,
+      },
+      accountId,
+    );
+  }
+  async function saveTextSource(name: string, text: string, kind: string) {
+    const saved = await api<Document>(
+      "/documents/text",
+      "POST",
+      { name, text },
+      accountId,
+    );
+    setDocuments((items) => [...items, saved]);
+    await attachDocument(saved.id, kind, null);
+    if (kind === "faculty") facultySelection([...facultyIds, saved.id]);
+    await refreshSources();
+  }
   useEffect(() => {
     let active = true;
     void Promise.all([
@@ -192,82 +272,161 @@ function SubjectWorkspace({
 
   return (
     <div className="space-y-5">
-      <details>
-        <summary>Manage theory notes and question papers</summary>
+      <details className="cram-materials" open>
+        <summary>
+          <span>
+            <Layers size={18} aria-hidden="true" /> Manage theory notes and
+            question papers
+          </span>
+          <span className="cram-count">{sources.length} attached</span>
+        </summary>
+        <p className="night-help">
+          Upload selectable-text PDFs in batches of the same type (2 MB each; 10
+          documents total in your library). Choose a different type for the next
+          batch.
+        </p>
         <form
-          className="my-3 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
+          className="my-3 space-y-3 cram-upload-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
             const data = new FormData(form);
+            const files = data
+              .getAll("pdf")
+              .filter(
+                (item): item is File => item instanceof File && item.size > 0,
+              );
+            const chosen = String(data.get("document") ?? "");
+            const kind = String(data.get("kind") ?? "theory");
+            const year = data.get("year") ? Number(data.get("year")) : null;
+            setNotice("");
             void act(async () => {
-              let id = String(data.get("document") ?? "");
-              const pdf = data.get("pdf");
-              if (pdf instanceof File && pdf.size) {
-                if (pdf.size > 2_000_000)
-                  throw new ApiError(422, "The PDF exceeds 2 MB.");
-                const response = await fetch(
-                  base +
-                    "/documents?name=" +
-                    encodeURIComponent(pdf.name.slice(0, 100)),
-                  {
-                    credentials: "include",
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/pdf",
-                      "X-Cortex": "web",
-                      "X-Account": accountId,
+              const added: string[] = [];
+              const attached: string[] = [];
+              const errors: string[] = [];
+              if (!files.length && !chosen)
+                throw new ApiError(422, "Upload or choose a PDF.");
+              for (const file of files) {
+                try {
+                  if (file.size > 2_000_000)
+                    throw new ApiError(422, "PDF exceeds 2 MB.");
+                  const response = await fetch(
+                    base +
+                      "/documents?name=" +
+                      encodeURIComponent(file.name.slice(0, 100)),
+                    {
+                      credentials: "include",
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/pdf",
+                        "X-Cortex": "web",
+                        "X-Account": accountId,
+                      },
+                      body: file,
+                      signal: AbortSignal.timeout(15000),
                     },
-                    body: pdf,
-                    signal: AbortSignal.timeout(15000),
-                  },
-                );
-                if (!response.ok)
-                  throw new ApiError(
-                    response.status,
-                    "The PDF could not be uploaded. Check the document limit and make sure the PDF contains selectable text.",
                   );
-                const saved: Document = await response.json();
-                id = saved.id;
-                setDocuments((items) => [...items, saved]);
+                  if (!response.ok)
+                    throw new ApiError(
+                      response.status,
+                      response.status === 409
+                        ? "Library limit reached."
+                        : "Could not extract selectable text. For scanned notes, paste the reviewed transcription below.",
+                    );
+                  const saved: Document = await response.json();
+                  setDocuments((items) => [...items, saved]);
+                  try {
+                    await attachDocument(saved.id, kind, year);
+                    added.push(file.name);
+                    attached.push(saved.id);
+                  } catch (error) {
+                    errors.push(
+                      file.name +
+                        ": uploaded to library, but not attached. Select it from the library to retry. " +
+                        message(error),
+                    );
+                  }
+                } catch (error) {
+                  errors.push(file.name + ": " + message(error));
+                }
               }
-              if (!id) throw new ApiError(422, "Upload or choose a PDF.");
-              await api(
-                path + "/sources",
-                "POST",
-                {
-                  document_id: id,
-                  kind: data.get("kind"),
-                  paper_year: data.get("year")
-                    ? Number(data.get("year"))
-                    : null,
-                },
-                accountId,
-              );
-              setSources(
-                await api<Source[]>(
-                  path + "/sources",
-                  "GET",
-                  undefined,
-                  accountId,
-                ),
-              );
+              if (chosen) {
+                try {
+                  await attachDocument(chosen, kind, year);
+                  attached.push(chosen);
+                  added.push(
+                    documents.find((doc) => doc.id === chosen)?.name ??
+                      "Library PDF",
+                  );
+                } catch (error) {
+                  errors.push("Library document: " + message(error));
+                }
+              }
+              if (attached.length) {
+                facultySelection(
+                  kind === "faculty"
+                    ? [...facultyIds, ...attached]
+                    : facultyIds.filter((id) => !attached.includes(id)),
+                );
+                await refreshSources();
+              }
               form.reset();
+              setUploadKind("theory");
+              if (added.length)
+                setNotice(
+                  added.length +
+                    " source" +
+                    (added.length === 1 ? "" : "s") +
+                    " attached: " +
+                    added.join(", "),
+                );
+              if (errors.length) fail(errors.join("\n"));
             });
           }}
         >
           <label>
-            Upload PDF{" "}
+            Source type
+            <select
+              className="field"
+              name="kind"
+              aria-label="Source type"
+              value={uploadKind}
+              onChange={(event) => setUploadKind(event.target.value)}
+              disabled={busy}
+            >
+              <option value="theory">Theory notes</option>
+              <option value="pyq">Previous-year paper</option>
+              <option value="faculty">Faculty important questions</option>
+            </select>
+          </label>
+          {uploadKind === "pyq" && (
+            <label>
+              Paper year, if known{" "}
+              <input
+                className="field"
+                name="year"
+                type="number"
+                min={1900}
+                max={2100}
+              />
+            </label>
+          )}
+          <label className="cram-drop">
+            <span>
+              <Upload size={20} aria-hidden="true" /> Upload PDF
+            </span>
             <input
               className="field min-w-0"
               type="file"
               name="pdf"
+              aria-label="Upload PDF"
+              multiple
               accept="application/pdf,.pdf"
             />
           </label>
           <label>
-            Or choose a PDF from your library{" "}
-            <select className="field" name="document">
+            Or choose a PDF from your library
+            <select className="field" name="document" aria-label="Or choose a PDF from your library">
               <option value="">Choose a PDF</option>
               {documents.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -276,141 +435,350 @@ function SubjectWorkspace({
               ))}
             </select>
           </label>
-          <label>
-            Source type{" "}
-            <select className="field" name="kind">
-              <option value="theory">Theory notes</option>
-              <option value="pyq">Previous-year paper</option>
-            </select>
-          </label>
-          <label>
-            Paper year, if known{" "}
-            <input
-              className="field"
-              name="year"
-              type="number"
-              min={1900}
-              max={2100}
-            />
-          </label>
           <button className="btn" disabled={busy}>
-            Add source
+            {busy ? "Working…" : "Add source"}
           </button>
         </form>
-        <ul>
-          {sources.map((source) => (
-            <li key={source.document_id}>
-              {source.name} ·{" "}
-              {source.kind === "pyq" ? "Previous-year paper" : "Theory notes"}
-              {source.paper_year ? " · " + source.paper_year : ""}
-              {source.kind === "pyq" && (
-                <details className="my-2">
-                  <summary>Preview and tag a question</summary>
-                  <form
-                    className="space-y-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const form = new FormData(event.currentTarget);
-                      const page = Number(form.get("page"));
-                      const doc = source.document_id;
-                      const button = (event.nativeEvent as SubmitEvent)
-                        .submitter;
-                      setNotice("");
-                      void act(async () => {
-                        if (button?.getAttribute("value") === "preview") {
-                          setPreview(
-                            await api<Models["Citation"]>(
-                              "/documents/" + doc + "/pages/" + page,
-                              "GET",
-                              undefined,
-                              accountId,
-                            ),
-                          );
-                          return;
+        <details className="cram-transcript">
+          <summary>Paste notes / handwritten transcription</summary>
+          <p className="night-help">
+            For scanned or handwritten pages, paste a transcript you have
+            reviewed. Automatic handwriting recognition is not available in this
+            workflow.
+          </p>
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const data = new FormData(form);
+              setNotice("");
+              void act(async () => {
+                await saveTextSource(
+                  String(data.get("name")).trim(),
+                  String(data.get("transcript")).trim(),
+                  String(data.get("kind")),
+                );
+                form.reset();
+                setNotice("Reviewed text attached to this subject.");
+              });
+            }}
+          >
+            <label>
+              Notes title{" "}
+              <input
+                className="field"
+                name="name"
+                required
+                maxLength={100}
+                placeholder="Unit 2 handwritten notes"
+              />
+            </label>
+            <label>
+              Reviewed transcript{" "}
+              <textarea
+                className="field"
+                name="transcript"
+                rows={5}
+                required
+                minLength={2}
+                maxLength={12000}
+                placeholder="Paste your corrected transcription here…"
+              />
+            </label>
+            <label>
+              Text source type{" "}
+              <select className="field" name="kind" aria-label="Text source type">
+                <option value="theory">Theory notes</option>
+                <option value="faculty">Faculty important questions</option>
+              </select>
+            </label>
+            <button type="submit" className="btn secondary" disabled={busy}>
+              Save reviewed text
+            </button>
+          </form>
+        </details>
+        {!!sources.length && (
+          <div className="cram-source-stack">
+            <p className="night-help">
+              Mark a source as faculty-important to prioritize its questions
+              without counting it as a previous-year paper. Labels are
+              remembered in this browser.
+            </p>
+            <ul className="cram-source-list">
+              {sources.map((source) => (
+                <li key={source.document_id}>
+                  <div className="cram-source-line">
+                    <FileText size={18} aria-hidden="true" />
+                    <div>
+                      <strong>{source.name}</strong>
+                      <small>
+                        {selectedFaculty.includes(source.document_id)
+                          ? "Faculty important questions"
+                          : source.kind === "pyq"
+                            ? "Previous-year paper"
+                            : "Theory notes"}
+                        {source.paper_year &&
+                        !selectedFaculty.includes(source.document_id)
+                          ? " · " + source.paper_year
+                          : ""}
+                      </small>
+                    </div>
+                    <label className="cram-faculty-check">
+                      <input
+                        type="checkbox"
+                        aria-label={"Faculty important: " + source.name}
+                        checked={selectedFaculty.includes(source.document_id)}
+                        disabled={busy}
+                        onChange={(event) =>
+                          facultySelection(
+                            event.target.checked
+                              ? [...facultyIds, source.document_id]
+                              : facultyIds.filter(
+                                  (id) => id !== source.document_id,
+                                ),
+                          )
                         }
-                        await api<void>(
-                          path +
-                            "/sources/" +
-                            doc +
-                            "/pages/" +
-                            page +
-                            "/question",
-                          "PUT",
-                          {
-                            question: String(form.get("question") ?? "").trim(),
-                            marks: form.get("marks")
-                              ? Number(form.get("marks"))
-                              : null,
-                          },
-                          accountId,
-                        );
-                        setNotice(
-                          "Question saved. Run a topic search to include it.",
-                        );
-                      });
-                    }}
-                  >
-                    <label>
-                      Paper page{" "}
-                      <input
-                        className="field"
-                        type="number"
-                        name="page"
-                        min={1}
-                        max={30}
-                        defaultValue={1}
-                        required
-                      />
+                      />{" "}
+                      Faculty
                     </label>
-                    <button
-                      className="btn secondary"
-                      value="preview"
-                      disabled={busy}
-                    >
-                      Preview page text
-                    </button>
-                    {preview?.document_id === source.document_id && (
-                      <div>
-                        <p>Extracted text · page {preview.page}</p>
-                        <p className="max-h-64 overflow-auto whitespace-pre-wrap break-words">
-                          {preview.excerpt || "No text on this page."}
+                  </div>
+                  {source.kind === "pyq" && (
+                    <details className="my-2">
+                      <summary>Preview and tag a question</summary>
+                      <form
+                        className="space-y-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const form = new FormData(event.currentTarget);
+                          const page = Number(form.get("page"));
+                          const doc = source.document_id;
+                          const button = (event.nativeEvent as SubmitEvent)
+                            .submitter;
+                          setNotice("");
+                          void act(async () => {
+                            if (button?.getAttribute("value") === "preview") {
+                              setPreview(
+                                await api<Models["Citation"]>(
+                                  "/documents/" + doc + "/pages/" + page,
+                                  "GET",
+                                  undefined,
+                                  accountId,
+                                ),
+                              );
+                              return;
+                            }
+                            await api<void>(
+                              path +
+                                "/sources/" +
+                                doc +
+                                "/pages/" +
+                                page +
+                                "/question",
+                              "PUT",
+                              {
+                                question: String(
+                                  form.get("question") ?? "",
+                                ).trim(),
+                                marks: form.get("marks")
+                                  ? Number(form.get("marks"))
+                                  : null,
+                              },
+                              accountId,
+                            );
+                            bumpSource((value) => value + 1);
+                            setNotice(
+                              "Question saved. Rank questions again or run a topic search to include it.",
+                            );
+                          });
+                        }}
+                      >
+                        <label>
+                          Paper page{" "}
+                          <input
+                            className="field"
+                            type="number"
+                            name="page"
+                            min={1}
+                            max={30}
+                            defaultValue={1}
+                            required
+                          />
+                        </label>
+                        <button
+                          className="btn secondary"
+                          value="preview"
+                          disabled={busy}
+                        >
+                          Preview page text
+                        </button>
+                        {preview?.document_id === source.document_id && (
+                          <div>
+                            <p>Extracted text · page {preview.page}</p>
+                            <p className="max-h-64 overflow-auto whitespace-pre-wrap break-words">
+                              {preview.excerpt || "No text on this page."}
+                            </p>
+                          </div>
+                        )}
+                        <label>
+                          Question as printed{" "}
+                          <textarea
+                            className="field"
+                            name="question"
+                            maxLength={700}
+                          />
+                        </label>
+                        <label>
+                          Marks, if known{" "}
+                          <input
+                            className="field"
+                            type="number"
+                            name="marks"
+                            min={1}
+                            max={100}
+                          />
+                        </label>
+                        <button className="btn" disabled={busy}>
+                          Save question for this page
+                        </button>
+                        <p>
+                          Saving again replaces your previous tag for the same
+                          page.
                         </p>
-                      </div>
-                    )}
-                    <label>
-                      Question as printed{" "}
-                      <textarea
-                        className="field"
-                        name="question"
-                        maxLength={700}
-                      />
-                    </label>
-                    <label>
-                      Marks, if known{" "}
-                      <input
-                        className="field"
-                        type="number"
-                        name="marks"
-                        min={1}
-                        max={100}
-                      />
-                    </label>
-                    <button className="btn" disabled={busy}>
-                      Save question for this page
-                    </button>
-                    <p>
-                      Saving again replaces your previous tag for the same page.
-                    </p>
-                  </form>
-                </details>
-              )}
-            </li>
-          ))}
-        </ul>
+                      </form>
+                    </details>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </details>
       {notice && <p role="status">{notice}</p>}
+      {error && (
+        <p role="alert" className="cram-errors">
+          {error}
+        </p>
+      )}
+      <section id="personal-revision-sheet" className="space-y-2">
+        <h3>{subject.title} revision sheet</h3>
+        <NightExam
+          path={path}
+          accountId={accountId}
+          facultyIds={selectedFaculty}
+          sourceCount={sources.length}
+          paperCount={
+            sources.filter(
+              (source) =>
+                source.kind === "pyq" &&
+                !selectedFaculty.includes(source.document_id),
+            ).length
+          }
+          minutes={minutes}
+          onMinutes={setMinutes}
+          onSearch={(topic) => {
+            search(topic.slice(0, 160));
+            requestAnimationFrame(() =>
+              document
+                .getElementById("cram-topic-lookup")
+                ?.scrollIntoView({ block: "start", behavior: "instant" }),
+            );
+          }}
+          onSaveFaculty={(questions) =>
+            saveTextSource(
+              "Faculty questions – " +
+                new Date().toISOString().slice(0, 16).replace("T", " "),
+              questions,
+              "faculty",
+            )
+          }
+          sourceRevision={JSON.stringify([sources, sourceVersion])}
+        />
+        <div className="cram-recall-evidence">
+          <div className="night-ranking-title">
+            <strong>
+              <CheckCircle2 size={16} aria-hidden="true" /> Your recall progress
+            </strong>
+            <small>Based on answered practice prompts</small>
+          </div>
+
+          {priorities.length > 0 && (
+            <ol className="list-decimal pl-5">
+              {priorities.map((topic) => (
+                <li key={topic}>
+                  {topic} ·{" "}
+                  {Math.max(
+                    1,
+                    Math.floor(
+                      Math.min(720, Math.max(5, minutes)) / priorities.length,
+                    ),
+                  )}{" "}
+                  min{" "}
+                  <button
+                    className="link cram-print-control"
+                    disabled={busy || !sources.length}
+                    onClick={() => search(topic)}
+                  >
+                    Review
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p>
+            <strong>Needs review</strong>{" "}
+            {weak
+              .map(
+                (item) =>
+                  item.topic +
+                  " (" +
+                  item.correct +
+                  "/" +
+                  item.attempted +
+                  " correct)",
+              )
+              .join(", ") || "No missed latest answers recorded."}
+          </p>
+          <p>
+            <strong>Improved</strong>{" "}
+            {evidence
+              .filter((item) => !item.first_correct && item.latest_correct)
+              .map((item) => item.topic)
+              .join(", ") || "No missed-to-correct attempts recorded yet."}
+          </p>
+          <p>
+            <strong>Untested syllabus topics</strong>{" "}
+            {untested.join(", ") ||
+              (topics.length
+                ? "All listed topics have an attempt."
+                : "Add a syllabus when creating a subject to track untested topics.")}
+          </p>
+          {weak.slice(0, 3).map(
+            ({ topic, reminder }) =>
+              reminder && (
+                <p key={topic} className="break-words">
+                  <strong>{topic}</strong> {reminder.excerpt} ({reminder.name},
+                  p. {reminder.page})
+                </p>
+              ),
+          )}
+          {!weak.length && result?.theory[0] && (
+            <p>
+              <strong>Current topic reminder</strong> {result.theory[0].excerpt}{" "}
+              ({result.theory[0].name}, p. {result.theory[0].page})
+            </p>
+          )}
+        </div>
+        <button
+          className="btn cram-print-control"
+          onClick={() => window.print()}
+        >
+          Print revision sheet
+        </button>
+      </section>
       <form
-        className="space-y-3"
+        className="space-y-3 cram-lookup"
+        id="cram-topic-lookup"
         onSubmit={(e) => {
           e.preventDefault();
           search(query);
@@ -434,7 +802,6 @@ function SubjectWorkspace({
       {!sources.length && (
         <p>Add a theory PDF or a previous-year paper to start.</p>
       )}
-      {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working on your study request…</p>}
       {result && (
         <div className="space-y-4">
@@ -504,92 +871,6 @@ function SubjectWorkspace({
           />
         </div>
       )}
-      <section id="personal-revision-sheet" className="space-y-2">
-        <h3>{subject.title} revision sheet</h3>
-        <label className="cram-print-control">
-          Minutes available{" "}
-          <input
-            className="field"
-            type="number"
-            min={5}
-            max={720}
-            value={minutes}
-            onChange={(e) => setMinutes(e.target.valueAsNumber || 0)}
-          />
-        </label>
-        {priorities.length > 0 && (
-          <ol className="list-decimal pl-5">
-            {priorities.map((topic) => (
-              <li key={topic}>
-                {topic} ·{" "}
-                {Math.max(
-                  1,
-                  Math.floor(
-                    Math.min(720, Math.max(5, minutes)) / priorities.length,
-                  ),
-                )}{" "}
-                min{" "}
-                <button
-                  className="link cram-print-control"
-                  disabled={busy || !sources.length}
-                  onClick={() => search(topic)}
-                >
-                  Review
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-        <p>
-          <strong>Needs review</strong>{" "}
-          {weak
-            .map(
-              (item) =>
-                item.topic +
-                " (" +
-                item.correct +
-                "/" +
-                item.attempted +
-                " correct)",
-            )
-            .join(", ") || "No missed latest answers recorded."}
-        </p>
-        <p>
-          <strong>Improved</strong>{" "}
-          {evidence
-            .filter((item) => !item.first_correct && item.latest_correct)
-            .map((item) => item.topic)
-            .join(", ") || "No missed-to-correct attempts recorded yet."}
-        </p>
-        <p>
-          <strong>Untested syllabus topics</strong>{" "}
-          {untested.join(", ") ||
-            (topics.length
-              ? "All listed topics have an attempt."
-              : "Add a syllabus when creating a subject to track untested topics.")}
-        </p>
-        {weak.slice(0, 3).map(
-          ({ topic, reminder }) =>
-            reminder && (
-              <p key={topic} className="break-words">
-                <strong>{topic}</strong> {reminder.excerpt} ({reminder.name}, p.{" "}
-                {reminder.page})
-              </p>
-            ),
-        )}
-        {!weak.length && result?.theory[0] && (
-          <p>
-            <strong>Current topic reminder</strong> {result.theory[0].excerpt} (
-            {result.theory[0].name}, p. {result.theory[0].page})
-          </p>
-        )}
-        <button
-          className="btn cram-print-control"
-          onClick={() => window.print()}
-        >
-          Print revision sheet
-        </button>
-      </section>
     </div>
   );
 }

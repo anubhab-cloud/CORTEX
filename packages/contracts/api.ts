@@ -1155,6 +1155,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Text
+         * @description Save student-reviewed typed/OCR text as private source pages, not an OCR service.
+         */
+        post: operations["upload_text_api_v1_documents_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{doc}/pages/{page}": {
         parameters: {
             query?: never;
@@ -1670,6 +1690,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cram/subjects/{sid}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_api_v1_cram_subjects__sid__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cram/subjects/{sid}/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Priorities */
+        post: operations["priorities_api_v1_cram_subjects__sid__priorities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/status": {
         parameters: {
             query?: never;
@@ -1824,6 +1878,24 @@ export interface components {
             action: "add";
             /** Card */
             card: components["schemas"]["BoardNote"] | components["schemas"]["GraphCard-Input"] | components["schemas"]["PracticeCard"];
+        };
+        /** AnswerInput */
+        AnswerInput: {
+            /** Question */
+            question: string;
+            /**
+             * Mode
+             * @default quick
+             * @enum {string}
+             */
+            mode: "quick" | "5-mark" | "10-mark" | "revision-notes";
+        };
+        /** AnswerSection */
+        AnswerSection: {
+            /** Heading */
+            heading: string;
+            /** Text */
+            text: string;
         };
         /** Ask */
         Ask: {
@@ -2198,6 +2270,32 @@ export interface components {
             created_at: string;
             /** Correct */
             correct: boolean | null;
+        };
+        /** ExamAnswer */
+        ExamAnswer: {
+            /** Question */
+            question: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "quick" | "5-mark" | "10-mark" | "revision-notes";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "grounded" | "insufficient";
+            /** Sections */
+            sections: components["schemas"]["AnswerSection"][];
+            /** Sources */
+            sources: components["schemas"]["PassageHit"][];
+            /**
+             * Model Mode
+             * @default local-extractive-rag
+             */
+            model_mode: string;
+            /** Disclaimer */
+            disclaimer: string;
         };
         /** Experiment */
         "Experiment-Input": {
@@ -2884,6 +2982,53 @@ export interface components {
             answer: string;
             source: components["schemas"]["PassageHit"];
         };
+        /** PrioritiesInput */
+        PrioritiesInput: {
+            /** Minutes */
+            minutes: number;
+            /**
+             * Faculty Questions
+             * @default
+             */
+            faculty_questions: string;
+            /** Faculty Document Ids */
+            faculty_document_ids?: string[];
+        };
+        /** PriorityItem */
+        PriorityItem: {
+            /** Question */
+            question: string;
+            /** Topic */
+            topic: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "high" | "medium" | "review";
+            /** Paper Count */
+            paper_count: number;
+            /** Years */
+            years: number[];
+            /** Faculty */
+            faculty: boolean;
+            /** Minutes */
+            minutes: number;
+            /** Reason */
+            reason: string;
+            /** Sources */
+            sources: components["schemas"]["PassageHit"][];
+        };
+        /** PriorityResult */
+        PriorityResult: {
+            /** Items */
+            items: components["schemas"]["PriorityItem"][];
+            /** Summary */
+            summary: string;
+            /** Minutes */
+            minutes: number;
+            /** Paper Count */
+            paper_count: number;
+        };
         /** Profile */
         Profile: {
             /** Subjects */
@@ -3417,6 +3562,13 @@ export interface components {
             equivalent: boolean;
             /** Entails */
             entails: boolean;
+        };
+        /** TextDocumentInput */
+        TextDocumentInput: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
         };
         /** Thread */
         Thread: {
@@ -5919,6 +6071,39 @@ export interface operations {
             };
         };
     };
+    upload_text_api_v1_documents_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextDocumentInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     page_text_api_v1_documents__doc__pages__page__get: {
         parameters: {
             query?: never;
@@ -6973,6 +7158,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyEvidence"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_v1_cram_subjects__sid__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    priorities_api_v1_cram_subjects__sid__priorities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrioritiesInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriorityResult"];
                 };
             };
             /** @description Validation Error */

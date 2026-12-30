@@ -10,12 +10,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
-from sqlalchemy import text
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import Connection, text
 from starlette.concurrency import run_in_threadpool
 
 from .ai.retrieval import terms
-from .auth import DB, User
+from .auth import DB, Account, Input, User
 from .pdf_worker import MAX_BYTES, MAX_PAGE_CHARS, MAX_PAGES
 
 router = APIRouter(prefix="/documents")
@@ -28,6 +28,18 @@ class Document(BaseModel):
     pages: int
     duration_ms: int
     created_at: datetime
+
+
+class TextDocumentInput(Input):
+    name: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=MAX_PAGES * MAX_PAGE_CHARS)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        if not value.strip() or "\x00" in value:
+            raise ValueError("Document name is required")
+        return value.strip()
 
 
 class Citation(BaseModel):
@@ -102,6 +114,27 @@ async def upload(
     begin = perf_counter()
     pages = await run_in_threadpool(parse_pdf, bytes(buffer))
     duration = round((perf_counter() - begin) * 1000)
+    return store_document(db, user, name, pages, duration)
+
+
+@router.post("/text", status_code=201)
+def upload_text(data: TextDocumentInput, db: DB, user: User) -> Document:
+    """Save student-reviewed typed/OCR text as private source pages, not an OCR service."""
+    if len(data.text.encode("utf-8")) > MAX_BYTES:
+        raise HTTPException(413)
+    pages = [page.strip() for page in data.text.split("\f")]
+    if (
+        not 1 <= len(pages) <= MAX_PAGES
+        or not any(pages)
+        or any("\x00" in page or len(page) > MAX_PAGE_CHARS for page in pages)
+    ):
+        raise HTTPException(422)
+    return store_document(db, user, data.name, pages, 0)
+
+
+def store_document(
+    db: Connection, user: Account, name: str, pages: list[str], duration: int
+) -> Document:
     db.execute(text("SELECT id FROM users WHERE id=:u FOR UPDATE"), {"u": user.id})
     if (
         db.scalar(
