@@ -28,9 +28,7 @@ function Save({ resource }: { resource: string }) {
 export function Learn() {
   const params = useSearchParams(),
     id = params.get("topic");
-  const { catalog, nodes, states, profile, stats, title } = useCourse();
-  const [q, setQ] = useState(""),
-    [filter, select] = useState("All");
+  const { catalog, nodes, profile } = useCourse();
   const topic = nodes.find((t) => t.id === id);
   if (id)
     return topic ? (
@@ -47,7 +45,19 @@ export function Learn() {
     catalog.subjects.find(
       (s) => s.id === (params.get("subject") ?? profile.subjects[0]),
     ) ?? catalog.subjects[0];
-  if (!subject) return <p>No courses available.</p>;
+  if (!subject) return (
+    <div className="academic">
+      <WorkspaceHeading icon={HeadingIcon} section="Study" title="No courses available" description="Choose your enrolled subjects in settings or check again later." />
+      <Link className="btn" href="/settings">Open settings</Link>
+    </div>
+  );
+  return <SubjectBrowser key={subject.id} subject={subject} />;
+}
+
+function SubjectBrowser({subject}: { subject: Models["Subject"] }) {
+  const params = useSearchParams();
+  const { catalog, nodes, states, stats, title } = useCourse();
+  const [q, setQ] = useState(""), [filter, select] = useState("All");
   const topics = nodes.filter((n) => n.subject_id === subject.id);
   const recent = topics
     .filter((t) => states.get(t.id)?.accessed_at)
@@ -82,6 +92,7 @@ export function Learn() {
           <Link
             key={s.id}
             className={"btn " + (s.id === subject.id ? "" : "secondary")}
+            aria-current={s.id === subject.id ? "page" : undefined}
             href={"/learn?subject=" + s.id}
           >
             {s.id} · {s.title}
@@ -100,7 +111,7 @@ export function Learn() {
               {recent ? "Continue" : "Start"} · {next.title} →
             </Link>
           </div>
-          <div className="row my-3">
+          <div className="row lesson-filters my-3">
             <input
               className="field flex-1"
               aria-label="Filter lessons"
@@ -125,7 +136,13 @@ export function Learn() {
               ))}
             </select>
           </div>
-          {!matching.length && <p>No matching topics.</p>}
+          {!matching.length && (
+            <section className="panel lesson-empty" aria-label="No matching topics">
+              <h3>No matching topics.</h3>
+              <p>Try a different phrase or clear the progress filter.</p>
+              <button className="btn secondary" onClick={() => { setQ(""); select("All"); }}>Clear filters</button>
+            </section>
+          )}
           {modules.map((m, i) => {
             const group = matching.filter((t) => t.module_id === m.id);
             return group.length ? (
@@ -134,7 +151,7 @@ export function Learn() {
                 open={
                   !!q ||
                   filter !== "All" ||
-                  (params.get("module") ?? modules[0].id) === m.id
+                  (params.get("module") ?? modules[0]?.id) === m.id
                 }
               >
                 <summary>
@@ -182,6 +199,8 @@ function Studio({ topic }: { topic: Topic }) {
   const [lesson, set] = useState<Models["Lesson"]>(),
     [feedback, answer] = useState(""),
     [saved, status] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const id = topic.id,
     state = states.get(id)!;
   const note = dashboard.notes.find((n) => n.topic_id === id);
@@ -196,20 +215,28 @@ function Studio({ topic }: { topic: Topic }) {
   useEffect(() => {
     let active = true;
     void run<Models["Lesson"]>("/topics/" + id).then((x) => {
-      if (active && x) {
-        set(x);
-        void run("/topics/" + id + "/visit", "POST");
+      if (active) {
+        if (x) {
+          set(x);
+          void run("/topics/" + id + "/visit", "POST");
+        } else setLoadFailed(true);
       }
     });
     return () => {
       active = false;
     };
-  }, [id, run]);
+  }, [id, run, loadAttempt]);
   if (!lesson)
     return (
       <div className="academic">
-        <p role="status">Opening lesson…</p>
-        <Link href="/learn">Return to subjects</Link>
+        <WorkspaceHeading icon={HeadingIcon} section="Study / Lesson" title={topic.title} />
+        {loadFailed ? (
+          <div className="panel lesson-empty">
+            <p role="status">Lesson could not be loaded. Check your connection and try again.</p>
+            <button className="btn" onClick={() => { setLoadFailed(false); setLoadAttempt((n) => n + 1); }}>Retry lesson</button>
+          </div>
+        ) : <p role="status">Opening lesson…</p>}
+        <Link className="link" href={"/learn?subject=" + topic.subject_id}>Return to subjects</Link>
       </div>
     );
   const concept = (
@@ -249,6 +276,7 @@ function Studio({ topic }: { topic: Topic }) {
                 .map((n) => (
                   <Link
                     className={n.id === id ? "selected" : ""}
+                    aria-current={n.id === id ? "page" : undefined}
                     href={route(n.id)}
                     key={n.id}
                   >

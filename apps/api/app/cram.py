@@ -197,16 +197,42 @@ def save_paper_question(
         raise HTTPException(404)
 
 
+# A numeric label alone is ambiguous (e.g. "30 minutes"). Require either
+# punctuation, a compound label such as 2(a), or the explicit Q prefix.
 QUESTION = re.compile(
-    r"(?im)(?=^[ \t]*(?:q(?:uestion)?[ \t]*\.?[ \t]*)?(?:\(\d{1,2}\)|\d{1,2}[a-z]?[.):])[ \t]+)"
+    r"^(?:(?:q(?:uestion)?[ \t]*\.?[ \t]*)?"
+    r"(?:\(\d{1,2}\)|\d{1,2}[.):]?(?P<part>[ \t]*(?:\([a-z]\)|[a-z][.):]))|\d{1,2}[.):])"
+    r"|q(?:uestion)?[ \t]*\.?[ \t]*\d{1,2})(?=[ \t]|$)",
+    re.IGNORECASE,
 )
+SUBPART = re.compile(r"^(?:\([a-z]\)|[a-z][.):])(?=[ \t]|$)", re.IGNORECASE)
 MARKS = re.compile(r"(?i)(\d{1,2})\s*(?:marks?|pts?)\b")
 
 
 def excerpts(body: str, kind: str) -> list[str]:
     if kind == "pyq":
-        blocks = QUESTION.split(body)
-        return [" ".join(b.split())[:700] for b in blocks if QUESTION.match(b)]
+        blocks: list[list[str]] = []
+        in_parts = False
+        heading_only = False
+        for raw in body.splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            header = QUESTION.match(line)
+            if header:
+                heading_only = line == header[0]
+                in_parts = bool(header["part"]) or heading_only
+                blocks.append([line])
+            elif in_parts and not heading_only and SUBPART.match(line):
+                blocks.append([line])
+            elif blocks:
+                # Plain a)/b) options belong to the current multiple-choice
+                # question. Only a multipart question opens new lettered prompts.
+                blocks[-1].append(line)
+                if heading_only:
+                    in_parts = bool(SUBPART.match(line))
+                    heading_only = False
+        return [" ".join(" ".join(block).split())[:700] for block in blocks]
     return [" ".join(body[i : i + 650].split()) for i in range(0, len(body), 520)]
 
 

@@ -80,3 +80,22 @@
     padding-bottom: 16px;
   }
 }
+
+/* Keep filter controls readable when the lesson is opened beside the assistant. */
+.lesson-filters .field{min-width:0}
+.lesson-filters input{min-width:180px;max-width:100%}
+.academic .lesson-empty{display:grid;justify-items:start;gap:9px}
+.academic .lesson-empty h3,.academic .lesson-empty p{margin:0}
+.reader .practice .btn{white-space:normal;text-align:left;max-width:100%;height:auto;padding-block:9px;line-height:1.4}
+.reader :is(.outlineNav,.studyTools) summary:focus-visible{outline-offset:-2px}
+.reader .outlineNav a[aria-current=page]{font-weight:650}
+.reader .studyTools textarea{width:100%;max-width:100%;resize:vertical}
+.topicControls{gap:8px;padding:8px 12px}
+.topicControls .link{min-height:44px;padding-block:5px}
+@container(max-width:460px){
+  .lesson-filters{gap:6px}
+  .lesson-filters .field{flex:1 0 100%;width:100%!important;margin:3px 0}
+  .reader .outlineNav{border:1px solid var(--line);border-radius:8px;padding:4px 12px;scrollbar-width:thin;max-height:200px}
+  .reader .practice .btn{display:flex;width:100%;margin-right:0}
+  .topicControls{position:static}
+}

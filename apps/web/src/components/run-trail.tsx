@@ -36,6 +36,10 @@ export function RunTrail({ events, live = false }: { events: Event[]; live?: boo
   if (!events.length) return live ? <p role="status" className="run-connecting">Connecting to your workspace…</p> : null;
   const stages = runStages(events);
   const latest = events.at(-1)!;
+  // The answer already presents the streamed text; show operation events here,
+  // rather than one identical log row for every token batch.
+  const operations = events.filter(e => e.kind !== "answer.delta");
+  const batches = events.length - operations.length;
   return (
     <section className="run-trail" aria-label="Run activity">
       <div className="run-trail-label">Run activity <span>{live && latest.status === "running" ? "Live" : "Recorded"}</span></div>
@@ -48,7 +52,8 @@ export function RunTrail({ events, live = false }: { events: Event[]; live?: boo
       </ol>}
       <details className="run-log">
         <summary>Execution events · {latest.status}</summary>
-        <ol>{events.map(e =>
+        {batches > 0 && <p className="run-chunk-count">{noun(batches, "answer update")} received.</p>}
+        <ol>{operations.map(e =>
           <li key={e.seq}><span className="run-seq" aria-hidden="true">{String(e.seq).padStart(2, "0")}</span><span>{e.summary}</span>{e.payload.duration_ms !== undefined && <small>{duration(e.payload.duration_ms)}</small>}</li>
         )}</ol>
       </details>

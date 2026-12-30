@@ -37,6 +37,11 @@ export function ExamWorkspace() {
   const [endAt, setEndAt] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [loadedQuiz, quizLoaded] = useState(false);
+  const [activeQuizError, failActiveQuiz] = useState("");
+  const [activeQuizRetry, retryActiveQuiz] = useState(0);
+  const [recordsLoaded, markRecordsLoaded] = useState(false);
+  const [recordsError, failRecords] = useState("");
+  const [recordsRetry, retryRecords] = useState(0);
   const timed = quiz?.expires_at != null;
   const savedCount =
     quiz?.draft_choices?.filter((choice) => choice !== null).length ?? 0;
@@ -64,18 +69,19 @@ export function ExamWorkspace() {
     let active = true;
     void call<Quiz | null>("/quizzes/active")
       .then((pending) => {
-        if (active && pending) acceptQuiz(pending);
+        if (active) {
+          if (pending) acceptQuiz(pending);
+          quizLoaded(true);
+          failActiveQuiz("");
+        }
       })
       .catch((e) => {
-        if (active) fail(message(e));
-      })
-      .finally(() => {
-        if (active) quizLoaded(true);
+        if (active) failActiveQuiz(message(e));
       });
     return () => {
       active = false;
     };
-  }, [call, acceptQuiz]);
+  }, [call, acceptQuiz, activeQuizRetry]);
   useEffect(() => {
     if (endAt == null || grade) return;
     const timer = window.setInterval(() => {
@@ -94,6 +100,8 @@ export function ExamWorkspace() {
     setPlans(p);
     setHistory(g);
     setEvidence(metrics);
+    markRecordsLoaded(true);
+    failRecords("");
   }, [call]);
   useEffect(() => {
     let active = true;
@@ -107,15 +115,17 @@ export function ExamWorkspace() {
           setPlans(saved);
           setHistory(attempts);
           setEvidence(metrics);
+          markRecordsLoaded(true);
+          failRecords("");
         }
       })
       .catch((e) => {
-        if (active) fail(message(e));
+        if (active) failRecords(message(e));
       });
     return () => {
       active = false;
     };
-  }, [call]);
+  }, [call, recordsRetry]);
   async function act(job: () => Promise<void>) {
     wait(true);
     fail("");
@@ -195,6 +205,7 @@ export function ExamWorkspace() {
         <Exams />
       </section>
       {error && <p role="alert">{error}</p>}
+      {recordsError && <div><p role="alert">Could not load saved exam records: {recordsError}</p><button className="link" onClick={() => { failRecords(""); retryRecords((n) => n + 1); }}>Retry saved records</button></div>}
       <section className="my-6">
         <h2>Study topics</h2>
         <p>
@@ -206,6 +217,7 @@ export function ExamWorkspace() {
           {allowed.map((n) => (
             <label key={n.id}>
               <input
+                disabled={busy}
                 type="checkbox"
                 checked={topics.includes(n.id)}
                 onChange={(e) => {
@@ -260,6 +272,7 @@ export function ExamWorkspace() {
               type="date"
               required
               value={deadline}
+              disabled={busy}
               onChange={(e) => {
                 setDeadline(e.target.value);
                 reset();
@@ -275,6 +288,7 @@ export function ExamWorkspace() {
               max="600"
               required
               value={week}
+              disabled={busy}
               onChange={(e) => {
                 setWeek(+e.target.value);
                 reset();
@@ -290,6 +304,7 @@ export function ExamWorkspace() {
               max="600"
               required
               value={weekend}
+              disabled={busy}
               onChange={(e) => {
                 setWeekend(+e.target.value);
                 reset();
@@ -304,6 +319,7 @@ export function ExamWorkspace() {
               min={0}
               max={600}
               value={reserved}
+              disabled={busy}
               onChange={(e) => {
                 setReserved(+e.target.value);
                 reset();
@@ -319,6 +335,7 @@ export function ExamWorkspace() {
                 min={5}
                 max={240}
                 value={durations[t] ?? 25}
+                disabled={busy}
                 onChange={(e) => {
                   setDurations({ ...durations, [t]: +e.target.value });
                   reset();
@@ -357,7 +374,8 @@ export function ExamWorkspace() {
           </article>
         )}
         <h3>Saved plans</h3>
-        {!plans.length && <p>No saved plans.</p>}
+        {!recordsLoaded && !recordsError && <p role="status">Loading saved plans…</p>}
+        {recordsLoaded && !plans.length && <p>No saved plans.</p>}
         {plans.map((p) => (
           <details key={p.id} className="my-2">
             <summary>
@@ -373,6 +391,7 @@ export function ExamWorkspace() {
           Practice at your own pace or simulate a timed exam using the selected
           topics. Missed answers go to your revision queue.
         </p>
+        {!loadedQuiz && (activeQuizError ? <div><p role="alert">Could not check unfinished exams: {activeQuizError}</p><button className="btn secondary" onClick={() => { failActiveQuiz(""); retryActiveQuiz((n) => n + 1); }}>Retry exam check</button></div> : <p role="status">Checking for an unfinished exam…</p>)}
         {(!timed || grade) && (
           <div className="flex flex-wrap items-end gap-3">
             <label>
@@ -608,7 +627,7 @@ export function ExamWorkspace() {
           </article>
         )}
         <h3>Learning evidence</h3>
-        {evidence.length === 0 && (
+        {recordsLoaded && evidence.length === 0 && (
           <p>Submit an answer to see topic recommendations.</p>
         )}
         <ul>
@@ -620,7 +639,7 @@ export function ExamWorkspace() {
           ))}
         </ul>
         <h3>Recent quiz attempts</h3>
-        {!history.length && <p>No submitted quizzes.</p>}
+        {recordsLoaded && !history.length && <p>No submitted quizzes.</p>}
         {history.map((g) => (
           <details key={g.id}>
             <summary>

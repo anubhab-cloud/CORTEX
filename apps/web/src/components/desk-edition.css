@@ -61,3 +61,24 @@
 @container(max-width:760px){.session-sheet{grid-template-columns:minmax(0,1fr)}.session-feature{gap:16px}.session-feature::after{width:7px}.session-plan{padding:14px 18px 6px}.session-plan>.session-tag{margin-bottom:8px}.session-note{padding:8px 0}.session-note:last-child{padding-bottom:8px}.desk-edition .desk-instruments{column-gap:14px}}
 @container(max-width:580px){.desk-instruments{grid-template-columns:minmax(0,1fr)}.desk-edition .desk-instruments a:not(.btn){min-height:63px}.desk-ledger{margin:15px 0 24px}.desk-ledger span{font-size:11px}.desk-chapter{gap:8px}.desk-edition .desk-intro{padding:21px 0 16px}.desk-edition .columns{grid-template-columns:minmax(0,1fr)}}
 @media print{.session-feature{color:var(--ink);background:var(--surface)}.session-feature .session-lesson h2,.session-feature .session-tag,.session-feature .session-lesson>span{color:var(--ink)}}
+
+/* Navigation and keyboard edge cases: the dialog remains useful on narrow screens and inside the dock. */
+.shell .workspace-skip{position:absolute;left:12px;top:10px;z-index:25;transform:translateY(-180%);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 14px;font-size:14px;font-weight:650}
+.shell .workspace-skip:focus-visible{transform:translateY(0)}
+.shell .desk main:focus{outline-offset:-3px}
+.shell .command-group-label{margin:10px 12px 4px;color:var(--muted);font:650 10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;text-transform:uppercase;letter-spacing:.08em}
+.shell .command-empty{font-size:13px;line-height:1.45;padding:12px;color:var(--muted)}
+.shell .command-empty button{min-height:40px;padding:4px 0}
+.shell dialog nav a{align-items:center;overflow-wrap:anywhere}
+.shell dialog nav a svg{flex:none}
+.shell dialog nav a:focus-visible{outline-offset:-3px}
+.shell .desk>nav a:focus-visible{outline-offset:-3px}
+.shell .search{min-width:0}
+.shell .search span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shell .bottom{z-index:11}
+.shell .bottom :is(button,a):focus-visible{outline-offset:-3px}
+.shell .desk-edition .columns article{background:none}
+.shell .desk-edition .columns article:hover{background:none}
+@container(max-width:650px){.shell header .search{min-width:38px;min-height:42px;padding:9px}.shell .bottom .btn{box-shadow:none}.shell .bottom :is(a,button){margin-block:0;border-radius:0}.shell .bottom .btn svg{transform:none}}
+@container(max-width:355px){.shell .brand>span{display:none}.shell .brand-fold{width:30px;height:30px}.shell .language select{max-width:70px}}
+@media(prefers-reduced-motion:reduce){.shell dialog{animation:none}.shell .desk>nav{transition:none}.shell .workspace-skip{transition:none}}

@@ -29,27 +29,41 @@ export function useCourse() {
 export function Results({
   query,
   close,
+  hasPages,
 }: {
   query: string;
+  hasPages: boolean;
   close: () => void;
 }) {
   const { run, profile } = useStudent();
-  const [results, set] = useState<Models["Hit"][]>([]);
+  const [results, set] = useState<Models["Hit"][] | undefined>();
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
       const hits = await run<Models["Hit"][]>(
         "/search?q=" + encodeURIComponent(query.trim()),
       );
-      if (active) set(hits ?? []);
+      if (active) {
+        set(hits);
+        setFailed(hits === undefined);
+      }
     }, 200);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [query, run]);
+  }, [query, run, retry]);
+  if (failed)
+    return <div className="command-empty"><p>Could not load course results.</p><button className="link" onClick={() => { setFailed(false); setRetry((n) => n + 1); }}>Retry search</button></div>;
+  if (!results)
+    return <p className="command-empty" role="status">Searching course content…</p>;
+  if (!results.length)
+    return <p className="command-empty" role="status">{hasPages ? "No matching lessons or cards." : "No matches. Try a topic, page, or keyword."}</p>;
   return (
     <>
+      <p className="command-group-label">Course results · {results.length}</p>
       {results.map((r) => (
         <Link
           key={r.kind + r.id}
@@ -210,7 +224,7 @@ export function Dashboard() {
           {next ? (
             <Link href={route(next.id)}>Next incomplete · {next.title} →</Link>
           ) : (
-            <p>All topics complete.</p>
+            <p>{nodes.length ? "All topics complete." : "Choose a subject in settings to begin."}</p>
           )}
         </article>
         <article>

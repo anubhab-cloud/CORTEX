@@ -9,6 +9,8 @@ export function Evaluation() {
   const { account } = useStudent();
   const [error, fail] = useState("");
   const [bench, record] = useState<Record<string, number>>();
+  const [benchError, failBench] = useState("");
+  const [benchRetry, retryBench] = useState(0);
   const [report, setReport] = useState<Models["Report"]>();
   const [running, setRunning] = useState(false);
   const [statsError, setStatsError] = useState("");
@@ -16,6 +18,7 @@ export function Evaluation() {
   async function runCases() {
     setRunning(true);
     fail("");
+    setReport(undefined);
     try {
       setReport(
         await api<Models["Report"]>(
@@ -32,12 +35,12 @@ export function Evaluation() {
     }
   }
   useEffect(() => {
+    let active=true;
     api<Record<string, number>>("/lab/benchmark", "GET", undefined, account.id)
-      .then(record)
-      .catch(() => {
-        /* Optional benchmark must not block local evaluation. */
-      });
-  }, [account.id]);
+      .then((value) => { if(active) record(value); })
+      .catch((e) => { if(active) failBench(message(e)); });
+    return () => {active=false;};
+  }, [account.id, benchRetry]);
   const [data, set] =
     useState<[Models["Evaluation"], Models["Usage"], Models["Availability"]]>();
 
@@ -117,6 +120,12 @@ export function Evaluation() {
           </>
         )}
       </article>
+      {!bench && (
+        <article>
+          <h2>Laboratory · v1</h2>
+          {benchError ? <><p role="alert">Benchmark unavailable: {benchError}</p><button className="link" onClick={() => { failBench(""); retryBench((n) => n+1); }}>Retry benchmark</button></> : <p role="status">Running deterministic benchmarks…</p>}
+        </article>
+      )}
       {bench && (
         <article>
           <h2>Laboratory · v1</h2>

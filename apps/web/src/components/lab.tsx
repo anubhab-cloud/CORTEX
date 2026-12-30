@@ -12,7 +12,7 @@ export const activeLab: { current?: Exp } = {};
 const views = ["search", "compare", "logic", "inference", "agents", "history"];
 export function Lab() {
   const view = usePathname().split("/")[2] || "search";
-  const { account, catalog } = useStudent();
+  const { account, catalog, profile } = useStudent();
   const [examples, list] = useState<Exp[]>([]),
     [e, set] = useState<Exp>(),
     [result, show] = useState<Snap>(),
@@ -20,8 +20,14 @@ export function Lab() {
     [busy, wait] = useState(false);
   const [past, undo] = useState<Exp[]>([]),
     [future, redo] = useState<Exp[]>([]);
-  const [entries, items] = useState<Models["Entry"][]>([]),
+  const [entries, items] = useState<Models["Entry"][] | undefined>(),
     [offset, page] = useState(0);
+  const [historyError, failHistory] = useState("");
+  const [historyRefresh, refreshHistory] = useState(0);
+  const [openedProject, openProject] = useState<string>();
+  const [examplesLoading, waitExamples] = useState(true);
+  const [examplesFailure, failExamples] = useState("");
+  const [examplesRetry, retryExamples] = useState(0);
   const access = useCallback(
     <T,>(url: string, method = "GET", body?: unknown) =>
       api<T>("/lab/" + url, method, body, account.id),
@@ -41,42 +47,47 @@ export function Lab() {
   }, [e]);
   useEffect(() => {
     let live = true;
-    access<Exp[]>("examples")
-      .then((data) => {
+    async function openExamples() {
+      try {
+        const data = await access<Exp[]>("examples");
         if (!live) return;
         list(data);
-        const params = new URLSearchParams(location.search);
-        const run = params.get("trace");
-        if (run) {
-          api<Models["LabCard"]>(
-            "/lab/chat/" + encodeURIComponent(run),
-            "GET",
-            undefined,
-            account.id,
-          )
-            .then((c) => load(c.snapshot))
-            .catch(() => fail("Trace unavailable."));
+        if (!data.length) throw Error("No laboratory examples are available.");
+        const trace = new URLSearchParams(location.search).get("trace");
+        if (trace) {
+          const card = await api<Models["LabCard"]>(
+            "/lab/chat/" + encodeURIComponent(trace), "GET", undefined, account.id,
+          );
+          if (live) load(card.snapshot);
           return;
         }
-        set({
-          ...data[0],
-          mode: (view === "inference"
-            ? "forward"
-            : view === "history"
-              ? "search"
-              : view) as Exp["mode"],
-        });
-      })
-      .catch((v) => fail(message(v)));
-    return () => {
-      live = false;
-    };
-  }, [access, view, account.id, load]);
+        if (view !== "history") {
+          set({
+            ...data[0],
+            mode: (view === "inference" ? "forward" : view) as Exp["mode"],
+          });
+        }
+      } catch (v) {
+        if (live) failExamples(message(v));
+      } finally {
+        if (live) waitExamples(false);
+      }
+    }
+    void openExamples();
+    return () => { live = false; };
+  }, [access, view, account.id, load, examplesRetry]);
   useEffect(() => {
+    if (view !== "history") return;
+    let live = true;
     access<Models["Entry"][]>("projects?offset=" + offset)
-      .then(items)
-      .catch((v) => fail(message(v)));
-  }, [offset, access, busy]);
+      .then((data) => {
+        if (!live) return;
+        if (!data.length && offset > 0) page(Math.max(0, offset - 20));
+        else items(data);
+      })
+      .catch((v) => { if (live) failHistory(message(v)); });
+    return () => { live = false; };
+  }, [view, offset, access, historyRefresh]);
   function change(next: Exp) {
     if (e) undo([...past.slice(-49), e]);
     redo([]);
@@ -106,11 +117,33 @@ export function Lab() {
         return;
       }
       if (exp) download(r.experiment);
-      else load(r);
+      else {
+        load(r);
+        if (save && view === "history") {
+          openProject(r.id);
+          refreshHistory((n) => n + 1);
+        }
+      }
     });
   }
   const graph = e?.graph;
   const mode = e?.mode;
+  const enrolledNodes = catalog.graph.nodes.filter((n) => profile.subjects.includes(n.subject_id));
+  function resizeWorld(size: number) {
+    if (!e) return;
+    const w = e.world, cells = size ** 2;
+    // Remap old row/column coordinates so shrinking cannot strand the robot.
+    const remap = (i: number) => {
+      const row = Math.floor(i / w.size), col = i % w.size;
+      return row < size && col < size ? row * size + col : -1;
+    };
+    const walls = w.walls.map(remap).filter((i) => i >= 0 && i < cells);
+    const dirt = w.dirt.map(remap).filter((i) => i >= 0 && i < cells && !walls.includes(i));
+    const open = Array.from({length: cells}, (_, i) => i).filter((i) => !walls.includes(i));
+    // A fully walled crop needs one open cell to hold the robot.
+    const start = open.includes(remap(w.start)) ? remap(w.start) : open[0] ?? 0;
+    change({...e, world:{...w, size, start, walls:walls.filter((i) => i !== start), dirt}});
+  }
   const topic =
     mode === "agents"
       ? "0102"
@@ -129,6 +162,7 @@ export function Lab() {
       <div className="labrow">
         {views.map((v) => (
           <Link
+            aria-current={view === v ? "page" : undefined}
             className={view === v ? "active" : ""}
             key={v}
             href={"/lab/" + v}
@@ -139,39 +173,53 @@ export function Lab() {
       </div>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working…</p>}
+      {examplesLoading && <p role="status">Loading laboratory examples…</p>}
+      {examplesFailure && <div className="labpanel"><p role="alert">{examplesFailure}</p><button onClick={() => { failExamples(""); waitExamples(true); retryExamples((n) => n + 1); }}>Retry examples</button></div>}
       {view === "history" && (
         <section className="labpanel">
           <h3>Saved experiments</h3>
-          {!entries.length && <p>No saved experiments here.</p>}
-          {entries.map((v) => (
+          {historyError ? <div><p role="alert">{historyError}</p><button onClick={() => { failHistory(""); items(undefined); refreshHistory((n) => n + 1); }}>Retry history</button></div> : !entries ? <p role="status">Loading saved experiments…</p> : !entries.length && <p>No saved experiments here.</p>}
+          {entries?.map((v) => (
             <div key={v.id} className="labrow">
               <button
-                onClick={() =>
-                  act(async () => load(await access<Snap>("projects/" + v.id)))
-                }
+                disabled={busy}
+                onClick={() => act(async () => {
+                  const saved = await access<Snap>("projects/" + v.id);
+                  load({...saved, experiment:{...saved.experiment, name:v.name}});
+                  openProject(v.id);
+                })}
               >
                 {v.name} · {v.mode}
               </button>
               {["Rename", "Duplicate", "Delete"].map((op) => (
                 <button
                   key={op}
+                  disabled={busy}
                   onClick={() =>
                     act(async () => {
                       const url = "projects/" + v.id;
                       if (op === "Delete") {
                         if (confirm("Delete saved run?")) {
                           await access(url, "DELETE");
-                          show(undefined);
+                          if (openedProject === v.id) {
+                            show(undefined);
+                            set(undefined);
+                            openProject(undefined);
+                          }
+                          refreshHistory((n) => n + 1);
                         }
                         return;
                       }
                       const name = prompt("Name", v.name);
-                      if (name)
+                      if (name?.trim()) {
                         await access(
                           url + (op === "Duplicate" ? "/copy" : ""),
                           op === "Duplicate" ? "POST" : "PUT",
-                          { name },
+                          { name:name.trim() },
                         );
+                        if (op === "Rename" && openedProject === v.id) set((previous) => previous ? {...previous, name:name.trim()} : previous);
+                        refreshHistory((n) => n + 1);
+                      }
                     })
                   }
                 >
@@ -181,22 +229,23 @@ export function Lab() {
             </div>
           ))}
           <div className="labrow">
-            <button disabled={!offset} onClick={() => page(offset - 20)}>
+            <button disabled={busy || !offset || !entries} onClick={() => { items(undefined); failHistory(""); page(offset - 20); }}>
               Newer
             </button>
             <button
-              disabled={entries.length < 20}
-              onClick={() => page(offset + 20)}
+              disabled={busy || !entries || entries.length < 20}
+              onClick={() => { items(undefined); failHistory(""); page(offset + 20); }}
             >
               Older
             </button>
           </div>
         </section>
       )}
-      {e && graph && (view !== "history" || result) && (
+      {e && graph && (view !== "history" || openedProject || result) && (
         <div className="labgrid">
           <details open className="labpanel">
             <summary>Configure · {mode}</summary>
+            <fieldset disabled={busy}>
             <label>
               Project
               <input
@@ -226,11 +275,12 @@ export function Lab() {
                   </select>
                 </label>
                 <button
+                  disabled={!enrolledNodes.length || enrolledNodes.length > 50}
                   onClick={() => {
-                    const nodes = catalog.graph.nodes.map((v, i) => ({
+                    const nodes = enrolledNodes.map((v, i) => ({
                       id: v.id,
                       x: 40 + (i % 5) * 125,
-                      y: 50 + Math.floor(i / 5) * 95,
+                      y: 35 + Math.floor(i / 5) * Math.min(86, 330 / Math.max(1, Math.ceil(enrolledNodes.length / 5) - 1)),
                       h: 0,
                     }));
                     change({
@@ -241,8 +291,8 @@ export function Lab() {
                         nodes,
                         directed: true,
                         start: nodes[0].id,
-                        goal: "0204",
-                        edges: catalog.graph.edges.map((v) => ({
+                        goal: nodes.some((v) => v.id === "0204") ? "0204" : nodes.at(-1)!.id,
+                        edges: catalog.graph.edges.filter((v) => nodes.some((n) => n.id === v.source) && nodes.some((n) => n.id === v.target)).map((v) => ({
                           a: v.source,
                           b: v.target,
                           w: 1,
@@ -277,18 +327,11 @@ export function Lab() {
               <>
                 <label>
                   Grid size
-                  <input
-                    type="number"
-                    value={e.world.size}
-                    onChange={(v) =>
-                      change({
-                        ...e,
-                        world: { ...e.world, size: +v.target.value },
-                      })
-                    }
-                  />
+                  <select value={e.world.size} onChange={(v) => resizeWorld(Number(v.target.value))}>
+                    {[2,3,4,5,6].map((size) => <option key={size} value={size}>{size} × {size}</option>)}
+                  </select>
                 </label>
-                <p>Click a cell to cycle dirt, wall, robot and open.</p>
+                <p>Click an open cell to add dirt, then a wall, then move the robot there. Click the robot to move it to another open cell.</p>
               </>
             ) : (
               <>
@@ -356,6 +399,7 @@ export function Lab() {
                 accept=".json"
                 onChange={async (v) => {
                   const f = v.target.files?.[0];
+                  v.currentTarget.value = "";
                   if (!f) return;
                   if (f.size > 64000) return fail("Maximum 64 KB");
                   try {
@@ -366,6 +410,7 @@ export function Lab() {
                 }}
               />
             </label>
+            </fieldset>
           </details>
           <section className="labpanel">
             <div className="labrow">
@@ -380,13 +425,13 @@ export function Lab() {
                 Run & save
               </button>
               {result && (
-                <button onClick={() => show(undefined)}>Edit inputs</button>
+                <button disabled={busy} onClick={() => show(undefined)}>Edit inputs</button>
               )}
             </div>
             {result ? (
               <Replay key={result.id} r={result} />
             ) : mode === "search" || mode === "compare" ? (
-              <Canvas g={graph} change={(g) => change({ ...e, graph: g })} />
+              <Canvas g={graph} change={busy ? undefined : (g) => change({ ...e, graph: g })} />
             ) : mode === "agents" ? (
               <div
                 className="grid"
@@ -408,12 +453,14 @@ export function Lab() {
                       <button
                         className="aspect-square"
                         key={i}
+                        disabled={busy || (c && !Array.from({length:w.size ** 2}, (_, j) => j).some((j) => j !== i && !w.walls.includes(j)))}
+                        aria-label={"Cell " + i + ": " + (c ? "robot" : a ? "dirt" : b ? "wall" : "open")}
                         onClick={() =>
                           change({
                             ...e,
                             world: {
                               ...w,
-                              start: b ? i : c ? 0 : w.start,
+                              start: b ? i : c ? (Array.from({length:w.size ** 2}, (_, j) => j).find((j) => j !== i && !w.walls.includes(j)) ?? i) : w.start,
                               dirt:
                                 !a && !b && !c
                                   ? [...w.dirt, i]

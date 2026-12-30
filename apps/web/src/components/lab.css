@@ -163,3 +163,6 @@
 .lab .labrow>a.active,.lab button.primary{border-color:var(--accent-strong)}
 .lab .labrow>a.active:hover,.lab button.primary:hover{color:white;background:var(--accent)}
 .labgrid .labpanel:first-child{background:#f5f7f1}
+
+/* A run owns its configuration until the response is received. */
+.lab details.labpanel>fieldset{min-width:0;margin:0;padding:0;border:0}

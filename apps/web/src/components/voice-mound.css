@@ -89,3 +89,16 @@
 .voice-mound meter {
   width: 100%;
 }
+.voice-mound-field.glyph-field-compact {
+  min-height: 0;
+  height: 42px;
+  flex: none;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+.glyph-field-compact .voice-mound-row {
+  width: min(100%, 185px);
+  font-size: 8px;
+  line-height: 0.77;
+}

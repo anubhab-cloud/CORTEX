@@ -119,3 +119,43 @@ def test_private_exam_flow(students: tuple[TestClient, TestClient]) -> None:
     )
     assert owner.get(path + "/evidence").json()[0]["reminder"] is None
     assert owner.post(practice, json={"answer": "BFS"}).status_code == 404
+
+
+def test_exam_subquestions_keep_their_own_text_and_marks() -> None:
+    paper = (
+        "Department of CSE\n"
+        "Q. 1(a) Explain breadth-first search. (5 marks)\n"
+        "       Include a worked example.\n"
+        "    (b) Compare DFS with BFS. (8 marks)\n"
+        "Q2. Choose a queue type.\n"
+        "a) FIFO\nb) LIFO"
+    )
+    assert excerpts(paper, "pyq") == [
+        "Q. 1(a) Explain breadth-first search. (5 marks) Include a worked example.",
+        "(b) Compare DFS with BFS. (8 marks)",
+        "Q2. Choose a queue type. a) FIFO b) LIFO",
+    ]
+
+
+def test_exam_labels_without_a_full_stop_and_cover_pages() -> None:
+    assert excerpts(
+        "Question 3 Explain the graph.\n4 (a) Define a tree.\n5b) Draw a queue.", "pyq"
+    ) == [
+        "Question 3 Explain the graph.",
+        "4 (a) Define a tree.",
+        "5b) Draw a queue.",
+    ]
+    assert (
+        excerpts("2025 Engineering examination\n30 minutes\n(a) Attendance", "pyq")
+        == []
+    )
+
+
+def test_pdf_line_wrap_after_number_does_not_make_a_phantom_question() -> None:
+    assert excerpts("Q1\n(a) Draw a graph.\n(b) Trace BFS.", "pyq") == [
+        "Q1 (a) Draw a graph.",
+        "(b) Trace BFS.",
+    ]
+    assert excerpts("Q1\nChoose one option.\na) FIFO\nb) LIFO", "pyq") == [
+        "Q1 Choose one option. a) FIFO b) LIFO",
+    ]

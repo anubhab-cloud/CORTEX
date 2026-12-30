@@ -1,0 +1,12 @@
+.browser-dictation { display:grid; gap:6px; width:100%; min-width:0; color:var(--ink); font-size:.78rem; text-align:left }
+.browser-dictation .dictation-actions { display:flex; flex-wrap:wrap; align-items:center; gap:5px }
+.browser-dictation.browser-dictation button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:0; width:auto; min-height:38px; height:auto; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); font-size:.78rem; line-height:1.35; font-weight:600; cursor:pointer; }
+.browser-dictation.browser-dictation button:hover:not(:disabled) { background:var(--accent-soft); color:var(--ink); }
+.browser-dictation.browser-dictation button:disabled { opacity:.6; cursor:not-allowed; }
+.browser-dictation .dictation-start { justify-self:start; }
+.browser-dictation .dictation-consent { padding:9px; border:1px solid var(--line); background:var(--surface); border-radius:8px; }
+.browser-dictation p { margin:0 0 4px; font-size:.76rem; line-height:1.5; color:var(--ink); }
+.browser-dictation .dictation-status { color:var(--muted); }
+.dictation-listening { color:var(--accent-strong); font-weight:650; }
+@media(max-width:520px) { .browser-dictation.browser-dictation button { min-height:44px; } }
+.browser-dictation { margin:4px 0; }

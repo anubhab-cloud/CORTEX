@@ -19,9 +19,12 @@ for (const width of [360, 1440]) {
     await expect(panel).toContainText("Public guidance only");
     await panel.getByRole("button", { name: "What is CORTEX?" }).click();
     await expect(panel).toContainText("academic workspace");
+    await expect(panel.locator(".guide-input-visual")).toHaveAttribute("data-mode","text");
+    await expect(panel.locator(".guide-input-visual")).toHaveAttribute("data-drafting","false");
     await panel
       .getByLabel("Ask Nova")
       .fill("Tell me my exam progress and grades");
+    await expect(panel.locator(".guide-input-visual")).toHaveAttribute("data-drafting","true");
     await panel.getByRole("button", { name: "Send guide question" }).click();
     await expect(panel).toContainText("cannot access your profile");
     await expect(
@@ -173,7 +176,7 @@ test("voice glyph design reflects unavailable provider without fake recording", 
   ).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/live");
-  const mound = page.locator(".voice-mound");
+  const mound = page.locator(".voice-mound:not(.browser-voice-panel)");
   await expect(mound).toContainText("Voice unavailable");
   await expect(mound).toContainText("Connect a voice provider");
   await expect(mound).toHaveAttribute("data-listening", "false");
@@ -189,4 +192,37 @@ test("voice glyph design reflects unavailable provider without fake recording", 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
   await mound.screenshot({ path: "/tmp/cortex-voice-mound.png" });
+});
+
+test("account mode preserves email but never reveals password by default", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 650 });
+  await page.goto("/workspace");
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .waitFor();
+  await page.getByLabel("Email", { exact: true }).fill("visitor@example.test");
+  const field = page.getByLabel("Password", { exact: true });
+  await field.fill("unique-example-credentials");
+  await expect(field).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show typed characters" }).click();
+  await expect(field).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByLabel("Email", { exact: true })).toHaveValue(
+    "visitor@example.test",
+  );
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute(
+    "type",
+    "password",
+  );
+  await page.getByRole("button", { name: /Open journey guide/ }).click();
+  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  await panel
+    .getByRole("button", { name: "How do I recover my account?" })
+    .click();
+  await expect(panel).toContainText("Select Reset password");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 });

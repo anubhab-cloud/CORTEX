@@ -150,7 +150,9 @@ test("locales and full screen draft", async ({ page }) => {
   );
   await expect(page.getByLabel("Conversation language")).toHaveValue("kn");
   await expect(page.getByLabel("Send question")).toBeEnabled();
-  await expect(page.getByLabel("Microphone unavailable")).toBeDisabled();
+  const canDictate = await page.evaluate(() => Boolean((window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || (window as Window & { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition));
+  if (canDictate) await expect(page.getByLabel("Dictate question").first()).toBeEnabled();
+  else await expect(page.getByLabel("Microphone unavailable").first()).toBeDisabled();
   await expect(page.locator(".contextLine")).toContainText("Local search");
 });
 test("outage and invalid route", async ({ page }) => {

@@ -2,7 +2,7 @@
 import { Network as HeadingIcon } from "lucide-react";
 import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useLayoutEffect } from "react";
 import { route, useCourse } from "./desk";
 import "./graph.css";
@@ -10,11 +10,12 @@ import "./graph.css";
 export function Graph() {
   const { nodes, catalog, states } = useCourse();
   const requested = useSearchParams().get("topic");
-  const [id, pick] = useState(requested);
+  const router = useRouter();
+  const pick = (id: string) => router.replace("/knowledge?topic=" + encodeURIComponent(id), {scroll:false});
   const [zoom, scale] = useState(1);
   const [list, toggle] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const selected = nodes.find((n) => n.id === id) ?? nodes[0];
+  const selected = nodes.find((n) => n.id === requested) ?? nodes[0];
   const map = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const view = map.current;
@@ -28,7 +29,7 @@ export function Graph() {
       );
     }
   }, [selected?.id, zoom, list]);
-  if (!selected) return <p>No enrolled topics.</p>;
+  if (!selected) return <div className="academic"><WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic prerequisites" title="Knowledge map" description="No enrolled topics are available yet."/><Link className="btn" href="/settings">Choose subjects</Link></div>;
   const edges = catalog.graph.edges.filter(
     (e) => states.has(e.source) && states.has(e.target),
   );
@@ -79,7 +80,7 @@ export function Graph() {
           Follow the arrows from a prerequisite to its next topic. A check marks
           completion.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!list && (
             <>
               <button
@@ -90,7 +91,7 @@ export function Graph() {
               >
                 −
               </button>
-              <button className="link" onClick={() => scale(1)}>
+              <button title="Reset zoom" className="link" onClick={() => scale(1)}>
                 {Math.round(zoom * 100)}%
               </button>
               <button
@@ -130,7 +131,7 @@ export function Graph() {
             tabIndex={0}
             onPointerDown={(e) => {
               if (
-                e.pointerType !== "mouse" ||
+                e.pointerType !== "mouse" || e.button !== 0 || !e.isPrimary ||
                 (e.target as Element).closest("button")
               )
                 return;
@@ -142,6 +143,8 @@ export function Graph() {
               };
             }}
             onLostPointerCapture={() => (drag.current = null)}
+            onPointerCancel={() => (drag.current = null)}
+            onPointerUp={() => (drag.current = null)}
             onPointerMove={(e) => {
               if (drag.current)
                 e.currentTarget.scrollTo(

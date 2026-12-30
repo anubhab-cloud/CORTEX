@@ -34,6 +34,7 @@ export function LandingLab() {
           return <g key={v.id} className={state}><circle cx={v.x} cy={v.y} r={17}/><text x={v.x} y={v.y+4} textAnchor="middle">{v.id}</text></g>;
         })}
       </svg>
+      <div className="lab-mini-legend" aria-label="Graph legend"><span><i className="queued" aria-hidden="true"/> Queued</span><span><i className="visited" aria-hidden="true"/> Visited</span><span><i className="waiting" aria-hidden="true"/> Unvisited</span></div>
       <div className="lab-mini-queue"><span>FIFO queue</span><div>{frame.queue.length ? frame.queue.map(id=><span key={id}>{id}</span>) : <span>Empty</span>}</div></div>
       <p className="lab-mini-message" aria-live="polite">{frame.message}</p>
       <div className="lab-mini-actions">

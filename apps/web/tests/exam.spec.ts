@@ -176,3 +176,15 @@ test("Timed mock exam saves answers and resumes on reload", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("A failed unfinished exam lookup can be retried without starting another exam", async ({page}) => {
+  const pattern = "**/api/v1/quizzes/active";
+  await page.route(pattern, (route) => route.abort());
+  await page.goto("/exam");
+  await expect(page.getByRole("button", {name:"Retry exam check"})).toBeVisible();
+  await page.getByRole("checkbox", { name: /breadth.first/i }).check();
+  await expect(page.getByRole("button", {name:"Start quiz", exact:true})).toBeDisabled();
+  await page.unroute(pattern);
+  await page.getByRole("button", {name:"Retry exam check"}).click();
+  await expect(page.getByRole("button", {name:"Start quiz", exact:true})).toBeEnabled();
+});

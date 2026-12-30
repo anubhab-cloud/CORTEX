@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowUp,
   Copy,
@@ -24,6 +25,8 @@ import { activeLab } from "./lab";
 import { Card, Rich } from "./responses";
 import { RunTrail } from "./run-trail";
 import { PromptTextarea } from "./prompt-textarea";
+import { BrowserDictation, dictationLocale } from "./browser-dictation";
+import { ReadAloud } from "./read-aloud";
 import "./chat.css";
 
 interface Props {
@@ -92,11 +95,12 @@ export function Chat({
     runId = useRef(""),
     stopping = useRef(false);
   const inspection = useRef(0);
-  const end = useRef<HTMLFormElement>(null);
+  const activeQuestion = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (pending || messages.length)
-      end.current?.scrollIntoView({ block: "nearest" });
-  }, [pending, messages.length]);
+    // Move to the question once, not to the composer when a long answer arrives
+    // or when the reader requests earlier messages.
+    if (pending) activeQuestion.current?.scrollIntoView({ block: "nearest" });
+  }, [pending]);
   const revision = useRef(0);
   const topicId =
     typeof window === "undefined"
@@ -211,7 +215,7 @@ export function Chat({
     }
   }
   async function send(question: string) {
-    if (!question.trim() || running || controller.current) return;
+    if (!question.trim() || loading || running || controller.current) return;
     fail("");
     notify("");
     inspection.current++;
@@ -226,6 +230,14 @@ export function Chat({
     let id = thread;
     let pendingEvents: Models["PublicEvent"][] = [];
     let frame: number | undefined;
+    function recoverDraft() {
+      // Keep anything the student typed while the previous answer streamed.
+      if (field.current && !field.current.value.trim()) {
+        setDraft(question);
+        return true;
+      }
+      return false;
+    }
     function flushEvents() {
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
@@ -257,16 +269,15 @@ export function Chat({
           topic: !privateSubject && topicId ? current?.id : undefined,
           subject: privateSubject ? null : params.get("subject"),
           personal_subject_id: privateSubject || null,
-          use_ai: !privateSubject && mode !== "local",
-          advanced: !privateSubject && mode === "advanced",
+          use_ai: effectiveMode !== "local",
+          advanced: effectiveMode === "advanced",
         },
         account.id,
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
         (event) => {
           runId.current = event.run_id;
           if (event.status === "cancelled" && !stopping.current) {
-            notify("Connection interrupted. Your draft is ready to retry.");
-            setDraft(question);
+            notify(recoverDraft() ? "Connection interrupted. Your question is ready to retry." : "Connection interrupted. Your new draft was kept.");
           }
           pendingEvents.push(event);
           // Preserve every ordered event while limiting React work to one
@@ -281,7 +292,7 @@ export function Chat({
     } catch (e) {
       if (!stopping.current) {
         report(e);
-        setDraft(question);
+        recoverDraft();
       }
     } finally {
       flushEvents();
@@ -317,6 +328,10 @@ export function Chat({
   }
   async function inspect(id: string) {
     const ticket = ++inspection.current;
+    if (events[0]?.run_id === id) {
+      trace([]);
+      return;
+    }
     try {
       const result = await access<Models["PublicEvent"][]>("/runs/" + id + "/events");
       if (ticket === inspection.current) {
@@ -331,6 +346,7 @@ export function Chat({
   const partialAnswer = events.filter((e) => e.kind === "answer.delta").map((e) => e.payload.delta).join("");
   const available =
     status && ["configured", "reachable"].includes(status.state);
+  const effectiveMode = privateSubject || !available ? "local" : mode;
   return (
     <div className="conversation">
       <div className="chatBar">
@@ -410,7 +426,7 @@ export function Chat({
       </details>
       <div className="contextLine">
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
-        <span className="chat-mode"><i aria-hidden="true"/>{mode === "local" ? "Local search" : mode === "advanced" ? "Advanced Gemini" : "Gemini"}</span>
+        <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "advanced" ? "Advanced Gemini" : "Gemini"}</span>
       </div>
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
@@ -419,8 +435,8 @@ export function Chat({
           <h2>What are you learning?</h2>
           <p className="my-3">
             {available
-              ? "Choose local tools or opt in to Gemini below."
-              : "Gemini is unavailable. Search course passages and use your workspace tools locally."}
+              ? "Ask for a worked example, compare two ideas, or pick a question below."
+              : "Start with a course question. You can check the passages behind a course answer."}
           </p>
           <div className="idea-list">{suggestions.map((q) => (
             <button
@@ -439,6 +455,7 @@ export function Chat({
       {more && messages.length > 0 && (
         <button
           className="link"
+          disabled={loading || running}
           onClick={() => refresh(thread, messages.length)}
         >
           Earlier messages
@@ -463,14 +480,17 @@ export function Chat({
               />
             ))}
             <div className="chatTools">
+              <ReadAloud compact text={m.body} locale={dictationLocale(language === "auto" ? profile.language : language)}/>
               <button
                 aria-label="Copy response"
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(m.body)
-                    .then(() => notify("Copied"))
-                    .catch(report)
-                }
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(m.body);
+                    notify("Copied");
+                  } catch {
+                    notify("Clipboard unavailable. Select the answer text to copy it.");
+                  }
+                }}
               >
                 <Copy size={15} />
               </button>
@@ -500,9 +520,10 @@ export function Chat({
               )}
               <button
                 disabled={running}
+                aria-expanded={!running && eventRun === m.run_id}
                 onClick={() => void inspect(m.run_id)}
               >
-                Inspect run
+                {!running && eventRun === m.run_id ? "Hide run activity" : "Inspect run"}
               </button>
             </div>
             {!running && eventRun === m.run_id && <RunTrail events={events}/>}
@@ -511,7 +532,7 @@ export function Chat({
       )}
       {pending && (
         <>
-          <p className="question">{pending}</p>
+          <p ref={activeQuestion} className="question">{pending}</p>
           <div className="streaming-response">
             <RunTrail events={events} live />
             {partialAnswer && <div className="answer-reading"><Rich text={partialAnswer}/></div>}
@@ -519,18 +540,18 @@ export function Chat({
           </div>
         </>
       )}
-      {thread && !running && messages.length > 0 && (
+      {thread && !running && messages.length > 0 && current && (
         <button
           className="link"
           onClick={() => {
-            setDraft("Show prerequisites for this topic");
+            setDraft("Show prerequisites for " + current.title);
             field.current?.focus();
           }}
         >
           Explore prerequisites →
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="chat-alert" role="alert"><strong>Couldn’t finish</strong> {error}</p>}
       {notice && <p role="status">{notice}</p>}
       <details>
         <summary>Privacy & provider</summary>
@@ -541,15 +562,12 @@ export function Chat({
           limited recent Gemini history. Saved notes stay local. Avoid personal
           data.
         </p>
-        <p>
-          {status?.model} · {status?.retrieval} · {status?.state} ·{" "}
-          {status?.chunks} indexed sections
-        </p>
+        {status && <p>{[status.model, status.retrieval, status.state, typeof status.chunks === "number" ? `${status.chunks} indexed sections` : null].filter(Boolean).join(" · ")}</p>}
         <select
           className="field"
           aria-label="Response mode"
-          value={mode}
-          disabled={running}
+          value={effectiveMode}
+          disabled={running || !!privateSubject}
           onChange={(e) => select(e.target.value)}
         >
           <option value="local">Local tools and search</option>
@@ -560,9 +578,10 @@ export function Chat({
             Advanced Gemini
           </option>
         </select>
+        <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external Gemini tutoring is not used." : available ? "Choose Gemini only if you want to send the described course context to the provider." : "Gemini is not connected. Local course search and study tools remain available."}</p>
+        {error && effectiveMode !== "local" && <button className="link" type="button" onClick={() => {select("local"); fail(""); notify("Local search selected. Review your draft and send again."); field.current?.focus();}}>Switch to local search</button>}
       </details>
       <form
-        ref={end}
         className="composer"
         onSubmit={(e) => {
           e.preventDefault();
@@ -598,18 +617,21 @@ export function Chat({
             if (
               e.key === "Enter" &&
               !e.shiftKey &&
-              !e.nativeEvent.isComposing
+              !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229
             ) {
               e.preventDefault();
               void send(draft);
             }
           }}
         />
+        <BrowserDictation locale={language === "auto" ? profile.language : language} disabled={running || loading} onTranscript={text => {
+          const existing = field.current?.value ?? draft;
+          setDraft([existing.trimEnd(), text].filter(Boolean).join(" ").slice(0, 2000));
+          field.current?.focus();
+        }} />
         <div className="composer-actions">
           <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":"Course sources"}</span></div>
-          <button type="button" disabled aria-label="Attachments unavailable" title="Use the document library to add sources">
-            <Paperclip size={18} />
-          </button>
+          <Link href="/live#documents" aria-label="Open private notes library" className="composer-library-link" title="Upload or search private PDFs in the notes library" onClick={close}><Paperclip size={17} aria-hidden="true"/><span>PDFs</span></Link>
           <select
             aria-label="Conversation language preference"
             value={language}
@@ -622,9 +644,6 @@ export function Chat({
               </option>
             ))}
           </select>
-          <button type="button" disabled aria-label="Microphone unavailable" title="Use the live studio for microphone features">
-            <Mic size={18} />
-          </button>
           {running ? (
             <button
               type="button"
@@ -645,7 +664,8 @@ export function Chat({
           )}
         </div>
       </form>
-      <div className="composer-footnote"><span>Enter to send · Shift+Enter for a new line</span><span>{draft.length}/2000 <ChevronRight size={12} aria-hidden="true"/></span></div>
+      <p className="composer-source-help">Upload or search PDFs in the <Link href="/live#documents" onClick={close}>notes library</Link>. To use them as assistant sources, add them to a <Link href="/exam" onClick={close}>private subject</Link> first.</p>
+      <div className="composer-footnote"><span>Enter to send · Shift+Enter for a new line</span><Link className="voice-studio-link" href="/live" onClick={close}>Voice studio <Mic size={12} aria-hidden="true"/></Link><span>{draft.length}/2000 <ChevronRight size={12} aria-hidden="true"/></span></div>
     </div>
   );
 }

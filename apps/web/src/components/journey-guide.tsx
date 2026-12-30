@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ArrowUp, LockKeyhole, X } from "lucide-react";
+import { GlyphField } from "./voice-mound";
+import { BrowserDictation } from "./browser-dictation";
+import { ReadAloud } from "./read-aloud";
 import "./journey-guide.css";
 
 type Stage =
@@ -116,7 +119,7 @@ function respond(
     };
   if (stage === "guest") {
     if (
-      /\b(my|me|mine|mera|meri|profile|progress|history|grades?|marks?|account data|personal|results?)\b/.test(
+      /\b(profile|progress|history|grades?|marks?|account data|personal|results?|mera|meri)\b/.test(
         q,
       ) &&
       !/\b(create|register|sign up|sign in|login)\b/.test(q)
@@ -164,6 +167,21 @@ function respond(
     )
       return {
         text: "Personalized study help is locked until you've signed in and finished setting up your workspace.",
+      };
+    if (stage !== "recovery-code" && /\b(forgot|recover|reset)\b/.test(q))
+      return {
+        text: "Select Reset password below the account form. You'll need the registered email and your saved recovery code. Enter both only in the form, never in Nova.",
+      };
+    if (stage !== "recovery-code" && /\b(sign in|login|log in)\b/.test(q))
+      return {
+        text: "Select Sign in on the account form if you've already registered. Use your existing email and password.",
+      };
+    if (
+      stage !== "recovery-code" &&
+      /\b(register|sign up|create account)\b/.test(q)
+    )
+      return {
+        text: "Select Create account if you're new to CORTEX. Use a unique password with at least 15 characters.",
       };
     return { text: accountHelp[stage] };
   }
@@ -280,6 +298,9 @@ export function JourneyGuide({
   study?: StudyContext;
 }) {
   const path = usePathname();
+  // The full study assistant already owns its input surface; a second floating
+  // chatbot there would obscure the send/stop controls at some viewport sizes.
+  if (stage === "workspace" && path === "/assistant") return null;
   return (
     <GuidePanel
       key={stage + ":" + path + ":" + step}
@@ -337,7 +358,8 @@ function GuidePanel({
     if (!clean) return;
     // Don't retain sensitive-looking input in the conversation.
     const sensitive =
-      /\b(password|recovery code|otp|token|secret)\s*[:=]/i.test(clean);
+      /\b(password|recovery code|otp|token|secret)\s*[:=]/i.test(clean) ||
+      /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(clean);
     setHistory((old) => [
       ...old.slice(-11),
       {
@@ -421,6 +443,7 @@ function GuidePanel({
                 <p className="guide-question">{entry.question}</p>
                 <div className="guide-reply">
                   {entry.answer.text}
+                  <ReadAloud text={entry.answer.text} compact/>
                   {entry.answer.link && (
                     <Link
                       href={entry.answer.link[1]}
@@ -451,21 +474,38 @@ function GuidePanel({
               ask(draft);
             }}
           >
-            <input
-              aria-label="Ask Nova"
-              placeholder="Ask about this stage…"
-              value={draft}
-              maxLength={240}
-              onChange={(e) => setDraft(e.target.value)}
-              autoComplete="off"
-            />
-            <button
-              aria-label="Send guide question"
-              type="submit"
-              disabled={!draft.trim()}
+            <div
+              className="guide-input-visual"
+              data-mode="text"
+              data-drafting={Boolean(draft.trim())}
             >
-              <ArrowUp size={19} />
-            </button>
+              <div className="guide-input-label">
+                <strong>Nova glyph input</strong>
+                <span>{draft.trim() ? "Draft ready" : "Text mode"}</span>
+              </div>
+              <GlyphField
+                compact
+                level={Math.min(1, draft.trim().length / 72)}
+              />
+            </div>
+            <BrowserDictation onTranscript={text => setDraft(previous => [previous.trimEnd(), text].filter(Boolean).join(" ").slice(0, 240))} />
+            <div className="guide-input-row">
+              <input
+                aria-label="Ask Nova"
+                placeholder="Ask about this stage…"
+                value={draft}
+                maxLength={240}
+                onChange={(e) => setDraft(e.target.value)}
+                autoComplete="off"
+              />
+              <button
+                aria-label="Send guide question"
+                type="submit"
+                disabled={!draft.trim()}
+              >
+                <ArrowUp size={19} />
+              </button>
+            </div>
           </form>
           <small className="guide-note">
             On-device guide · Never share private credentials.
@@ -475,7 +515,11 @@ function GuidePanel({
       <button
         type="button"
         className="guide-launch"
-        aria-label={open ? "Hide journey guide · Need a hand? Ask Nova" : "Open journey guide · Need a hand? Ask Nova"}
+        aria-label={
+          open
+            ? "Hide journey guide · Need a hand? Ask Nova"
+            : "Open journey guide · Need a hand? Ask Nova"
+        }
         aria-expanded={open}
         aria-controls={open ? "journey-guide-panel" : undefined}
         ref={launcher}

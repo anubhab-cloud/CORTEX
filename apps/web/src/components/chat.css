@@ -261,3 +261,24 @@
 .run-log li {display:flex;gap:9px;align-items:baseline;padding:3px 0;font-size:.8rem;color:var(--ink)}
 .run-log small {margin-left:auto;white-space:nowrap}
 .conversation .response .evidence-entry summary:focus-visible,.run-log summary:focus-visible {outline:2px solid var(--accent-strong);outline-offset:2px}
+
+/* Keep response actions legible and tappable below long mobile answers. */
+.conversation .chatTools {flex-wrap:wrap;gap:2px}
+.conversation .chatTools button {min-width:44px;min-height:44px;border-radius:8px}
+.conversation .chatTools button[aria-expanded=true] {color:var(--accent-strong);background:var(--accent-soft)}
+.conversation .chat-alert {border-inline-start:3px solid var(--accent-strong);padding:8px 12px;background:var(--surface-soft);color:var(--ink)}
+.conversation .chat-alert strong {display:block}
+.conversation .run-log .run-chunk-count {font-size:.78rem;color:var(--muted)}
+@media(max-width:520px) {
+  .conversation .composer textarea {font-size:16px}
+  .conversation .composer-actions .send {min-width:44px;min-height:44px}
+}
+.composer-footnote .voice-studio-link{display:inline-flex;gap:4px;align-items:center;color:var(--accent-strong);font-weight:650;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.composer-footnote{flex-wrap:wrap;gap:4px 10px}.composer-footnote .voice-studio-link{min-height:44px}}
+
+.composer-actions .composer-library-link {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;color:var(--accent-strong);font-size:.76rem;font-weight:650;flex:none}
+.composer-actions .composer-library-link:hover {background:var(--accent-soft)}
+.composer-source-help,.conversation details .chat-provider-note {font-size:.76rem;line-height:1.5;color:var(--muted)}
+.composer-source-help {margin:4px 0 0}
+.composer-source-help a {color:var(--accent-strong);text-decoration:underline;text-underline-offset:2px;font-weight:650}
+@media(max-width:520px){.composer-actions .composer-library-link span{display:none}.composer-source-help{font-size:.73rem}}

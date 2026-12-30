@@ -89,6 +89,11 @@ for (const width of [1440, 360, 768])
     ).toBeVisible();
     await button("Search workspace").click();
     await page.getByLabel("Find a page").fill("FIFO");
+    await expect(page.getByRole("link", { name: /FIFO queue/ })).toBeVisible();
+    await page.getByLabel("Find a page").fill("no-match-zzq899");
+    await expect(page.getByRole("link", { name: /FIFO queue/ })).toHaveCount(0);
+    await expect(page.getByText("No matches. Try a topic, page, or keyword.")).toBeVisible();
+    await page.getByLabel("Find a page").fill("FIFO");
     await page.getByRole("link", { name: /FIFO queue/ }).click();
     await expect(button("Reopen topic")).toBeVisible();
     await page.getByLabel("Account settings").click();

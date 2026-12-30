@@ -7,6 +7,8 @@ import {
   BookOpen,
   Check,
   Circle,
+  LockKeyhole,
+  X,
   FileText,
   Network,
   ListChecks,
@@ -94,10 +96,11 @@ export function Figure() {
           <span className="preview-index">0{selected + 1} / 04</span>
         </div>
         <div className="preview-layout">
-          <div className="preview-rail" aria-label="Explore product preview">
+          <div className="preview-rail" role="group" aria-label="Explore product preview">
             {items.map(([Icon, label], i) => (
               <button
                 key={label}
+                type="button"
                 aria-pressed={selected === i}
                 onClick={() => set(i)}
               >
@@ -178,16 +181,17 @@ export function Figure() {
                   <span className="preview-chip">QUICK PRACTICE</span>
                   <h3>Which uses a FIFO queue?</h3>
                 </div>
-                <div className="preview-quiz">
+                <div className="preview-quiz" role="group" aria-label="Choose a queue algorithm">
                   {["Breadth-first search", "Depth-first search"].map(
                     (label, i) => (
                       <button
+                        type="button"
                         aria-pressed={quizChoice === i}
                         key={label}
                         onClick={() => setQuizChoice(i)}
                       >
                         {quizChoice === i ? (
-                          <Check size={16} />
+                          i === 0 ? <Check size={16} aria-hidden="true"/> : <X size={16} aria-hidden="true"/>
                         ) : (
                           <Circle size={16} />
                         )}{" "}
@@ -197,7 +201,7 @@ export function Figure() {
                   )}
                 </div>
                 {quizChoice !== null && (
-                  <p aria-live="polite" className="preview-feedback">
+                  <p aria-live="polite" className={`preview-feedback ${quizChoice === 1 ? "incorrect" : ""}`}>
                     {quizChoice === 0
                       ? "Correct — BFS expands the oldest frontier first."
                       : "Not quite — DFS typically uses a stack."}
@@ -206,7 +210,7 @@ export function Figure() {
               </>
             )}
             <Link href={items[selected][3]} className="preview-open">
-              Open {items[selected][1]} <ArrowUpRight size={15} />
+              <span>Open {items[selected][1]}</span><span className="preview-link-note">{selected === 3 ? "Public demo" : <><LockKeyhole size={12} aria-hidden="true"/> Sign in</>} <ArrowUpRight size={15} aria-hidden="true"/></span>
             </Link>
           </motion.div>
         </div>

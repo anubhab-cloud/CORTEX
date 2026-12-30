@@ -167,7 +167,13 @@ function Protected({ children }: { children: React.ReactNode }) {
         error={error}
       />
     );
-  const nextTopic = snapshot.catalog.graph.nodes.find((node) => snapshot.dashboard.progress.some((p) => p.topic_id === node.id && !p.completed));
+  const progress = new Set((snapshot.dashboard.progress ?? []).filter((p) => !p.completed).map((p)=>p.topic_id));
+  const nextTopic = snapshot.catalog.graph?.nodes?.find((node) => progress.has(node.id));
+  const summary = snapshot.dashboard.summary;
+  // Optional guide personalization must never prevent the study shell from opening.
+  const guideStudy = summary && Number.isFinite(summary.completed) && Number.isFinite(summary.total) && Number.isFinite(profile.minutes)
+    ? {completed: summary.completed, total: summary.total, minutes: profile.minutes, next: nextTopic ? {title: nextTopic.title, id: nextTopic.id} : undefined}
+    : undefined;
   return (
     <Context.Provider
       value={{
@@ -185,7 +191,7 @@ function Protected({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
-      <JourneyGuide key={snapshot.account.id} stage="workspace" study={{completed:snapshot.dashboard.summary.completed,total:snapshot.dashboard.summary.total,minutes:profile.minutes,next:nextTopic ? {title:nextTopic.title,id:nextTopic.id} : undefined}} />
+      <JourneyGuide key={snapshot.account.id} stage="workspace" study={guideStudy} />
     </Context.Provider>
   );
 }

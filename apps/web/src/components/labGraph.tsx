@@ -1,11 +1,11 @@
 "use client";
-import { useState, useId } from "react";
+import { useState, useId, useRef } from "react";
 import { Models } from "@/lib/api";
 export type Exp = Required<Models["Experiment-Output"]>;
 type G = Exp["graph"];
 type R = Models["Snapshot"]["searches"][number];
 export function Canvas({
-  g,
+  g: graph,
   change,
   r,
   index = 0,
@@ -18,7 +18,15 @@ export function Canvas({
   const marker = useId().replaceAll(":", "");
   const [zoom, z] = useState(1),
     [pan, p] = useState([0, 0]),
-    [drag, d] = useState("");
+    [preview, setPreview] = useState<G>();
+  const drag = useRef<{ id: string; x: number; y: number; preview?: G } | undefined>(undefined);
+  const g = preview ?? graph;
+  function endDrag(commit: boolean) {
+    const last = drag.current?.preview;
+    drag.current = undefined;
+    setPreview(undefined);
+    if (commit && last && change) change(last);
+  }
   const s = r?.steps[index],
     path = s?.kind === "finish" ? (r?.path ?? []) : [];
   const point = (id: string) => g.nodes.find((n) => n.id === id)!;
@@ -30,33 +38,37 @@ export function Canvas({
         style={{ touchAction: "none", width: "100%" }}
         viewBox={`${-40 + pan[0]} ${-40 + pan[1]} ${680 / zoom} ${480 / zoom}`}
         onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          d((e.target as SVGElement).closest("g")?.dataset.id ?? " ");
+          drag.current = {id: (e.target as SVGElement).closest("g[data-id]")?.getAttribute("data-id") ?? "", x:e.clientX, y:e.clientY};
         }}
         onPointerMove={(e) => {
-          if (!drag) return;
-          const mat = e.currentTarget.getScreenCTM()!;
-          if (drag === " " || !change)
-            p([pan[0] - e.movementX / mat.a, pan[1] - e.movementY / mat.d]);
-          else {
-            const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-              mat.inverse(),
-            );
-            change({
-              ...g,
-              nodes: g.nodes.map((n) =>
-                n.id !== drag
-                  ? n
-                  : {
-                      ...n,
-                      x: Math.min(600, Math.max(0, q.x)),
-                      y: Math.min(400, Math.max(0, q.y)),
-                    },
-              ),
-            });
+          const current = drag.current;
+          if (!e.isPrimary || !current) return;
+          const mat = e.currentTarget.getScreenCTM();
+          if (!mat) return;
+          if (!current.id || !change) {
+            const dx = (e.clientX-current.x)/mat.a, dy = (e.clientY-current.y)/mat.d;
+            p((old) => [old[0]-dx, old[1]-dy]);
+            current.x=e.clientX;
+            current.y=e.clientY;
+          } else {
+            const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(mat.inverse());
+            const next = {
+              ...graph,
+              nodes: graph.nodes.map((n) => n.id !== current.id ? n : {
+                ...n,
+                x: Math.min(600, Math.max(0, q.x)),
+                y: Math.min(400, Math.max(0, q.y)),
+              }),
+            };
+            current.preview = next;
+            setPreview(next);
           }
         }}
-        onLostPointerCapture={() => d("")}
+        onPointerUp={(e) => { if (e.isPrimary) endDrag(true); }}
+        onPointerCancel={() => endDrag(false)}
+        onLostPointerCapture={() => endDrag(false)}
       >
         <defs>
           <marker
@@ -117,7 +129,7 @@ export function Canvas({
               key={i}
               data-id={i}
               transform={`translate(${n.x} ${n.y})`}
-              style={{ cursor: "grab" }}
+              style={{ cursor: change ? "grab" : "move" }}
             >
               <circle
                 r={active ? 28 : 24}
@@ -144,7 +156,7 @@ export function Canvas({
         })}
       </svg>
       <div className="labrow">
-        <button onClick={() => z(Math.max(0.5, zoom - 0.2))}>−</button>
+        <button aria-label="Zoom graph out" disabled={zoom <= .5} onClick={() => z(Math.max(0.5, zoom - 0.2))}>−</button>
         <button
           onClick={() => {
             z(1);
@@ -153,7 +165,7 @@ export function Canvas({
         >
           Fit
         </button>
-        <button onClick={() => z(Math.min(3, zoom + 0.2))}>+</button>
+        <button aria-label="Zoom graph in" disabled={zoom >= 3} onClick={() => z(Math.min(3, zoom + 0.2))}>+</button>
         <small>Drag to pan · Q frontier · ✓ visited</small>
       </div>
       <details>
@@ -177,6 +189,7 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
     [b, to] = useState("");
   const ids = g.nodes.map((n) => n.id),
     options = ids.map((i) => <option key={i}>{i}</option>);
+  const reverseEdges = g.directed && g.edges.some((e, i) => g.edges.some((t, j) => i !== j && e.a === t.b && e.b === t.a));
   const x = ids.includes(a) ? a : g.start,
     y = ids.includes(b) ? b : g.goal;
   function rename(old: string, id: string) {
@@ -209,10 +222,12 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
         <input
           type="checkbox"
           checked={g.directed}
+          disabled={reverseEdges}
           onChange={() => set({ ...g, directed: !g.directed })}
         />{" "}
         Directed
       </label>
+      {reverseEdges && <small>Remove one edge from each opposite-direction pair to make this graph undirected.</small>}
       <label>
         Heuristic
         <select
@@ -234,11 +249,13 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
           onChange={(e) => input(e.target.value)}
         />
         <button
-          disabled={!/^[\w-]{1,18}$/.test(name) || ids.includes(name)}
+          disabled={ids.length >= 50 || !/^[\w-]{1,18}$/.test(name) || ids.includes(name)}
           onClick={() => {
+            const spots = Array.from({length:54}, (_, i) => ({x:46 + (i%9)*63, y:45 + Math.floor(i/9)*62}));
+            const position = spots.find((p) => g.nodes.every((n) => Math.hypot(n.x-p.x, n.y-p.y) > 45)) ?? {x:300,y:200};
             set({
               ...g,
-              nodes: [...g.nodes, { id: name, x: 300, y: 200, h: 0 }],
+              nodes: [...g.nodes, { id: name, ...position, h: 0 }],
             });
             input("");
           }}
@@ -256,13 +273,14 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
             h
             <input
               type="number"
+              min={0} max={1000000} step={1}
               aria-label={"h " + n.id}
               value={n.h}
               onChange={(e) =>
                 set({
                   ...g,
                   nodes: g.nodes.map((v) =>
-                    v === n ? { ...v, h: Number(e.target.value) } : v,
+                    v === n ? { ...v, h: Math.min(1000000, Math.max(0, Math.trunc(Number(e.target.value) || 0))) } : v,
                   ),
                 })
               }
@@ -295,7 +313,7 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
         </select>
         <button
           disabled={
-            x === y ||
+            g.edges.length >= 150 || x === y ||
             g.edges.some(
               (e) =>
                 (e.a === x && e.b === y) ||
@@ -316,13 +334,14 @@ export function Editor({ g, set }: { g: G; set: (g: G) => void }) {
             {e.a} {g.directed ? "→" : "—"} {e.b}
             <input
               type="number"
+              min={0} max={1000000} step={1}
               aria-label={"Weight " + e.a + e.b}
               value={e.w}
               onChange={(v) =>
                 set({
                   ...g,
                   edges: g.edges.map((t) =>
-                    t === e ? { ...t, w: Number(v.target.value) } : t,
+                    t === e ? { ...t, w: Math.min(1000000, Math.max(0, Math.trunc(Number(v.target.value) || 0))) } : t,
                   ),
                 })
               }

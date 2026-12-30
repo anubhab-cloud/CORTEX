@@ -87,6 +87,10 @@ for (const width of [1440, 768, 360])
     await click("Weighted routes · search");
     await click("End");
     await expect(page.getByText(/cost 4 ·/)).toBeVisible();
+    await click("Edit inputs");
+    await expect(page.getByLabel("Project", {exact:true})).toHaveValue("Weighted routes");
+    await click("Run A*");
+    await expect(page.locator(".replay")).toBeVisible();
     page.once("dialog", (d) => d.accept());
     await click("Delete");
     await expect(page.getByText("No saved experiments here.")).toBeVisible();
@@ -101,6 +105,7 @@ for (const width of [1440, 768, 360])
         await page
           .getByRole("textbox", { name: "facts", exact: true })
           .fill("Completed(Anu,BFS)");
+      if (name === "agents") await page.getByLabel("Grid size").selectOption("2");
       await click("Run " + name);
       await click("End");
       await shot(name);

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme";
 import {
@@ -15,11 +15,11 @@ import {
   LockKeyhole,
   Compass,
   Bookmark,
+  RotateCcw,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Brand } from "@/components/brand";
 import { Figure } from "@/components/figure";
-import { Launcher } from "@/components/assistant";
 import { LandingLab } from "@/components/landing-lab";
 import "./landing.css";
 const pillars = [
@@ -32,7 +32,7 @@ const pillars = [
   [
     Languages,
     "Languages",
-    "Choose a familiar interface language; supported live features depend on configuration.",
+    "Use your preferred language for learning and explore the live studio.",
     "live",
   ],
   [
@@ -59,23 +59,87 @@ const studyPlans = [
   { label: "Practise for an exam", title: "Find the gaps before exam day.", steps: ["Open the public exam-prep demo.", "Attempt the sample questions on your own.", "Review the feedback against each answer."], action: "Explore the exam demo", href: "/demo/exam" },
   { label: "Organise my study", title: "Keep a desk for your course.", steps: ["Sign in or create your own workspace.", "Choose your subjects and daily study target.", "Open your desk to see the next lesson."], action: "Set up my workspace", href: "/workspace" },
 ] as const;
-const examples = {
-  Search:
-    "Which route from A to D uses fewer edges? Draw A → B → D and A → B → C → D.",
-  Logic:
-    "Every lab needs a notebook. Robotics is a lab. What should you bring?",
-  Planning:
-    "You have one hour. Put a 20-minute lesson before a 30-minute practice session.",
-};
+const examples = ["Search", "Logic", "Planning"] as const;
+const labQuestions = {
+  Logic: {
+    title: "Reason from a rule",
+    prompt: "Every lab requires a notebook. Robotics is a lab. What follows?",
+    choices: ["Robotics requires a notebook.", "Robotics may not need a notebook.", "All notebooks belong to Robotics."],
+    correct: 0,
+    explanation: "The general rule applies to Robotics because it belongs to the class of labs.",
+    retry: "Apply the rule to Robotics. It says every lab requires a notebook.",
+  },
+  Planning: {
+    title: "Order the tasks",
+    prompt: "You have an hour. The lesson takes 20 minutes, practice takes 30, and practice depends on the lesson. Which plan is valid?",
+    choices: ["Practice → lesson", "Lesson → practice → 10-minute buffer", "Two practice sessions"],
+    correct: 1,
+    explanation: "The prerequisite is satisfied and 50 of 60 minutes are used, leaving 10 minutes.",
+    retry: "Check both the prerequisite and the one-hour time budget.",
+  },
+} as const;
+
+function MiniQuestion({ topic }: { topic: keyof typeof labQuestions }) {
+  const [answer, setAnswer] = useState<number | null>(null);
+  const question = labQuestions[topic];
+  return (
+    <div className="mini-question">
+      <h3>{question.title}</h3>
+      <p>{question.prompt}</p>
+      <div className="mini-choices" role="group" aria-label="Select your answer">
+        {question.choices.map((choice, index) => (
+          <button key={choice} type="button" aria-pressed={answer === index} onClick={() => setAnswer(index)}>
+            <span aria-hidden="true">{String.fromCharCode(65 + index)}</span>{choice}
+          </button>
+        ))}
+      </div>
+      <p className="mini-answer" role="status">{answer !== null && (
+        answer === question.correct ? <>Correct. {question.explanation}</> : <>Try again. {question.retry}</>
+      )}</p>
+      <div className="mini-question-actions">
+        <button type="button" onClick={() => setAnswer(null)} disabled={answer === null}><RotateCcw size={15} aria-hidden="true"/> Reset</button>
+        <Link href="/lab">Open full lab <ArrowRight size={14} aria-hidden="true"/></Link>
+      </div>
+    </div>
+  );
+}
 export default function Home() {
   const menuButton = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const reducedMotion = useReducedMotion();
   const [menu, setMenu] = useState(false),
     [planIndex, setPlanIndex] = useState(0),
-    [example, setExample] = useState<keyof typeof examples>("Search");
+    [example, setExample] = useState<(typeof examples)[number]>("Search");
   const plan = studyPlans[planIndex];
+  useEffect(() => {
+    if (!menu) return;
+    navRef.current?.querySelector("a")?.focus();
+    const outside = (event: Event) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setMenu(false);
+    };
+    const desktop = window.matchMedia("(min-width: 981px)");
+    const closeDesktop = () => { if (desktop.matches) setMenu(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    desktop.addEventListener("change", closeDesktop);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      desktop.removeEventListener("change", closeDesktop);
+    };
+  }, [menu]);
+
+  function focusAnchor(id: string) {
+    setMenu(false);
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.focus({ preventScroll: true });
+    });
+  }
   return (
-    <div className="landing edition-three" id="top">
-      <header className="landing-header" onKeyDown={(event) => {
+    <div className="landing edition-three" id="top" tabIndex={-1}>
+      <a className="landing-skip" href="#landing-main" onClick={() => focusAnchor("landing-main")}>Skip to content</a>
+      <header ref={headerRef} className="landing-header" onKeyDown={(event) => {
         if (event.key === "Escape" && menu) {
           setMenu(false);
           menuButton.current?.focus();
@@ -84,14 +148,14 @@ export default function Home() {
         <div className="wrap header-inner">
           <Brand />
           <nav
+            ref={navRef}
             id="landing-navigation"
             aria-label="Main navigation"
             className={menu ? "expanded" : ""}
-            onClick={() => setMenu(false)}
           >
-            <a href="#platform">Platform</a>
-            <a href="#how">How It Works</a>
-            <a href="#lab">AI Laboratory</a>
+            <a href="#platform" onClick={() => focusAnchor("platform")}>Platform</a>
+            <a href="#how" onClick={() => focusAnchor("how")}>How It Works</a>
+            <a href="#lab" onClick={() => focusAnchor("lab")}>AI Laboratory</a>
           </nav>
           <div className="header-actions">
             <ThemeToggle />
@@ -111,17 +175,17 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main>
+      <main id="landing-main" tabIndex={-1}>
         <div className="wrap hero" id="preview">
           <div className="hero-topline">
             <span><i /> CORTEX Field Notes</span>
-            <span>Engineering study desk <b aria-hidden="true">/</b> Issue 01</span>
+            <span>Engineering & AI <b aria-hidden="true">/</b> Issue 01</span>
           </div>
           <motion.div
             className="intro"
-            initial={{ y: 12 }}
+            initial={reducedMotion ? false : { y: 12 }}
             animate={{ y: 0 }}
-            transition={{ duration: 0.55 }}
+            transition={{ duration: reducedMotion ? 0 : 0.55 }}
           >
             <div className="edition-eyeline"><Bookmark size={14} aria-hidden="true"/> An academic workspace</div>
             <h1>
@@ -140,7 +204,7 @@ export default function Home() {
               </Link>
             </div>
             <div className="hero-footnote">
-              <span><LockKeyhole size={13} aria-hidden="true"/> No account needed for the sample.</span>
+              <span><LockKeyhole size={13} aria-hidden="true"/> Free to explore the sample. Sign in for your own desk.</span>
             </div>
           </motion.div>
           <div className="hero-product">
@@ -154,12 +218,12 @@ export default function Home() {
           <a href="#how"><small>02</small> Study planner <ArrowRight size={14}/></a>
           <a href="#lab"><small>03</small> Sample lab <ArrowRight size={14}/></a>
         </div>
-        <section id="platform">
+        <section id="platform" tabIndex={-1} aria-label="Tool directory">
           <div className="wrap">
             <div className="section-label"><span>01 / Tool directory</span><span>Five connected tools</span></div>
             <div className="section-lead">
               <h2>The <em>tool directory.</em></h2>
-              <p>Pick a tool for the task in front of you. Your notes and study history stay in your own workspace.</p>
+              <p>Your private workspace connects lessons, practice and revision. Sign in to use the tools below with your own course material.</p>
             </div>
             <div className="pillars">
               {pillars.map(([Icon, title, desc, route], index) => (
@@ -174,7 +238,7 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <section id="how">
+        <section id="how" tabIndex={-1} aria-label="Study planner">
           <div className="wrap plan-spread">
             <div className="plan-intro">
               <span className="eyebrow">02 / Study planner</span>
@@ -188,11 +252,11 @@ export default function Home() {
               <div className="sheet-caption"><span>Study route</span><span>0{planIndex + 1} / 03</span></div>
               <h3>{plan.title}</h3>
               <ol>{plan.steps.map((step,i)=><li key={step}><span aria-hidden="true">0{i + 1}</span>{step}</li>)}</ol>
-              <Link className="sheet-action" href={plan.href}>{plan.action}<ArrowRight size={17} aria-hidden="true"/></Link>
+              <Link className="sheet-action" href={plan.href} onClick={() => { if (plan.href === "#lab") { setExample("Search"); focusAnchor("lab"); } }}>{plan.action}<ArrowRight size={17} aria-hidden="true"/></Link>
             </article>
           </div>
         </section>
-        <section id="lab">
+        <section id="lab" tabIndex={-1} aria-label="Sample laboratory">
           <div className="wrap split">
             <div>
               <div className="eyebrow">03 / AI Laboratory</div>
@@ -203,20 +267,14 @@ export default function Home() {
               </p>
             </div>
             <article className="example">
-              {(Object.keys(examples) as (keyof typeof examples)[]).map((k) => (
-                <button
-                  aria-pressed={k === example}
-                  key={k}
-                  onClick={() => setExample(k)}
-                >
-                  {k}
-                </button>
-              ))}
-              {example === "Search" ? <LandingLab /> : (
-                <motion.p key={example} initial={{ y: 6 }} animate={{ y: 0 }}>
-                  {examples[example]}
-                </motion.p>
-              )}
+              <div className="lab-example-picker" role="group" aria-label="Choose an algorithm example">
+                {examples.map((k) => (
+                  <button type="button" aria-pressed={k === example} aria-controls={`example-${k}`} key={k} onClick={() => setExample(k)}>{k}</button>
+                ))}
+              </div>
+              <div id="example-Search" hidden={example !== "Search"}><LandingLab /></div>
+              <div id="example-Logic" hidden={example !== "Logic"}><MiniQuestion topic="Logic" /></div>
+              <div id="example-Planning" hidden={example !== "Planning"}><MiniQuestion topic="Planning" /></div>
             </article>
           </div>
         </section>
@@ -226,8 +284,7 @@ export default function Home() {
               <div className="eyebrow">Privacy & responsible AI</div>
               <h2>Your own <em>study desk.</em></h2>
               <p>
-                Search course sources locally. Sent messages are saved to your
-                account. Review proposed study changes before confirming.
+                Use course sources to study. In your signed-in workspace, sent messages and study progress are associated with your account. Review proposed study changes before confirming.
               </p>
             </div>
             <div>
@@ -259,29 +316,21 @@ export default function Home() {
             <Link href="/lab">AI Laboratory</Link>
             <Link href="/live">Live studio</Link>
             <Link href="/demo/exam">Exam prep demo</Link>
+            <Link href="/demo">Faculty walkthrough</Link>
           </div>
           <div>
-            <h3>Workspace</h3>
+            <h3>Workspace · Sign in</h3>
             <Link href="/settings">Settings & privacy</Link>
             <Link href="/workspace">Open dashboard</Link>
-            <Launcher />
+            <Link href="/assistant">AI study assistant <LockKeyhole size={13} aria-hidden="true"/></Link>
           </div>
         </div>
         <div className="wrap footer-baseline">
           <span>© CORTEX · Academic project</span>
-          <span>End of field notes / 01</span>
+          <span>Built for engineering students</span>
           <a
             href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({
-                top: 0,
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-                  .matches
-                  ? "instant"
-                  : "smooth",
-              });
-            }}
+            onClick={() => focusAnchor("top")}
           >
             Back to top ↑
           </a>

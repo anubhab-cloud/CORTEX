@@ -3,12 +3,65 @@
 import { Mic, MicOff, AudioLines } from "lucide-react";
 import "./voice-mound.css";
 
-const rows = 11;
-const cols = 35;
 const glyphs = [".", ":", "+", "i", "x", "o", "O", "#"];
 // Deterministic glyph field derived from microphone RMS, not an animated recording demo.
 function hash(x: number, y: number) {
   return Math.abs(Math.sin(x * 19.7 + y * 37.2) * 10000) % 1;
+}
+
+export function GlyphField({
+  level = 0,
+  compact = false,
+}: {
+  level?: number;
+  compact?: boolean;
+}) {
+  const rows = compact ? 7 : 11;
+  const cols = compact ? 25 : 35;
+  const intensity = Math.min(1, Math.max(0, level));
+  return (
+    <div
+      className={"voice-mound-field" + (compact ? " glyph-field-compact" : "")}
+      aria-hidden="true"
+    >
+      {Array.from({ length: rows }, (_, y) => (
+        <div
+          className="voice-mound-row"
+          key={y}
+          style={{ gridTemplateColumns: "repeat(" + cols + ", minmax(0,1fr))" }}
+        >
+          {Array.from({ length: cols }, (_, x) => {
+            const dx = (x - (cols - 1) / 2) / (cols / 2);
+            const envelope = Math.exp(-dx * dx * (4.2 - intensity * 1.8));
+            const height =
+              (compact ? 2.5 + intensity * 3.5 : 3.2 + intensity * 6.8) *
+              envelope;
+            const distance = rows - 1 - y;
+            const density =
+              distance <= height
+                ? Math.max(0, (1 - distance / Math.max(0.5, height)) * envelope)
+                : 0;
+            const random = hash(x, y);
+            const strength = Math.min(1, density * (0.7 + random * 0.6));
+            return (
+              <span
+                key={x}
+                style={{
+                  opacity: strength > 0.06 ? 0.2 + strength * 0.8 : 0.055,
+                }}
+              >
+                {
+                  glyphs[
+                    Math.min(glyphs.length - 1, Math.floor(strength * 7.8))
+                  ]
+                }
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function VoiceMound({
@@ -42,44 +95,14 @@ export function VoiceMound({
     <div className="voice-mound" data-listening={listening}>
       <div className="voice-mound-header">
         <span>
-          <Icon size={16} aria-hidden="true" /> Voice input
+          <Icon size={16} aria-hidden="true" /> Glyph voice input
         </span>
         <span className="voice-mound-state">
           <i aria-hidden="true" />
           {status}
         </span>
       </div>
-      <div className="voice-mound-field" aria-hidden="true">
-        {Array.from({ length: rows }, (_, y) => (
-          <div className="voice-mound-row" key={y}>
-            {Array.from({ length: cols }, (_, x) => {
-              const dx = (x - (cols - 1) / 2) / (cols / 2);
-              const envelope = Math.exp(-dx * dx * (4.2 - level * 1.8));
-              const height = (1.4 + level * 7.8) * envelope;
-              const density = Math.max(
-                0,
-                1 - Math.abs(rows - 1 - y) / Math.max(0.5, height),
-              );
-              const random = hash(x, y);
-              const strength = Math.min(1, density * (0.7 + random * 0.6));
-              return (
-                <span
-                  key={x}
-                  style={{
-                    opacity: strength > 0.06 ? 0.2 + strength * 0.8 : 0.055,
-                  }}
-                >
-                  {
-                    glyphs[
-                      Math.min(glyphs.length - 1, Math.floor(strength * 7.8))
-                    ]
-                  }
-                </span>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <GlyphField level={level} />
       <div className="voice-mound-transcript">
         <span>Live transcript</span>
         <p>
