@@ -34,3 +34,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Landing edition 02 (30 December)
+- [21st.dev Navbar with Theme Toggle](https://dev.21st.dev/%40shadcnui-blocks/components/navbar-02) (MIT) and [Header Navbar](https://mcp.21st.dev/%40karthikmudunuri/components/header-02) (MIT) informed the desktop rail, separate theme control and responsive disclosure. The JSX and CSS are original implementations; no gated source copied.
+- Cortex Fold is an original scalable faceted monogram (the outer open polygon and nested folded facets stand for a connected study workflow), used both in icon.svg and shared Brand. No third-party logo or stock AI icon.
+- Editorial typographic hero, numbered tool index and compact split CTA are project-specific designs, retaining the existing interactive preview and routes.

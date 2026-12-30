@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme";
 import {
@@ -12,11 +12,7 @@ import {
   Network,
   FlaskConical,
   ListChecks,
-  ShieldCheck,
-  Sparkles,
-  Layers3,
   ChevronDown,
-  Compass,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Brand } from "@/components/brand";
@@ -64,106 +60,106 @@ const examples = {
     "You have one hour. Put a 20-minute lesson before a 30-minute practice session.",
 };
 export default function Home() {
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false),
     [example, setExample] = useState<keyof typeof examples>("Search");
   return (
     <div className="landing" id="top">
-      <header>
-        <div className="wrap">
+      <header className="landing-header">
+        <div className="wrap header-inner">
           <Brand />
           <nav
+            id="landing-navigation"
+            aria-label="Main navigation"
             className={menu ? "expanded" : ""}
             onClick={() => setMenu(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && menu) {
+                setMenu(false);
+                menuButton.current?.focus();
+              }
+            }}
           >
             <a href="#platform">Platform</a>
             <a href="#how">How It Works</a>
             <a href="#lab">AI Laboratory</a>
           </nav>
-          <Link className="btn" href="/workspace">
-            Get Started <ArrowUpRight size={17} />
-          </Link>
-          <ThemeToggle />
-          <button
-            className="menu"
-            aria-label="Menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
+          <div className="header-actions">
+            <ThemeToggle />
+            <Link className="btn header-start" href="/workspace">
+              Get Started <ArrowUpRight size={16} />
+            </Link>
+            <button
+              ref={menuButton}
+              className="menu"
+              aria-label={menu ? "Close menu" : "Menu"}
+              aria-controls="landing-navigation"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
       </header>
       <main>
         <div className="wrap hero">
+          <div className="hero-topline">
+            <span><i /> Academic workspace</span>
+            <span>For engineering students <span aria-hidden="true">/</span> 01</span>
+          </div>
           <motion.div
             className="intro"
             initial={{ y: 12 }}
             animate={{ y: 0 }}
             transition={{ duration: 0.55 }}
           >
-            <div className="eyebrow">CORTEX / THE LEARNING DESK</div>
             <h1>
-              Make sense of
-              <br />
-              what you <em>learn.</em>
+              From the lecture<br className="hero-break" />{" "}
+              to the <em>exam.</em>
             </h1>
             <p>
-              A connected study desk for engineering students. Ask questions,
-              trace your sources, run experiments, and prepare for your next
-              exam.
+              Keep your course material, questions and practice in one place.
+              Understand a concept, work through it, then see what needs revision.
             </p>
             <div className="actions">
-              <Link className="btn" href="/workspace">
-                Enter Workspace <ArrowRight size={18} />
+              <Link className="btn primary-start" href="/workspace">
+                <span>Enter Workspace</span><span className="arrow-box"><ArrowRight size={17} /></span>
               </Link>
-              <Link className="btn secondary" href="/demo/exam">
-                Try Exam Prep <ArrowRight size={16} />
+              <Link className="btn secondary exam-start" href="/demo/exam">
+                Try Exam Prep <ArrowUpRight size={17} />
               </Link>
             </div>
             <div className="hero-footnote">
-              <span>
-                <Layers3 size={14} /> One connected desk
-              </span>
-              <span>
-                <ShieldCheck size={14} /> Private workspace
-              </span>
-              <span>
-                <Sparkles size={14} /> Evidence-first assistant
-              </span>
+              <span>Course-grounded answers.</span>
+              <span>Progress that belongs to you.</span>
             </div>
           </motion.div>
-          <Figure />
+          <div className="hero-product">
+            <div className="product-label"><span>Inside CORTEX</span><span>Interactive preview <ArrowUpRight size={13}/></span></div>
+            <Figure />
+          </div>
         </div>
         <div className="landing-index wrap">
-          <span>
-            <Compass size={16} /> Designed for real study sessions.
-          </span>
-          <a href="#platform">
-            Explore the workspace <ChevronDown size={16} />
-          </a>
-          <span>01 — 05 / Tools</span>
+          <span><i /> Use the sample desk above to explore.</span>
+          <a href="#platform">Explore the workspace <ChevronDown size={16}/></a>
+          <span>Five study tools</span>
         </div>
         <section id="platform">
           <div className="wrap">
-            <div className="eyebrow">The platform</div>
-            <h2>
-              A whole study workflow.
-              <br />
-              <em>One desk.</em>
-            </h2>
-            <p>
-              A lecture ends. Your notes are in one app, practice questions in
-              another. CORTEX brings five parts of studying together so you can
-              pick up where you left off.
-            </p>
+            <div className="section-label"><span>01 / The workspace</span><span>Built around your coursework</span></div>
+            <div className="section-lead">
+              <h2>Everything between<br /> <em>class and revision.</em></h2>
+              <p>Open the tool you need. Your notes, study history and revision queue stay connected to your account.</p>
+            </div>
             <div className="pillars">
-              {pillars.map(([Icon, title, desc, route]) => (
+              {pillars.map(([Icon, title, desc, route], index) => (
                 <Link key={title} href={"/" + route}>
-                  <Icon />
-                  <h3>
-                    {title} <ArrowUpRight size={16} />
-                  </h3>
+                  <span className="pillar-number">0{index + 1}</span>
+                  <span className="pillar-icon"><Icon size={22} strokeWidth={1.6}/></span>
+                  <h3>{title}</h3>
                   <p>{desc}</p>
+                  <span className="pillar-arrow"><ArrowUpRight size={20}/></span>
                 </Link>
               ))}
             </div>
@@ -172,8 +168,8 @@ export default function Home() {
         <section id="how">
           <div className="wrap split">
             <div>
-              <div className="eyebrow">How it works · Example journey</div>
-              <h2>From a lesson to a question.</h2>
+              <div className="eyebrow">02 / An example journey</div>
+              <h2>Read. Ask. <em>Try.</em></h2>
               <p>
                 Start with graph search. Sketch a route, draft a question for
                 the assistant and check off the routes you compared.
@@ -183,7 +179,7 @@ export default function Home() {
               </Link>
             </div>
             <article className="sample">
-              <small>LIVE STUDIO · STATIC CAPTION PREVIEW</small>
+              <small>LANGUAGE NOTEBOOK · ILLUSTRATIVE CAPTIONS</small>
               <h3>What is a path?</h3>
               <h3 lang="hi">पथ क्या है?</h3>
               <h3 lang="bn">পথ কী?</h3>
@@ -197,8 +193,8 @@ export default function Home() {
         <section id="lab">
           <div className="wrap split">
             <div>
-              <div className="eyebrow">AI Laboratory</div>
-              <h2>Think through a problem.</h2>
+              <div className="eyebrow">03 / AI Laboratory</div>
+              <h2>See the algorithm <em>at work.</em></h2>
               <p>
                 Choose an example here, or open the lab to run and compare
                 algorithms step by step.
@@ -224,14 +220,14 @@ export default function Home() {
           <div className="wrap split ready-section">
             <div>
               <div className="eyebrow">Privacy & responsible AI</div>
-              <h2>Your study space.</h2>
+              <h2>Your notes. Your pace.</h2>
               <p>
                 Search course sources locally. Sent messages are saved to your
                 account. Review proposed study changes before confirming.
               </p>
             </div>
             <div>
-              <h2>Ready to study?</h2>
+              <h2>Back to the desk.</h2>
               <Link className="btn" href="/workspace">
                 Enter Workspace <ArrowRight size={18} />
               </Link>
@@ -244,8 +240,7 @@ export default function Home() {
           <div className="footer-brand">
             <Brand />
             <p>
-              A thoughtful workspace for learning, practising, and
-              understanding.
+              An academic workspace for learning from course material and practising concepts.
             </p>
             <span>Beyond Conversation. Beyond Language.</span>
           </div>

@@ -91,3 +91,10 @@ button:enabled:active,.btn:active{transform:translateY(1px)}
 :root[data-theme="dark"] .secondary:hover{color:var(--accent-strong);background:var(--accent-soft)}
 :root[data-theme="dark"] :focus-visible{outline-color:#b8d995}
 :root[data-theme="dark"] ::selection{background:#c4dfa7;color:#20351e}
+
+/* Cortex Fold: a bespoke layered mark; shared across entry, shell and landing. */
+.brand{font-weight:820;letter-spacing:.045em;gap:7px}
+.brand-fold{flex:none;color:var(--accent-strong)}
+.brand-period{color:var(--accent);font-size:1.18em;line-height:.7}
+@media(max-width:520px){.brand-fold{width:28px;height:28px}}
+@media(max-width:365px){.shell header .brand-fold{width:25px;height:25px}.shell header .brand-period{font-size:1em}}

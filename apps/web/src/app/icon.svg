@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <rect x="1" y="1" width="38" height="38" rx="10" fill="#214c38"/>
-  <g fill="none" stroke="#f7f7f2" stroke-width="2" stroke-linecap="round"><path d="M30 12a12 12 0 1 0 0 16M25.5 16a6 6 0 1 0 0 8"/></g>
-  <circle cx="30" cy="20" r="3.3" fill="#d1e79d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Cortex Fold</title>
+  <path fill="#204f3a" d="M5 15 23 4l18 10v8L24 12 13 18v12l11 6 17-10v8L23 45 5 34Z"/>
+  <path fill="#729b69" d="m17 20 7-4 13 8-13 8-7-4 8-4Z"/>
+  <path fill="#d3e9a1" d="m23 4 18 10v8L24 12l-1-8Z"/>
 </svg>
