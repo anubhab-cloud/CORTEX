@@ -39,6 +39,22 @@ export function Launcher() {
   );
 }
 
+/** A visual starter only prepares a draft; it never sends on the user's behalf. */
+export function AssistantQuickPrompt({
+  text, children,
+}: { text: string; children: React.ReactNode }) {
+  const { setDraft } = useContext(Session);
+  return (
+    <button className="visual-starter" type="button" onClick={() => {
+      setDraft(text.slice(0, 2000));
+      requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLTextAreaElement>('.assistant-page textarea[aria-label="Draft question"]');
+        field?.focus();
+      });
+    }}>{children}</button>
+  );
+}
+
 export function AssistantDraftLink({ text }: { text: string }) {
   const { setDraft } = useContext(Session);
   return (
