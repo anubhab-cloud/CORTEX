@@ -16,6 +16,7 @@ from .contracts import (
     Title,
     Usage,
 )
+from .course_answer import REFERENCE, UNAVAILABLE, direct_answer
 from .retrieval import Source, source
 
 router = APIRouter()
@@ -127,14 +128,37 @@ def history(cid: UUID, db: DB, user: User, offset: Offset = 0) -> History:
     )
     messages = []
     for row in reversed(rows):
+        entry = dict(row)
+        current: dict[str, Source] = {}
+        removed = False
         for block in row.components:
             if block["type"] == "confirmation":
                 block["status"] = row.action
             if block["type"] == "sources":
-                block["sources"] = [
-                    s for s in block["sources"] if source(db, user, s["id"])
+                refreshed = []
+                for saved in block["sources"]:
+                    passage = source(db, user, saved["id"])
+                    if passage is not None:
+                        current[passage.id] = passage
+                        refreshed.append(passage.model_dump(mode="json"))
+                    else:
+                        removed = True
+                block["sources"] = refreshed
+        if row.role == "assistant" and row.mode in {"lexical", "hybrid"}:
+            if row.body.startswith(REFERENCE):
+                key = row.body.removeprefix(REFERENCE)
+                entry["body"] = (
+                    direct_answer(current[key]) if key in current else UNAVAILABLE
+                )
+            if removed and any(b["type"] == "comparison" for b in row.components):
+                # Withdraw the derived table too; remaining source cards can still be opened.
+                entry["components"] = [
+                    b for b in row.components if b["type"] != "comparison"
                 ]
-        messages.append(Message.model_validate(row))
+                entry["body"] = (
+                    "Some course evidence for this comparison is no longer available."
+                )
+        messages.append(Message.model_validate(entry))
     return History(**thread.model_dump(), messages=messages)
 
 
@@ -156,7 +180,7 @@ def run_info(rid: UUID, db: DB, user: User) -> Run:
 @router.get("/runs/{rid}/events")
 def events(rid: UUID, db: DB, user: User, after: Offset = 0) -> list[PublicEvent]:
     run_info(rid, db, user)
-    return [
+    result = [
         PublicEvent.model_validate(r)
         for r in db.execute(
             text("""SELECT e.*,CASE WHEN kind IN ('run.completed','run.failed','run.cancelled') THEN split_part(kind,'.',2)
@@ -164,6 +188,13 @@ def events(rid: UUID, db: DB, user: User, after: Offset = 0) -> list[PublicEvent
             {"id": rid, "seq": after},
         ).mappings()
     ]
+
+    for event in result:
+        key = event.payload.get("course_source")
+        if event.kind == "answer.delta" and isinstance(key, str):
+            passage = source(db, user, key)
+            event.payload["delta"] = direct_answer(passage) if passage else UNAVAILABLE
+    return result
 
 
 @router.get("/sources/{key}")

@@ -13,7 +13,8 @@ from ..academic import profile
 from ..core import Settings
 from ..cram import find_passages
 from ..study import context
-from .contracts import Action, Ask, Comparison, Passage, PublicEvent
+from .contracts import Action, Ask, Passage, PublicEvent
+from .course_answer import comparison, select_evidence
 from .provider import Answer, Gemini, Provider
 from .retrieval import Source, retrieve
 from .runs import Stopped, Writer, cancel, reserve
@@ -289,24 +290,34 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         provider, json.dumps(data, ensure_ascii=False), allowed, w
                     )
                 else:
-                    yield w.emit(
-                        "answer.delta",
-                        "Local course result",
-                        delta="From your course · " + hits[0].title,
-                    )
+                    evidence = select_evidence(hits, named)
+                    if not evidence:
+                        yield w.emit(
+                            "answer.delta",
+                            "Insufficient evidence",
+                            delta="No usable passage was found for the requested topic.",
+                        )
+                        continue
                     if len(named) > 1:
-                        rows = [
-                            (h.title, h.excerpt.split("\n")[-1])
-                            for h in hits
-                            if h.section == "Definition"
-                        ]
-                        if len(rows) > 1:
-                            w.blocks.append(Comparison(rows=rows))
-                    w.blocks.append(Passage(sources=hits))
+                        coverage = f"{len(evidence)} of {len(named)} requested topics"
+                        yield w.emit(
+                            "answer.delta",
+                            "Course comparison",
+                            delta=f"Course evidence covers {coverage}."
+                            + (
+                                " No excerpt was found for the rest."
+                                if len(evidence) < len(named)
+                                else ""
+                            ),
+                        )
+                        w.blocks.append(comparison(evidence))
+                    else:
+                        yield w.course_excerpt(evidence[0])
+                    w.blocks.append(Passage(sources=evidence))
                     yield w.emit(
                         "citation.validated",
                         "Verified course references",
-                        count=len(hits),
+                        count=len(evidence),
                     )
         if w.blocks:
             yield w.emit("component.ready", "Prepared study cards", count=len(w.blocks))

@@ -605,3 +605,42 @@ def test_learned_section_chat(
     sources = messages[-1]["components"][0]["sources"]
     assert sources[0]["topic_id"] == "0102"
     assert sources[0]["section"] == "Terminology"
+
+
+def test_local_course_answer_revalidates_on_history_and_replay(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a, _ = students
+    monkeypatch.setattr(settings, "ai_enabled", False)
+    cid = a.post(base + "/conversations", json={"title": "Read then revoke"}).json()[
+        "id"
+    ]
+    path = base + "/conversations/" + cid
+    events = a.post(
+        base + "/chat", json={"conversation_id": cid, "question": "DFS का उदाहरण"}
+    ).json()
+    rid = events[-1]["run_id"]
+    assert events[-1]["kind"] == "run.completed"
+    assert not any(e["kind"] == "generation.started" for e in events)
+    delta = next(e["payload"] for e in events if e["kind"] == "answer.delta")
+    msg = a.get(path).json()["messages"][-1]
+    lead = msg["components"][0]["sources"][0]
+    assert lead["section"] == "Example"
+    excerpt = lead["excerpt"].split("\n", 1)[1]
+    assert excerpt in msg["body"] == delta["delta"]
+    assert delta["course_source"] == lead["id"]
+    assert a.get(base + f"/runs/{rid}/events").json() == events
+    assert a.get(base + "/ai/usage").json()["output_tokens"] == 0
+
+    # This student stops being enrolled. Neither saved answers nor event replay
+    # should provide the withdrawn passage; other students' enrollments are untouched.
+    uid = a.get(base + "/auth/me").json()["id"]
+    with app.state.db.begin() as db:
+        db.execute(
+            text("DELETE FROM enrollments WHERE owner_id=:u AND subject_id=:s"),
+            {"u": uid, "s": lead["subject_id"]},
+        )
+    assert excerpt not in a.get(path).text
+    assert "no longer available" in a.get(path).json()["messages"][-1]["body"]
+    assert excerpt not in a.get(base + f"/runs/{rid}/events").text
+    assert a.get(base + "/sources/" + lead["id"]).status_code == 404

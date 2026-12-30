@@ -12,8 +12,10 @@ from ..auth import Account
 from ..core import Settings
 from ..cram import authorize
 from .contracts import Ask, Component, PublicEvent, Run
+from .course_answer import REFERENCE, direct_answer
 from .history import owned, usage
 from .provider import Meter, estimate
+from .retrieval import Source
 from .tools import language
 from .webhooks import enqueue
 
@@ -193,6 +195,24 @@ class Writer:
                     self.first = self.elapsed()
                 self.body += str(payload["delta"])
             return record(db, self.run.id, kind, summary, payload, "running")
+
+    def course_excerpt(self, passage: Source) -> PublicEvent:
+        # Replay/history must reauthorize a course passage: store a reference rather
+        # than duplicating its text in a durable delta or searchable message body.
+        with self.engine.begin() as db:
+            self.active(db)
+            self.first = self.first if self.first is not None else self.elapsed()
+            self.body = REFERENCE + passage.id
+            event = record(
+                db,
+                self.run.id,
+                "answer.delta",
+                "Local course result",
+                {"course_source": passage.id},
+                "running",
+            )
+        event.payload["delta"] = direct_answer(passage)
+        return event
 
     def finish(self, error: str = "") -> PublicEvent:
         rid = self.run.id
