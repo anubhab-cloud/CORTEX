@@ -4,24 +4,20 @@ import { useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  BookOpen,
   Check,
   Circle,
   LockKeyhole,
   X,
-  FileText,
-  Network,
-  ListChecks,
-  Sparkles,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { StudyGlyph } from "@/components/public-study-glyphs";
 
 const items = [
-  [BookOpen, "Learning", "Read a lesson on graph search.", "/learn"],
-  [Sparkles, "AI assistant", "Draft a question about paths.", "/assistant"],
-  [Network, "Knowledge", "Link notes on nodes and edges.", "/knowledge"],
-  [ListChecks, "Assessment", "Practice comparing two routes.", "/demo/exam"],
+  ["lesson", "Learning", "Read a lesson on graph search.", "/learn"],
+  ["assistant", "AI assistant", "Draft a question about paths.", "/assistant"],
+  ["knowledge", "Knowledge", "Link notes on nodes and edges.", "/knowledge"],
+  ["assessment", "Assessment", "Practice comparing two routes.", "/demo/exam"],
 ] as const;
 
 function GraphDemo() {
@@ -97,14 +93,14 @@ export function Figure() {
         </div>
         <div className="preview-layout">
           <div className="preview-rail" role="group" aria-label="Explore product preview">
-            {items.map(([Icon, label], i) => (
+            {items.map(([glyph, label], i) => (
               <button
                 key={label}
                 type="button"
                 aria-pressed={selected === i}
                 onClick={() => set(i)}
               >
-                <Icon size={17} />
+                <StudyGlyph name={glyph} size={21}/>
                 <span>{label}</span>
               </button>
             ))}
@@ -129,12 +125,12 @@ export function Figure() {
               <>
                 <div className="preview-content-heading">
                   <span className="preview-chip">MODULE 02</span>
-                  <h3>Learn the logic, not just the answer.</h3>
+                  <h3>Breadth-first search</h3>
                 </div>
                 <div className="preview-lesson">
                   <div>
-                    <FileText size={19} />
-                    <b>Breadth-first search</b>
+                    <StudyGlyph name="document" size={23}/>
+                    <b>Lesson notes</b>
                   </div>
                   <p>
                     Explore the graph one layer at a time. With equal edge
@@ -151,18 +147,18 @@ export function Figure() {
               <>
                 <div className="preview-content-heading">
                   <span className="preview-chip">COURSE-GROUNDED</span>
-                  <h3>Ask a better question.</h3>
+                  <h3>Compare two algorithms</h3>
                 </div>
                 <p className="preview-user">How is BFS different from DFS?</p>
                 <div className="preview-answer">
-                  <Sparkles size={17} />
+                  <StudyGlyph name="assistant" size={23}/>
                   <p>
                     One explores levels first; the other follows a branch and
                     backtracks. Compare definitions from the course.
                   </p>
                 </div>
                 <div className="preview-check">
-                  <BookOpen size={17} /> Two source passages · illustrative
+                  <StudyGlyph name="lesson" size={19}/> Two source passages · illustrative
                 </div>
               </>
             )}
@@ -170,7 +166,7 @@ export function Figure() {
               <>
                 <div className="preview-content-heading">
                   <span className="preview-chip">KNOWLEDGE MAP</span>
-                  <h3>See how ideas connect.</h3>
+                  <h3>Search prerequisites</h3>
                 </div>
                 <GraphDemo />
               </>

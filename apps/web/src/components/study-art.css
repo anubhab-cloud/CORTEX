@@ -1,0 +1,4 @@
+.study-art {width:48px;height:40px;flex:none;overflow:visible;color:var(--accent-strong)}
+.study-art .art-node {fill:var(--surface)}
+.study-art .art-filled {fill:var(--signal);stroke:var(--accent-strong)}
+.study-art .art-signal {stroke:var(--accent);stroke-width:2}

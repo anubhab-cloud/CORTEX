@@ -102,3 +102,43 @@
   font-size: 8px;
   line-height: 0.77;
 }
+
+/* First-class dictation when the optional realtime provider is not configured. */
+.live-speech-stack {display:grid;gap:14px}
+.live-speech-stack .browser-voice-panel {border-color:var(--line);background:var(--surface);padding:clamp(14px,3vw,25px);gap:14px}
+.browser-voice-panel .voice-mound-header strong {font-size:1.2rem;letter-spacing:-.02em}
+.browser-voice-lead {margin:0;color:var(--muted);font-size:.94rem;line-height:1.6;max-width:66ch}
+.browser-voice-panel>label,.browser-draft-field label {display:grid;gap:5px;color:var(--ink);font-size:.82rem;font-weight:650}
+.browser-draft-field {display:grid;gap:6px}
+.browser-draft-field textarea {min-height:96px;line-height:1.55;resize:vertical;font-size:1rem}
+.browser-voice-panel .browser-dictation .dictation-start:enabled {min-height:48px;padding:9px 17px;background:var(--accent-strong);color:var(--surface);border-color:var(--accent-strong);font-size:.91rem}
+.browser-voice-actions {display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.browser-voice-actions a,.browser-voice-actions button {min-height:44px;display:inline-flex;align-items:center}
+.live-provider {border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--surface)}
+.live-provider>summary {display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;cursor:pointer;min-height:52px;list-style:none;font-weight:650;font-size:.9rem}
+.live-provider>summary::after {content:"+";font-size:1.2rem;color:var(--accent-strong)}
+.live-provider[open]>summary::after {content:"−"}
+.live-provider-state {margin-left:auto;font-size:.72rem;color:var(--muted);font-weight:500}
+.live-provider-body {display:grid;gap:11px;border-top:1px solid var(--line);padding:14px 0}
+
+.browser-voice-panel .browser-voice-header{justify-content:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.voice-heading-art{display:grid;place-items:center;width:65px;height:64px;border:1px solid var(--line);border-radius:15px;background:var(--surface-soft);flex:none}
+.voice-heading-art .study-art{width:52px;height:46px}
+.voice-heading-title{display:grid;gap:3px;flex:1}
+.voice-heading-title small,.browser-draft-field label small,.voice-handoff-label{font-size:.69rem;text-transform:uppercase;letter-spacing:.07em;font-weight:650;color:var(--muted)}
+.browser-voice-panel .voice-heading-title strong{font-size:clamp(1.2rem,3vw,1.6rem);line-height:1.2;font-weight:650}
+.browser-voice-header .voice-mound-state{background:var(--surface-soft);padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+.browser-draft-field label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.browser-draft-field label>span{display:grid;gap:3px}
+.browser-draft-field textarea{border-radius:11px;background:var(--surface-soft);border:1px solid var(--line);padding:12px}
+.browser-voice-actions{padding:10px 0 0;border-top:1px solid var(--line)}
+.voice-handoff-label{width:100%}
+.browser-voice-actions>a{padding:0 14px;border-radius:9px;background:var(--accent-button);color:white!important;text-decoration:none;box-shadow:0 2px 0 var(--dark)}
+.browser-voice-actions>a:hover{box-shadow:0 4px 0 var(--dark);transform:translateY(-1px)}
+.browser-voice-actions>a:active{transform:translateY(1px);box-shadow:none}
+@media(max-width:520px){.voice-heading-art{width:53px;height:53px}.voice-heading-art .study-art{width:44px;height:38px}.browser-voice-header .voice-mound-state{margin-left:65px}}
+@media(prefers-reduced-motion:reduce){.browser-voice-actions>a:hover,.browser-voice-actions>a:active{transform:none}}
+
+.browser-draft-glyph {display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:9px;border:1px solid var(--line);padding:5px 9px;background:var(--surface-soft)}
+.browser-draft-glyph>span {font-size:.72rem;color:var(--muted)}
+.browser-draft-glyph .voice-mound-field {width:min(57%,200px)}

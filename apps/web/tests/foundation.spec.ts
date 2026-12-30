@@ -99,8 +99,8 @@ for (const width of [1440, 768, 360])
         .click();
     } else
       await page
-        .getByRole("navigation")
-        .getByText("Learn", { exact: true })
+        .getByRole("navigation", {name:"Workspace navigation"})
+        .getByRole("link", {name:"Learn",exact:true})
         .click();
     await page
       .locator("summary")
@@ -200,18 +200,35 @@ test("field desk: preview, rail and message composer", async ({ page }) => {
     path: "../../test-results/field-desk-workspace.png",
     animations: "disabled",
   });
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  await expect(page.locator(".shell")).toHaveAttribute(
-    "data-rail",
-    "collapsed",
-  );
-  await expect(
-    page
-      .getByRole("navigation", { name: "Workspace navigation" })
-      .getByRole("link", { name: "Learn", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Expand sidebar" }).click();
-  await expect(page.locator(".shell")).toHaveAttribute("data-rail", "expanded");
+  const shell = page.locator(".shell");
+  const rail = page.getByRole("navigation", { name: "Workspace navigation" });
+  const mainWidth = () => page.locator("#study-main").evaluate((node) => node.clientWidth);
+  await page.mouse.move(900, 220);
+  await expect(shell).toHaveAttribute("data-rail", "collapsed");
+  const collapsedWidth = await mainWidth();
+  await rail.hover({position:{x:32,y:100}});
+  await expect(shell).toHaveAttribute("data-rail", "expanded");
+  await expect.poll(mainWidth).toBeLessThan(collapsedWidth - 100);
+  await expect(rail.getByText("Learn", {exact:true})).toBeVisible();
+  await page.mouse.move(900, 220);
+  await expect(shell).toHaveAttribute("data-rail", "collapsed");
+  await expect.poll(mainWidth).toBe(collapsedWidth);
+  await page.getByLabel("Account settings").focus();
+  await page.keyboard.press("Tab");
+  await expect(rail.getByRole("link", { name: "Workspace", exact: true })).toBeFocused();
+  await expect(shell).toHaveAttribute("data-rail", "expanded");
+  await page.keyboard.press("Shift+Tab");
+  await expect(shell).toHaveAttribute("data-rail", "collapsed");
+  const pin = page.getByRole("button", {name:"Expand sidebar"});
+  await pin.click();
+  await expect(shell).toHaveAttribute("data-rail-pinned", "true");
+  await expect(shell).toHaveAttribute("data-rail", "expanded");
+  await page.mouse.move(900, 220);
+  await expect(shell).toHaveAttribute("data-rail", "expanded");
+  await page.getByRole("button", {name:"Collapse sidebar"}).click();
+  await expect(shell).toHaveAttribute("data-rail-pinned", "false");
+  await expect(shell).toHaveAttribute("data-rail", "collapsed");
+  await expect(rail.getByRole("link", {name:"Learn",exact:true})).toBeVisible();
   await page.goto("/assistant");
   const draft = page.getByRole("textbox", { name: "Draft question" });
   const before = await draft.evaluate((element) => element.clientHeight);

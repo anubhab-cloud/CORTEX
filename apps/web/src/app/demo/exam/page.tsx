@@ -5,6 +5,8 @@ import { ThemeToggle } from "@/components/theme";
 import { Brand } from "@/components/brand";
 import { ArrowRight, Check, LockKeyhole, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
+import { StudyGlyph } from "@/components/public-study-glyphs";
+import "../public-demos.css";
 
 const questions = [
   {
@@ -57,7 +59,7 @@ export default function ExamDemo() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-5 pt-6 pb-24 md:px-10 md:pt-12">
+    <main className="public-demo public-exam mx-auto max-w-4xl px-5 pt-6 pb-24 md:px-10 md:pt-12">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
         <Brand />
         <div className="flex items-center gap-4">
@@ -66,7 +68,7 @@ export default function ExamDemo() {
         </div>
       </header>
       <div className="my-8 space-y-3">
-        <p className="eyebrow">Public study sample · AI 101</p>
+        <p className="public-demo-kicker">Public study sample · AI 101</p>
         <h1 ref={top} tabIndex={-1}>Try last-day exam prep</h1>
         <p className="max-w-2xl">Read a topic, inspect a sample paper and practise three short recall checks. This uses fixed reference answers, not AI grading. Your answers stay on this page and are cleared when you leave.</p>
         <ol className="grid grid-cols-3 gap-2 pt-2" aria-label="Demo progress">
@@ -79,7 +81,7 @@ export default function ExamDemo() {
       </div>
 
       <section className="space-y-4 border border-[var(--line)] bg-[var(--surface)] rounded-xl p-5 md:p-7" aria-labelledby="study-topic">
-        <h2 id="study-topic" className="text-2xl">Study a topic</h2>
+        <h2 id="study-topic" className="demo-section-heading text-2xl"><StudyGlyph name="lesson" size={30}/> Study a topic</h2>
         <p>Breadth-first search visits nodes one level at a time. It keeps the next nodes in a first-in, first-out queue. When all edge costs are equal and positive, its shortest path by number of edges also has the lowest cost.</p>
         <p className="text-sm font-semibold text-[var(--accent-strong)]">Memory cue: oldest entry first; new entries join the back.</p>
         {stage === 0 && <button className="btn w-full sm:w-auto" type="button" onClick={() => reveal(1)}>Show sample paper question <ArrowRight size={16} aria-hidden="true"/></button>}
@@ -88,7 +90,7 @@ export default function ExamDemo() {
       {stage >= 1 && (
         <section className="space-y-4 my-4 border border-[var(--line)] bg-[var(--surface)] rounded-xl p-5 md:p-7" aria-labelledby="sample-paper">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="sample-paper" ref={paper} tabIndex={-1} className="text-2xl">Sample paper</h2>
+            <h2 id="sample-paper" ref={paper} tabIndex={-1} className="demo-section-heading text-2xl"><StudyGlyph name="document" size={30}/> Sample paper</h2>
             <span className="text-xs text-[var(--muted)]">Illustrative question · 4 marks</span>
           </div>
           <p>Which data structure does breadth-first search use? Explain how it orders nodes, and when it returns a minimum-cost path.</p>
@@ -100,7 +102,7 @@ export default function ExamDemo() {
       {stage >= 2 && (
         <section className="space-y-5 my-4 border border-[var(--line)] bg-[var(--surface)] rounded-xl p-5 md:p-7" aria-labelledby="recall-practice">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="recall-practice" ref={recall} tabIndex={-1} className="text-2xl">Recall practice</h2>
+            <h2 id="recall-practice" ref={recall} tabIndex={-1} className="demo-section-heading text-2xl"><StudyGlyph name="assessment" size={30}/> Recall practice</h2>
             <span className="text-sm font-semibold text-[var(--muted)]">{checked}/3 checked</span>
           </div>
           <form className="space-y-3" onSubmit={(event) => {
@@ -129,7 +131,7 @@ export default function ExamDemo() {
             </fieldset>
           ))}
           <section aria-labelledby="revision-sheet" className="space-y-3 rounded-lg bg-[var(--surface-soft)] p-4 md:p-5">
-            <h3 id="revision-sheet" className="text-xl">Your revision sheet</h3>
+            <h3 id="revision-sheet" className="demo-section-heading text-xl"><StudyGlyph name="planning" size={26}/> Your revision sheet</h3>
             <div role="status" aria-atomic="true" className="space-y-2">
               <p className="font-semibold text-[var(--ink)]">{checked === 0 ? "Complete a check to receive feedback." : `${score} correct out of ${checked} checked.${checked === 3 ? " All three checked." : ` ${3-checked} remaining.`}`}</p>
               {queueResult !== null && <p>{queueResult ? "Correct. BFS uses a FIFO queue." : "Review BFS. The missing term is queue. Trace a small graph and write the queue after each step."}</p>}

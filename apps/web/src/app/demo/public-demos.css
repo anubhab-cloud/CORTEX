@@ -1,0 +1,41 @@
+.public-demo{--demo-rule:var(--line);--demo-note:var(--muted)}
+.public-demo-header{border-bottom:1px solid var(--demo-rule);padding-bottom:18px}
+.public-demo-kicker{font:650 11px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.075em;color:var(--accent-strong)}
+.public-demo .field-glyph{flex:none;color:var(--accent-strong);overflow:visible}
+.public-demo .field-glyph-accent{color:#6c8d53;transform-box:fill-box;transform-origin:center;transition:transform .18s ease,color .18s ease}
+:root[data-theme=dark] .public-demo .field-glyph-accent{color:#d0e5a6}
+.public-demo .btn{border-radius:5px;box-shadow:none}
+.public-demo .demo-section-heading{display:flex;align-items:center;gap:12px}
+.demo-public-callout{background:var(--surface-soft);border-radius:5px}
+.demo-ledger{border-top:1px solid var(--demo-rule)}
+.demo-ledger li{display:grid;grid-template-columns:36px 54px minmax(0,1fr) minmax(120px,auto);gap:16px;align-items:center;border-bottom:1px solid var(--demo-rule);padding:19px 6px}
+.demo-ledger-number{font:600 12px/1.4 ui-monospace,monospace;color:var(--demo-note)}
+.demo-ledger-glyph{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--demo-rule);border-radius:6px;transition:background .18s ease,border-color .18s ease}
+.demo-ledger-title{min-width:0}
+.demo-ledger-title h3{font-size:18px;margin-bottom:4px}
+.demo-ledger-title p{font-size:14px;line-height:1.5}
+.demo-ledger-title .demo-account{display:flex;align-items:center;gap:5px;font-size:11px;padding-top:5px;color:var(--demo-note)}
+.demo-ledger-action{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:650;color:var(--accent-strong);border:1px solid var(--demo-rule);border-radius:4px;padding:8px 12px}
+.demo-ledger-action svg{flex:none;transition:transform .18s ease}
+.demo-ledger-action:hover{background:var(--surface-soft)}
+.demo-ledger li:has(.demo-ledger-action:is(:hover,:focus-visible)) .demo-ledger-glyph{background:var(--accent-soft);border-color:var(--accent)}
+.demo-ledger li:has(.demo-ledger-action:is(:hover,:focus-visible)) .field-glyph-accent{transform:translateY(-1px) scale(1.12)}
+.demo-ledger-action:hover svg{transform:translateX(2px)}
+.public-exam>section{border-radius:0;border-inline:0;border-bottom:0;background:transparent;padding-inline:0}
+.public-exam>section[aria-labelledby="recall-practice"]{padding-top:26px}
+.public-exam>section fieldset{padding-top:24px}
+.public-exam>section fieldset button{border-radius:4px}
+.public-exam #revision-sheet{padding-bottom:4px}
+@media(max-width:640px){
+ .demo-ledger li{grid-template-columns:24px 38px minmax(0,1fr);gap:10px;padding:16px 0}
+ .demo-ledger-glyph{width:38px;height:38px}
+ .demo-ledger-glyph .field-glyph{width:26px;height:26px}
+ .demo-ledger-title h3{font-size:16px}
+ .demo-ledger-title p{font-size:13px}
+ .demo-ledger-action{grid-column:3;justify-self:start;max-width:100%;min-width:0;font-size:12px}
+ .demo-public-callout>.field-glyph{width:30px;height:30px}
+ .demo-public-callout>.btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .public-demo .field-glyph-accent,.demo-ledger-glyph,.demo-ledger-action svg{transition:none;transform:none!important}
+}

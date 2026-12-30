@@ -7,48 +7,42 @@ import {
   ArrowUpRight,
   Menu,
   X,
-  BookOpen,
-  Languages,
-  Network,
-  FlaskConical,
-  ListChecks,
   LockKeyhole,
-  Compass,
-  Bookmark,
   RotateCcw,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Brand } from "@/components/brand";
 import { Figure } from "@/components/figure";
 import { LandingLab } from "@/components/landing-lab";
+import { StudyGlyph } from "@/components/public-study-glyphs";
 import "./landing.css";
 const pillars = [
   [
-    BookOpen,
+    "lesson",
     "Learning",
     "Read course lessons, practice concepts, and track your learning.",
     "learn",
   ],
   [
-    Languages,
+    "language",
     "Languages",
     "Use your preferred language for learning and explore the live studio.",
     "live",
   ],
   [
-    Network,
+    "knowledge",
     "Knowledge",
     "Connect your notes, course topics, and relationships in a knowledge graph.",
     "knowledge",
   ],
   [
-    FlaskConical,
+    "lab",
     "AI Laboratory",
     "Run and compare search, logic, planning, and robotics algorithms.",
     "lab",
   ],
   [
-    ListChecks,
+    "assessment",
     "Assessment",
     "Build revision plans, practice quizzes, and review assessment results.",
     "exam",
@@ -178,8 +172,8 @@ export default function Home() {
       <main id="landing-main" tabIndex={-1}>
         <div className="wrap hero" id="preview">
           <div className="hero-topline">
-            <span><i /> CORTEX Field Notes</span>
-            <span>Engineering & AI <b aria-hidden="true">/</b> Issue 01</span>
+            <span><i /> CORTEX / Study tools</span>
+            <span>Computer science <b aria-hidden="true">/</b> Issue 01</span>
           </div>
           <motion.div
             className="intro"
@@ -187,13 +181,13 @@ export default function Home() {
             animate={{ y: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.55 }}
           >
-            <div className="edition-eyeline"><Bookmark size={14} aria-hidden="true"/> An academic workspace</div>
+            <div className="edition-eyeline"><StudyGlyph name="document" size={15}/> An academic workspace</div>
             <h1>
               From the lecture<br className="hero-break" />{" "}
               to the <em>exam.</em>
             </h1>
             <p>
-              Follow a course passage into a worked example, then test what you remember. Your lessons, questions and revision live at one desk.
+              Read the course, work through an example and test your recall. Keep your questions and revision together.
             </p>
             <div className="actions">
               <Link className="btn primary-start" href="/demo/exam">
@@ -208,28 +202,28 @@ export default function Home() {
             </div>
           </motion.div>
           <div className="hero-product">
-            <div className="product-label"><span><span className="specimen-cross" aria-hidden="true">✳</span> Desk specimen</span><span>Interactive <i aria-hidden="true"/></span></div>
+            <div className="product-label"><span><StudyGlyph name="desk" size={17}/> Sample study desk</span><span>Interactive <i aria-hidden="true"/></span></div>
             <Figure />
           </div>
         </div>
         <div className="landing-index wrap">
-          <span className="index-title"><Compass size={19} aria-hidden="true"/> On this page</span>
+          <span className="index-title"><StudyGlyph name="planning" size={19}/> On this page</span>
           <a href="#platform"><small>01</small> Tool directory <ArrowRight size={14}/></a>
           <a href="#how"><small>02</small> Study planner <ArrowRight size={14}/></a>
           <a href="#lab"><small>03</small> Sample lab <ArrowRight size={14}/></a>
         </div>
         <section id="platform" tabIndex={-1} aria-label="Tool directory">
           <div className="wrap">
-            <div className="section-label"><span>01 / Tool directory</span><span>Five connected tools</span></div>
+            <div className="section-label"><span>01 / Tool directory</span><span>5 study tools</span></div>
             <div className="section-lead">
               <h2>The <em>tool directory.</em></h2>
               <p>Your private workspace connects lessons, practice and revision. Sign in to use the tools below with your own course material.</p>
             </div>
             <div className="pillars">
-              {pillars.map(([Icon, title, desc, route], index) => (
+              {pillars.map(([glyph, title, desc, route], index) => (
                 <Link key={title} href={"/" + route}>
                   <span className="pillar-number">0{index + 1}</span>
-                  <span className="pillar-icon"><Icon size={22} strokeWidth={1.6}/></span>
+                  <span className="pillar-icon"><StudyGlyph name={glyph} size={27}/></span>
                   <h3>{title}</h3>
                   <p>{desc}</p>
                   <span className="pillar-arrow"><ArrowUpRight size={20}/></span>
@@ -262,8 +256,7 @@ export default function Home() {
               <div className="eyebrow">03 / AI Laboratory</div>
               <h2>See the algorithm <em>at work.</em></h2>
               <p>
-                Choose an example here, or open the lab to run and compare
-                algorithms step by step.
+                Work through a search trace, solve a logic problem or try a planning exercise.
               </p>
             </div>
             <article className="example">
@@ -303,7 +296,7 @@ export default function Home() {
             <p>
               An academic workspace for learning from course material and practising concepts.
             </p>
-            <span>Course material · Practice · Revision</span>
+            <span>Course notes / algorithms / revision</span>
           </div>
           <div>
             <h3>Study</h3>

@@ -61,6 +61,8 @@ function pdf() {
 test("Private PDF and disabled voice fallback", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 960 });
   await page.goto("/live");
+  await expect(page.getByLabel("Browser voice draft")).toBeVisible();
+  await page.locator(".live-provider > summary").click();
   await expect(
     page.getByRole("button", { name: "Start voice" }),
   ).toBeDisabled();

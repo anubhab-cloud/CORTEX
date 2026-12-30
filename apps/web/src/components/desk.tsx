@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { StudyGlyph, type StudyGlyphName } from "./study-glyph";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
@@ -93,7 +94,7 @@ export function Exams() {
   const dates = profile.exams.filter((d) => d >= today).sort();
   return (
     <>
-      <h3><CalendarDays size={18} /> Upcoming exams</h3>
+      <h3><StudyGlyph name="exam" size={23} /> Upcoming exams</h3>
       {dates.length ? (
         dates.map((d) => (
           <p key={d}>
@@ -175,11 +176,11 @@ export function Dashboard() {
   const focusTitle = current?.title ?? "Choose your first lesson";
   const focusLink = current ? route(current.id) : "/learn";
   const resume = Boolean(current && current.id === d.last_topic);
-  const instruments = [
-    { title: "AI laboratory", detail: "Trace an algorithm step by step", href: "/lab", Icon: FlaskConical },
-    { title: "Exam planner", detail: "Plan revision and practise questions", href: "/exam", Icon: CalendarClock },
-    { title: "Knowledge map", detail: "Follow links between course topics", href: "/knowledge", Icon: Library },
-    { title: "Live studio", detail: "Review documents and available media tools", href: "/live", Icon: AudioLines },
+  const instruments: { title:string; detail:string; href:string; glyph:StudyGlyphName; action:string }[] = [
+    { title: "AI laboratory", detail: "Run and replay a search, proof or agent simulation.", href: "/lab", glyph: "lab", action:"Experiment" },
+    { title: "Exam planner", detail: "Build a revision plan or sit a timed quiz.", href: "/exam", glyph: "exam", action:"Practise" },
+    { title: "Knowledge map", detail: "See prerequisites before choosing a topic.", href: "/knowledge", glyph: "knowledge", action:"Explore" },
+    { title: "Live studio", detail: "Review documents and dictate a study question.", href: "/live", glyph: "live", action:"Open studio" },
   ];
   return (
     <div className="content dashboard desk-edition">
@@ -195,29 +196,29 @@ export function Dashboard() {
           <Link className="btn desk-start" href={focusLink}>{resume ? "Resume lesson" : "Start lesson"} <ArrowRight size={16} /></Link>
         </div>
         <div className="session-plan">
-          <span className="session-tag"><span className="session-index">02</span> Session notes</span>
+          <span className="session-tag"><StudyGlyph name="target" size={20} /> Session notes</span>
           <div className="session-note"><span>Daily target</span><strong>{p.minutes} <small>min</small></strong><Link href="/settings">Edit goal <ArrowUpRight size={13}/></Link></div>
           <div className="session-note"><span>Focus</span><strong className="session-goal">{p.goal || "Set a learning goal"}</strong></div>
           <div className="session-note"><span>Revisit</span>{recommendedRevision ? <Link href={route(recommendedRevision.topic_id)}>{title(recommendedRevision.topic_id)} <ArrowUpRight size={13}/></Link> : <strong className="session-goal">Nothing queued</strong>}</div>
         </div>
       </section>
       <div className="desk-ledger" aria-label="Study summary">
-        <div><span>Course completion</span><strong>{completion}<small>%</small></strong></div>
-        <div><span>Topics completed</span><strong>{d.summary.completed}<small> / {d.summary.total}</small></strong></div>
-        <div><span>Revision queue</span><Link href="/exam" aria-label={`Plan revision, ${revisions.length} topics in queue`}>{revisions.length} <ArrowUpRight size={18}/></Link></div>
+        <div><span>Course completion</span><strong>{completion}<small>%</small></strong><span className="ledger-track" aria-hidden="true"><i style={{width: completion + "%"}} /></span></div>
+        <div><span>Topics completed</span><strong>{d.summary.completed}<small> / {d.summary.total}</small></strong><span className="ledger-caption">{Math.max(0,d.summary.total-d.summary.completed)} remaining</span></div>
+        <div><span>Revision queue</span><Link href="/exam" aria-label={`Plan revision, ${revisions.length} topics in queue`}>{revisions.length} <ArrowUpRight size={18}/></Link><span className="ledger-caption">{revisions.length ? "Ready to practise" : "Queue is clear"}</span></div>
       </div>
       <section className="desk-tools" aria-label="Study tools">
-        <div className="desk-chapter"><span>01 / Tools</span><h2>Choose your focus</h2></div>
+        <div className="desk-chapter"><span>01 / Tools</span><h2>Find the right tool</h2></div>
         <div className="desk-instruments">
-          {instruments.map(({ title, detail, href, Icon }) => (
-            <Link key={href} href={href}><span className="instrument-icon"><Icon size={20}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={17}/></Link>
+          {instruments.map(({ title, detail, href, glyph, action }) => (
+            <Link key={href} href={href}><span className="instrument-icon"><StudyGlyph name={glyph} size={30}/></span><span><strong>{title}</strong><small>{detail}</small></span><span className="instrument-action" aria-hidden="true">{action}<ArrowUpRight size={16}/></span></Link>
           ))}
         </div>
       </section>
       <div className="desk-chapter desk-records-heading"><span>02 / Notebook</span><h2>Your learning desk</h2></div>
       <div className="columns">
         <article>
-          <h3><ListTodo size={18} /> Today’s objectives</h3>
+          <h3><StudyGlyph name="target" size={23}/> Today’s objectives</h3>
           <p>
             {p.minutes} minutes · {p.goal}
           </p>
@@ -231,7 +232,7 @@ export function Dashboard() {
           <Exams />
         </article>
         <article>
-          <h3><GraduationCap size={18} /> Enrolled subjects</h3>
+          <h3><StudyGlyph name="learn" size={23}/> Enrolled subjects</h3>
           {catalog.subjects
             .filter((s) => p.subjects.includes(s.id))
             .map((s) => (
@@ -246,7 +247,7 @@ export function Dashboard() {
             ))}
         </article>
         <article>
-          <h3><TrendingUp size={18} /> Learning progress</h3>
+          <h3><StudyGlyph name="progress" size={23}/> Learning progress</h3>
           <p>
             {d.summary.completed} of {d.summary.total} topics complete ·{" "}
             {d.summary.percentage}%
@@ -258,7 +259,7 @@ export function Dashboard() {
           />
         </article>
         <article>
-          <h3><History size={18} /> Recently studied</h3>
+          <h3><StudyGlyph name="history" size={23}/> Recently studied</h3>
           {recent.length ? (
             recent.map((s) => (
               <div key={s.topic_id}>
@@ -270,7 +271,7 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3><ListTodo size={18} /> Revision queue</h3>
+          <h3><StudyGlyph name="revision" size={23}/> Revision queue</h3>
           {revisions.length ? (
             revisions.map((s) => (
               <div key={s.topic_id}>
@@ -285,7 +286,7 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3><Bookmark size={18} /> Bookmarks</h3>
+          <h3><StudyGlyph name="bookmark" size={23}/> Bookmarks</h3>
           {resources.length ? (
             resources.map((r) => (
               <div key={r.id}>
@@ -297,12 +298,12 @@ export function Dashboard() {
           )}
         </article>
         <article>
-          <h3><Sparkles size={18} /> Draft a question</h3>
+          <h3><StudyGlyph name="assistant" size={23}/> Draft a question</h3>
           <Launcher />
         </article>
         {p.show_activity && (
           <article className="col-span-full">
-            <h3><History size={18} /> Activity timeline</h3>
+            <h3><StudyGlyph name="history" size={23}/> Activity timeline</h3>
             {d.activity.length ? (
               d.activity.map((a, i) => (
                 <div key={i} className="line">

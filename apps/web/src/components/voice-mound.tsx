@@ -111,7 +111,7 @@ export function VoiceMound({
               ? "Speak when you're ready…"
               : enabled
                 ? "Start a voice session to see your speech here."
-                : "Connect a voice provider to enable speech transcription.")}
+                : "Two-way voice is not configured. Use browser dictation above.")}
         </p>
       </div>
       {listening && (

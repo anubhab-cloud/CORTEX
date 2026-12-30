@@ -282,3 +282,33 @@
 .composer-source-help {margin:4px 0 0}
 .composer-source-help a {color:var(--accent-strong);text-decoration:underline;text-underline-offset:2px;font-weight:650}
 @media(max-width:520px){.composer-actions .composer-library-link span{display:none}.composer-source-help{font-size:.73rem}}
+
+/* Deliberate study artifacts: miniature diagrams correspond to real prompt actions. */
+.chat-heading-mark,.response-mark {background:var(--surface-soft);border:1px solid var(--line);border-radius:11px}
+.response-meta {gap:9px;flex-wrap:wrap}
+.response-meta small {display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
+.response-divider{opacity:.55}
+.conversation .empty-signature{gap:12px;margin-bottom:20px}
+.empty-signature>span{width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 0 var(--line)}
+.conversation .chat-empty h2{font-size:clamp(34px,5vw,58px);line-height:1.05;max-width:18ch}
+.idea-list{gap:9px}
+.idea-list .idea{min-height:82px;border-radius:13px;padding:11px;align-items:center;background:var(--surface);gap:10px}
+.idea-list .idea-art{width:59px;height:56px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface-soft);border-radius:10px;flex:none;transition:background .2s,transform .2s}
+.idea-list .idea-copy{display:grid;gap:3px;flex:1;min-width:0;text-align:start}
+.idea-list .idea-copy small{font-size:.65rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.idea-list .idea-copy strong{font-size:.89rem;font-weight:600;line-height:1.35}
+.idea-list .idea .idea-arrow{transition:transform .2s,color .2s}
+.idea-list .idea:hover,.idea-list .idea:focus-visible{border-color:var(--accent);background:var(--surface)}
+.idea-list .idea:hover .idea-art,.idea-list .idea:focus-visible .idea-art{background:var(--accent-soft);transform:translateY(-2px)}
+.idea-list .idea:hover .idea-arrow,.idea-list .idea:focus-visible .idea-arrow{transform:translate(2px,-2px);color:var(--accent-strong)}
+.conversation .composer{border-radius:18px;border-color:var(--line);background:var(--surface);box-shadow:var(--shadow);padding:14px}
+.conversation .composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
+.composer-actions .composer-library-link{border-radius:10px}
+.composer-library-link .study-art{width:26px;height:25px}
+.conversation .run-trail{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.conversation .run-stages{gap:6px}
+.conversation .run-stages li{border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:0;background:var(--surface-soft)}
+.conversation .run-stages li[aria-current=step]{border-color:var(--accent);background:var(--accent-soft)}
+.conversation .run-stages li:last-child{padding-right:8px;border:1px solid var(--line)}
+@media(max-width:520px){.idea-list .idea{min-height:65px;padding:8px}.idea-list .idea-art{height:47px;width:49px}.idea-list .idea-art .study-art{width:40px;height:36px}.conversation .composer{padding:10px}}
+@media(prefers-reduced-motion:reduce){.idea-list .idea-art,.idea-list .idea-arrow{transition:none}.idea-list .idea:hover .idea-art,.idea-list .idea:focus-visible .idea-art,.idea-list .idea:hover .idea-arrow,.idea-list .idea:focus-visible .idea-arrow{transform:none}}

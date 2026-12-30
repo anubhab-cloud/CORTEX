@@ -7,15 +7,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  BookOpen,
-  LayoutGrid,
-  AudioLines,
-  Library,
-  ClipboardList,
-  FlaskConical,
-  ChartNoAxesColumn,
-  Users,
-  Settings,
   Search,
   Menu,
   X,
@@ -23,10 +14,10 @@ import {
   Command,
   PanelLeftClose,
   PanelLeftOpen,
-  Sparkles,
 } from "lucide-react";
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
+import { StudyGlyph } from "./study-glyph";
 import { Dashboard, SettingsPage, Results } from "./desk";
 import { Language, useLanguage } from "./language";
 import { useStudent } from "./student";
@@ -62,17 +53,6 @@ const LiveStudio = dynamic(() => import("./live").then((m) => m.LiveStudio), {
 const Rooms = dynamic(() => import("./rooms").then((m) => m.Rooms), {
   loading: routeLoading,
 });
-const icons = {
-  workspace: LayoutGrid,
-  learn: BookOpen,
-  live: AudioLines,
-  knowledge: Library,
-  exam: ClipboardList,
-  lab: FlaskConical,
-  evaluation: ChartNoAxesColumn,
-  rooms: Users,
-  settings: Settings,
-};
 export function Shell({ children }: { children: React.ReactNode }) {
   const { run, busy, profile: studentProfile } = useStudent();
   const path = usePathname(),
@@ -80,7 +60,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [query, set] = useState("");
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [railPinned, pinRail] = useState(false);
+  const [railHovered, hoverRail] = useState(false);
+  const [railKeyboard, focusRail] = useState(false);
+  const railCollapsed = !(railPinned || railHovered || railKeyboard);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("cortex.rail.pinned") === "true";
+      if (saved) queueMicrotask(() => pinRail(true));
+    } catch {}
+  }, []);
+  function toggleRailPin() {
+    const next = !railPinned;
+    pinRail(next);
+    try { localStorage.setItem("cortex.rail.pinned", String(next)); } catch {}
+  }
   const reduceMotion = useReducedMotion();
   const currentSection = ids.find((id) => path === "/" + id || path.startsWith("/" + id + "/"));
   const sectionLabel = path === "/assistant" ? t.assistant : currentSection ? (currentSection in t ? t[currentSection as keyof typeof t] : sections[currentSection][0]) : t.workspace;
@@ -91,7 +85,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const assistantMatch = ("assistant chat course sources " + t.assistant).toLowerCase().includes(searchTerm);
   function nav(items: Id[]) {
     return items.map((id) => {
-      const Icon = icons[id];
       const active = path === "/" + id || path.startsWith("/" + id + "/");
       return (
         <Link
@@ -102,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           aria-current={active ? "page" : undefined}
           onClick={() => drawer.current?.close()}
         >
-          <Icon size={19} aria-hidden="true" />
+          <StudyGlyph name={id} size={23} />
           <span className="nav-link-label">{id in t ? t[id as keyof typeof t] : sections[id][0]}</span>
           {active && <span className="rail-marker" aria-hidden="true" />}
         </Link>
@@ -131,16 +124,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   return (
-    <div className="shell" data-rail={railCollapsed ? "collapsed" : "expanded"}>
+    <div className="shell" data-rail={railCollapsed ? "collapsed" : "expanded"} data-rail-pinned={railPinned ? "true" : "false"}>
       <a className="workspace-skip" href="#study-main">Skip to study content</a>
-      <header>
+      <header className="workspace-navbar">
         <div className="shell-brand-group">
           <Brand />
-          <button className="rail-toggle" aria-label={railCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={railCollapsed} onClick={() => setRailCollapsed((v) => !v)}>
-            {railCollapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
+          <button className="rail-toggle" aria-label={railPinned ? "Collapse sidebar" : "Expand sidebar"} title={railPinned ? "Unpin sidebar and return to hover mode" : "Pin sidebar open"} aria-pressed={railPinned} aria-expanded={!railCollapsed} aria-controls="workspace-rail" onClick={toggleRailPin}>
+            {railPinned ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
           </button>
         </div>
-        <div className="shell-context" aria-label="Current workspace section"><span>Study desk</span><span aria-hidden="true">/</span><strong>{sectionLabel}</strong></div>
+        <div className="shell-context" aria-label="Current workspace section">
+          <span className="nav-context-label">Study desk</span><span aria-hidden="true">/</span>
+          <strong>{sectionLabel}</strong>
+        </div>
         <button className="search" onClick={show} aria-haspopup="dialog" aria-controls="workspace-command" aria-label="Search workspace">
           <Search size={18} />
           <span>Search workspace</span>
@@ -160,12 +156,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </Link>
       </header>
       <div className="desk">
-        <nav aria-label="Workspace navigation">
+        <nav
+          id="workspace-rail"
+          aria-label="Workspace navigation"
+          onPointerEnter={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") hoverRail(true); }}
+          onPointerMove={(event) => { if (!railHovered && (event.pointerType === "mouse" || event.pointerType === "pen")) hoverRail(true); }}
+          onPointerLeave={() => hoverRail(false)}
+          onPointerCancel={() => hoverRail(false)}
+          onFocusCapture={(event) => { if (event.target.matches(":focus-visible")) focusRail(true); }}
+          onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) focusRail(false); }}
+        >
           <div className="rail-identity"><span className="rail-initial" aria-hidden="true">{studentProfile.name.trim().slice(0,1).toUpperCase() || "C"}</span><div><strong title={studentProfile.name}>{studentProfile.name}</strong><small>Semester {studentProfile.semester} · Study desk</small></div></div>
           <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
           <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
           <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>
-          <div className="rail-assistant"><Sparkles size={16} aria-hidden="true"/><span>Ask from course sources</span><Launcher /></div>
+          <div className="rail-assistant"><StudyGlyph name="assistant" size={23} /><span>Ask a study question</span><Launcher /></div>
         </nav>
         <main id="study-main" tabIndex={-1}>
           <motion.div key={path} initial={reduceMotion ? false : { y: 6, opacity: .85 }} animate={{ y: 0, opacity: 1 }} transition={{duration: reduceMotion ? 0 : .22, ease: "easeOut"}}>
@@ -211,7 +216,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               {nav(matchingPages)}
               {assistantMatch && (
                 <Link href="/assistant" onClick={() => drawer.current?.close()} aria-current={path === "/assistant" ? "page" : undefined}>
-                  <Sparkles size={19} aria-hidden="true" /> {t.assistant}
+                  <StudyGlyph name="assistant" size={23} /> {t.assistant}
                 </Link>
               )}
             </>

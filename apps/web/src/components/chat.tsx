@@ -7,10 +7,8 @@ import {
   Copy,
   History as Clock,
   Mic,
-  Paperclip,
   Plus,
   Square,
-  BookMarked,
   ArrowUpRight,
   BookOpen,
   ChevronRight,
@@ -27,6 +25,7 @@ import { RunTrail } from "./run-trail";
 import { PromptTextarea } from "./prompt-textarea";
 import { BrowserDictation, dictationLocale } from "./browser-dictation";
 import { ReadAloud } from "./read-aloud";
+import { CortexMark, StudyArt, type StudyArtKind } from "./study-art";
 import "./chat.css";
 
 interface Props {
@@ -38,11 +37,11 @@ interface Props {
   setThread: (id: string) => void;
   close: () => void;
 }
-const suggestions = [
-  "How do I compare two search paths?",
-  "What makes a heuristic useful?",
-  "What should I study next?",
-  "Show my progress",
+const suggestions: { prompt: string; art: StudyArtKind; kind: string }[] = [
+  { prompt: "How do I compare two search paths?", art: "compare", kind: "Compare" },
+  { prompt: "What makes a heuristic useful?", art: "recall", kind: "Understand" },
+  { prompt: "What should I study next?", art: "plan", kind: "Plan" },
+  { prompt: "Show my progress", art: "progress", kind: "Review" },
 ];
 export function Chat({
   draft,
@@ -350,7 +349,7 @@ export function Chat({
   return (
     <div className="conversation">
       <div className="chatBar">
-        <span><span className="chat-heading-mark"><BookMarked size={20}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
+        <span><span className="chat-heading-mark"><CortexMark size={26}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
         <button
           title="New conversation"
           aria-label="New conversation"
@@ -431,23 +430,23 @@ export function Chat({
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
         <div className="chat-empty">
-          <div className="empty-signature"><span aria-hidden="true"><BookMarked size={22}/></span><div className="eyebrow">CORTEX / Study</div></div>
+          <div className="empty-signature"><span aria-hidden="true"><CortexMark size={34}/></span><div className="eyebrow">CORTEX / Study</div></div>
           <h2>What are you learning?</h2>
           <p className="my-3">
             {available
               ? "Ask for a worked example, compare two ideas, or pick a question below."
               : "Start with a course question. You can check the passages behind a course answer."}
           </p>
-          <div className="idea-list">{suggestions.map((q) => (
+          <div className="idea-list">{suggestions.map(({prompt, art, kind}) => (
             <button
               className="idea"
-              key={q}
+              key={prompt}
               onClick={() => {
-                setDraft(q);
+                setDraft(prompt);
                 field.current?.focus();
               }}
             >
-              <span>{q}</span><ArrowUpRight size={16} aria-hidden="true"/>
+              <span className="idea-art"><StudyArt kind={art}/></span><span className="idea-copy"><small aria-hidden="true">{kind}</small><strong>{prompt}</strong></span><ArrowUpRight className="idea-arrow" size={16} aria-hidden="true"/>
             </button>
           ))}</div>
         </div>
@@ -468,7 +467,7 @@ export function Chat({
           </p>
         ) : (
           <article key={m.id} className="response">
-            <div className="response-meta"><span className="response-mark"><BookMarked size={15}/></span><strong>Cortex</strong><small>{m.mode} · {m.status} · {m.language}</small></div>
+            <div className="response-meta"><span className="response-mark"><CortexMark size={21}/></span><strong>Cortex</strong><small>{m.mode} <span className="response-divider" aria-hidden="true">/</span> {m.status} <span className="response-divider" aria-hidden="true">/</span> {m.language}</small></div>
             <div className="answer-reading"><Rich text={m.body} /></div>
             {m.components.map((b, j) => (
               <Card
@@ -631,7 +630,7 @@ export function Chat({
         }} />
         <div className="composer-actions">
           <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":"Course sources"}</span></div>
-          <Link href="/live#documents" aria-label="Open private notes library" className="composer-library-link" title="Upload or search private PDFs in the notes library" onClick={close}><Paperclip size={17} aria-hidden="true"/><span>PDFs</span></Link>
+          <Link href="/live#documents" aria-label="Open private notes library" className="composer-library-link" title="Upload or search private PDFs in the notes library" onClick={close}><StudyArt kind="document"/><span>PDFs</span></Link>
           <select
             aria-label="Conversation language preference"
             value={language}

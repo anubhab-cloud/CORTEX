@@ -82,3 +82,44 @@
 @container(max-width:650px){.shell header .search{min-width:38px;min-height:42px;padding:9px}.shell .bottom .btn{box-shadow:none}.shell .bottom :is(a,button){margin-block:0;border-radius:0}.shell .bottom .btn svg{transform:none}}
 @container(max-width:355px){.shell .brand>span{display:none}.shell .brand-fold{width:30px;height:30px}.shell .language select{max-width:70px}}
 @media(prefers-reduced-motion:reduce){.shell dialog{animation:none}.shell .desk>nav{transition:none}.shell .workspace-skip{transition:none}}
+
+/* Technical drawing icon language: the moving piece is a local trace inside
+   a real control, not an autonomous animation or fake status indicator. */
+.study-glyph{display:block;flex:none;overflow:visible;--glyph-mark:var(--accent);--glyph-tint:var(--accent-soft);stroke-width:1.55}
+.study-glyph .glyph-fill{fill:var(--glyph-tint);stroke:var(--glyph-mark)}
+.study-glyph .glyph-accent{stroke:var(--glyph-mark)}
+.study-glyph .glyph-cursor{transform-box:fill-box;transform-origin:center;transition:transform .2s cubic-bezier(.18,.7,.35,1)}
+.shell :is(a,button):is(:hover,:focus-visible) .study-glyph .glyph-cursor{transform:translateY(-1px) scale(1.07)}
+.shell :is(a,button):active .study-glyph .glyph-cursor{transform:scale(.92)}
+.shell .desk>nav a .study-glyph{color:var(--muted);--glyph-mark:var(--accent);--glyph-tint:var(--surface)}
+.shell .desk>nav a[aria-current] .study-glyph,.shell .desk>nav a:is(:hover,:focus-visible) .study-glyph{color:var(--accent-strong);--glyph-tint:var(--surface)}
+.shell .desk>nav .rail-section{margin-bottom:10px}
+.shell .desk>nav a{min-height:43px;gap:9px;letter-spacing:-.01em;border:1px solid transparent}
+.shell .desk>nav a[aria-current]{border-color:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.shell .desk>nav a[aria-current] .rail-marker{height:13px;width:3px;border-radius:3px}
+.shell .desk>nav .rail-assistant{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;padding:11px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.shell .desk>nav .rail-assistant .btn{grid-column:1/-1;margin-top:5px}
+.shell[data-rail=collapsed] .desk>nav .rail-assistant{display:block;background:none;border:0;padding:0}
+.shell .desk-edition .instrument-icon{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--accent-strong);transition:background .18s,border-color .18s,transform .18s}
+.shell .desk-edition .desk-instruments a:not(.btn){min-height:88px;position:relative;padding:12px 9px;gap:12px;border-bottom-color:var(--line);border-radius:4px;transition:background .2s}
+.shell .desk-instruments .instrument-action{display:flex;align-items:center;gap:5px;flex:none;color:var(--accent-strong);font-weight:600;font-size:11px;white-space:nowrap}
+.shell .desk-instruments .instrument-action svg{transition:transform .18s}
+.shell .desk-instruments a:is(:hover,:focus-visible){background:var(--surface-soft);outline-offset:-2px}
+.shell .desk-instruments a:is(:hover,:focus-visible) .instrument-icon{background:var(--accent-soft);border-color:var(--accent)}
+.shell .desk-instruments a:is(:hover,:focus-visible) .instrument-action svg{transform:translate(2px,-2px)}
+.shell .desk-instruments a:active .instrument-icon{transform:scale(.94)}
+.shell .desk-edition .ledger-track{display:block;width:min(100%,140px);height:4px;border-radius:4px;background:var(--line);margin:3px 0 1px;overflow:hidden}
+.shell .desk-edition .ledger-track i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.shell .desk-edition .ledger-caption{font-size:10.5px;margin-top:2px;color:var(--muted)}
+.shell .desk-edition .columns h3 .study-glyph{color:var(--accent-strong)}
+.shell .workspace-heading .workspace-heading-icon{width:53px;height:53px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--accent-strong)}
+.shell .workspace-heading{gap:14px;padding-block:16px;margin-bottom:25px}
+@container(max-width:1050px){.shell .desk-instruments .instrument-action{font-size:0;gap:0}}
+@container(max-width:650px){.shell .desk-instruments .instrument-action{font-size:11px;gap:4px}.shell .workspace-heading .workspace-heading-icon{width:43px;height:43px}.shell .workspace-heading .workspace-heading-icon .study-glyph{width:29px;height:29px}.shell .desk-edition .desk-instruments a:not(.btn){min-height:75px;padding:9px 3px}.shell .desk-edition .instrument-icon{width:42px;height:42px}.shell .desk-edition .instrument-icon .study-glyph{width:27px;height:27px}.shell .desk-edition .ledger-caption{font-size:10px}}
+@container(max-width:380px){.shell .desk-instruments .instrument-action{font-size:0;gap:0}}
+@media(prefers-reduced-motion:reduce){.study-glyph .glyph-cursor,.shell .desk-instruments .instrument-icon,.shell .desk-instruments .instrument-action svg{transition:none!important;transform:none!important}}
+
+.shell .workspace-navbar .shell-context{padding-left:14px;border-left:1px solid var(--line);min-width:0}
+.shell .workspace-navbar .shell-context strong{overflow:hidden;text-overflow:ellipsis}
+@container(max-width:1100px){.shell .workspace-navbar .shell-context{display:none}}
+@container(min-width:901px){.shell[data-rail=collapsed] .desk>nav a .study-glyph{margin:0}.shell[data-rail=collapsed] .desk>nav .rail-assistant .btn{min-height:42px}}

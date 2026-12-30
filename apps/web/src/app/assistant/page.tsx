@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme";
-import { ArrowLeft, ArrowUpRight, BookOpen, FlaskConical, Network, Route, GitBranch, ListChecks } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, FlaskConical, Network } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { AssistantQuickPrompt, Conversation } from "@/components/assistant";
+import { StudyArt, type StudyArtKind } from "@/components/study-art";
 import "./assistant-page.css";
 
-const starters = [
-  { title: "Trace a search", caption: "Step-by-step algorithm", prompt: "Trace BFS step by step in the lab", icon: Route },
-  { title: "Compare algorithms", caption: "Course-grounded comparison", prompt: "Compare BFS and DFS", icon: GitBranch },
-  { title: "Recall a key term", caption: "Find the relevant course section", prompt: "Important vocabulary for PEAS", icon: ListChecks },
+const starters: {title:string;caption:string;prompt:string;art:StudyArtKind}[] = [
+  { title: "Trace a search", caption: "Step-by-step algorithm", prompt: "Trace BFS step by step in the lab", art: "trace" },
+  { title: "Compare algorithms", caption: "Course-grounded comparison", prompt: "Compare BFS and DFS", art: "compare" },
+  { title: "Recall a key term", caption: "Find the relevant course section", prompt: "Important vocabulary for PEAS", art: "recall" },
 ];
 
 function VisualGuide() {
@@ -17,9 +18,9 @@ function VisualGuide() {
       <div className="visual-guide-title"><span>Visual prompts</span><span>01 — 03</span></div>
       <p>Choose a starting point. Review or edit the question before sending.</p>
       <div className="visual-starters">
-        {starters.map(({title,caption,prompt,icon:Icon})=>(
+        {starters.map(({title,caption,prompt,art})=>(
           <AssistantQuickPrompt key={title} text={prompt}>
-            <Icon size={21} strokeWidth={1.6}/>
+            <span className="visual-starter-art"><StudyArt kind={art}/></span>
             <span><strong>{title}</strong><small>{caption}</small></span>
             <ArrowUpRight size={15} aria-hidden="true"/>
           </AssistantQuickPrompt>

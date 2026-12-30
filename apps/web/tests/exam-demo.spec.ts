@@ -46,8 +46,10 @@ test("public exam demo checks all concepts, reports actual score and resets", as
 test("faculty walkthrough distinguishes public and signed-in demonstrations", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Faculty walkthrough" }).click();
+  await expect(page).toHaveURL(/\/demo$/, { timeout: 15000 });
   await expect(page.getByRole("heading", { name: "Faculty demonstration" })).toBeVisible();
   await expect(page.getByText("Account required", { exact: true })).toHaveCount(8);
   await page.getByRole("link", { name: "Try public exam prep" }).click();
+  await expect(page).toHaveURL(/\/demo\/exam$/, { timeout: 15000 });
   await expect(page.getByRole("heading", { name: "Try last-day exam prep" })).toBeVisible();
 });

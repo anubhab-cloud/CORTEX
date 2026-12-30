@@ -393,9 +393,95 @@ body:has(.dock) .journey-guide {
     display: none;
   }
 }
-.guide-read-aloud{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;color:var(--accent-strong);background:var(--surface)}
-.guide-read-aloud:hover{background:var(--accent-soft)}
-.guide-panel:has(.dictation-consent){overflow-y:auto}
-.guide-panel:has(.dictation-consent) .guide-suggestions{display:none}
-.guide-panel:has(.dictation-consent) .guide-log{min-height:36px}
-.guide-panel:has(.dictation-consent) .guide-input-visual .glyph-field-compact{display:none}
+.guide-read-aloud {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  margin-left: 6px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--accent-strong);
+  background: var(--surface);
+}
+.guide-read-aloud:hover {
+  background: var(--accent-soft);
+}
+.guide-panel:has(.dictation-consent) {
+  overflow-y: auto;
+}
+.guide-panel:has(.dictation-consent) .guide-suggestions {
+  display: none;
+}
+.guide-panel:has(.dictation-consent) .guide-log {
+  min-height: 36px;
+}
+.guide-panel:has(.dictation-consent) .guide-input-visual .glyph-field-compact {
+  display: none;
+}
+
+/* Nova's stage: discrete focus, not an extra notification or talking indicator. */
+.nova-sculpture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 34% 39% 32% 39%;
+  background: radial-gradient(
+    ellipse at 38% 25%,
+    #477563,
+    #22483d 72%,
+    #16382f
+  );
+  box-shadow: inset 0 0 0 1px #a6c6a740;
+}
+.nova-sculpture canvas,
+.nova-sculpture > b {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nova-sculpture > b {
+  display: grid;
+  place-items: center;
+  color: #e6ebd2;
+  font:
+    italic 600 1.4rem Georgia,
+    serif;
+}
+.nova-sculpture[data-renderer] > b {
+  visibility: hidden;
+}
+.guide-head .nova-sculpture {
+  width: 64px;
+  height: 64px;
+}
+.guide-launch .nova-sculpture {
+  width: 52px;
+  height: 52px;
+}
+.guide-launch .nova-collapse {
+  padding: 12px;
+  box-sizing: border-box;
+}
+@media (max-width: 480px) {
+  .guide-launch .nova-sculpture {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 500px) {
+  .guide-head .nova-sculpture,
+  .guide-launch .nova-sculpture {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media(min-width:768px){
+  .guide-head .nova-sculpture{width:76px;height:76px}
+  .guide-launch .nova-sculpture{width:60px;height:60px}
+  .guide-launch:not([aria-expanded="true"]){padding-right:17px;border-radius:21px}
+}

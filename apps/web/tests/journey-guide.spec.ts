@@ -178,7 +178,11 @@ test("voice glyph design reflects unavailable provider without fake recording", 
   await page.goto("/live");
   const mound = page.locator(".voice-mound:not(.browser-voice-panel)");
   await expect(mound).toContainText("Voice unavailable");
-  await expect(mound).toContainText("Connect a voice provider");
+  const browserPanel = page.getByRole("region", { name: "Browser dictation" });
+  await expect(browserPanel.getByLabel("Browser voice draft")).toBeVisible();
+  await expect(page.locator(".live-provider")).not.toHaveAttribute("open", "");
+  await page.getByText("Realtime voice conversation", { exact: true }).click();
+  await expect(mound).toContainText("Two-way voice is not configured");
   await expect(mound).toHaveAttribute("data-listening", "false");
   await expect(
     page.getByRole("button", { name: "Start voice" }),

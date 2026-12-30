@@ -9,6 +9,7 @@ import { VisualStudio } from "./visual";
 import { AssistantDraftLink } from "./assistant";
 import { useStudent } from "./student";
 import { VoiceMound, GlyphField } from "./voice-mound";
+import { StudyArt } from "./study-art";
 import { BrowserDictation } from "./browser-dictation";
 type Language = Models["Consent"]["language"];
 type LiveMessage = {
@@ -316,30 +317,12 @@ export function LiveStudio() {
   }
   return (
     <div className="content live-center">
-      <WorkspaceHeading icon={HeadingIcon} section="Tools / Media" title="Live studio" description="Review documents and use connected media tools when available."/>
-      <article className="space-y-3">
-        <p role="status">{state}</p>
-        {statusError && (
-          <p role="alert">
-            Could not check live voice status: {statusError}
-          </p>
-        )}
-        {!enabled && !statusError && (
-          <p>
-            Gemini Live voice conversation is unavailable until a provider is configured.
-            Browser dictation below can turn speech into editable text without a Gemini API key.
-          </p>
-        )}
-        <label>
-          <input
-            type="checkbox"
-            checked={consent}
-            disabled={phase !== "idle"}
-            onChange={(e) => approve(e.target.checked)}
-          />{" "}
-          Allow this session to send microphone audio to Gemini
-        </label>
-        <label>
+      <WorkspaceHeading icon={HeadingIcon} section="Tools / Media" title="Live studio" description="Dictate a study question, review private PDFs and explore media tools."/>
+      <article className="live-speech-stack">
+        <section className="voice-mound browser-voice-panel" aria-label="Browser dictation">
+          <div className="voice-mound-header browser-voice-header"><div className="voice-heading-art"><StudyArt kind="voice"/></div><div className="voice-heading-title"><small>01 / Capture</small><strong>Speak a question</strong></div><span className="voice-mound-state">Browser speech-to-text</span></div>
+          <p className="browser-voice-lead">Say your question, edit the transcript, then open the study assistant for an answer. No Gemini connection required.</p>
+          <label>
           Learning language{" "}
           <select
             className="field"
@@ -353,6 +336,29 @@ export function LiveStudio() {
             ))}
           </select>
         </label>
+          <BrowserDictation locale={({English:"en-IN",Hindi:"hi-IN",Hinglish:"hi-IN",Kannada:"kn-IN",Bengali:"bn-IN"} as const)[language]} disabled={phase !== "idle"} onTranscript={(text)=>setBrowserDraft(old=>((old.trim() ? old.trimEnd()+" " : "")+text).slice(0,2000))}/>
+          <div className="browser-draft-glyph"><span>Draft text preview</span><GlyphField compact level={Math.min(1, browserDraft.trim().length / 72)} /></div>
+          <div className="browser-draft-field">
+            <label htmlFor="browser-voice-draft"><span><small>02 / Review</small> Your question</span><small>{browserDraft.length}/2000</small></label>
+            <textarea id="browser-voice-draft" className="field" aria-label="Browser voice draft" rows={3} value={browserDraft} onChange={e=>setBrowserDraft(e.target.value.slice(0,2000))} placeholder="Your transcript appears here after dictation. You can also type…" maxLength={2000}/>
+          </div>
+          <div className="browser-voice-actions">
+            <span className="voice-handoff-label">03 / Ask the assistant</span>
+            {browserDraft.trim() ? <AssistantDraftLink text={browserDraft}/> : <Link className="link" href="/assistant">Continue in text →</Link>}
+            <button type="button" className="link" disabled={!browserDraft} onClick={()=>setBrowserDraft("")}>Clear draft</button>
+          </div>
+          <small>Browser support and microphone permission are required. Voice recognition may use your browser speech provider. If unavailable, use the keyboard microphone or type your question. This is dictation, not a two-way voice call.</small>
+        </section>
+        <details className="live-provider" open={enabled || phase !== "idle"}>
+          <summary><span>Realtime voice conversation</span><span className="live-provider-state">{enabled ? "Gemini Live available" : "Provider not configured"}</span></summary>
+          <div className="live-provider-body">
+            <p role="status">{state}</p>
+            {statusError && <p role="alert">Could not check live voice status: {statusError}</p>}
+            {!enabled && <p>Two-way audio requires a configured Gemini Live provider. You can still dictate a question using the browser option above.</p>}
+            <label>
+              <input type="checkbox" checked={consent} disabled={!enabled || phase !== "idle"} onChange={(e) => approve(e.target.checked)} />{" "}
+              Allow this session to send microphone audio to Gemini
+            </label>
         <div className="flex flex-wrap gap-2">
           <button
             className="btn"
@@ -377,6 +383,7 @@ export function LiveStudio() {
           </button>
           <button
             className="btn"
+            disabled={phase !== "ready"}
             onClick={() => {
               silenced.current = !muted;
               mute(!muted);
@@ -391,15 +398,6 @@ export function LiveStudio() {
           </button>
         </div>
         <VoiceMound enabled={enabled} active={phase === "ready"} connecting={phase === "opening"} paused={paused} volume={volume} transcript={input}/>
-        <div className="voice-mound browser-voice-panel">
-          <div className="voice-mound-header"><strong>Browser dictation</strong><span className="voice-mound-state">No Gemini key required</span></div>
-          <p>Speak a question, check the transcript, then take it to the text assistant. Available in supported browsers.</p>
-          <GlyphField compact level={Math.min(1,browserDraft.length/72)}/>
-          <BrowserDictation locale={({English:"en-IN",Hindi:"hi-IN",Hinglish:"hi-IN",Kannada:"kn-IN",Bengali:"bn-IN"} as const)[language]} disabled={phase !== "idle"} onTranscript={(text)=>setBrowserDraft(old=>((old.trim() ? old.trimEnd()+" " : "")+text).slice(0,2000))}/>
-          <textarea className="field" aria-label="Browser voice draft" rows={3} value={browserDraft} onChange={e=>setBrowserDraft(e.target.value.slice(0,2000))} placeholder="Review your speech or type a question…" maxLength={2000}/>
-          <div className="flex gap-3 flex-wrap">{browserDraft.trim() && <AssistantDraftLink text={browserDraft}/>}
-          <button type="button" className="link" disabled={!browserDraft} onClick={()=>setBrowserDraft("")}>Clear draft</button></div>
-        </div>
         <h3>Session transcript</h3>
         <p className="break-words">You · {input || "No speech transcribed."}</p>
         <p className="break-words">
@@ -407,6 +405,7 @@ export function LiveStudio() {
         </p>
         <button
           className="btn"
+          disabled={!input && !output}
           onClick={() => {
             userText("");
             tutorText("");
@@ -415,11 +414,8 @@ export function LiveStudio() {
           Clear transcript
         </button>
         <p>{input.trim() && <AssistantDraftLink text={input} />}</p>
-        <p>
-          <Link className="link" href="/assistant">
-            Continue in text →
-          </Link>
-        </p>
+          </div>
+        </details>
       </article>
       <VisualStudio />
       <Documents />

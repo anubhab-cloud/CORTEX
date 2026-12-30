@@ -429,3 +429,34 @@
  .edition-three .preview-link-note{font-size:9px}
  .edition-three .landing-index>a{font-size:10px;padding:4px}
 }
+
+/* The study glyph is bespoke line art, not an assortment of app-library icons.
+   It responds only inside a real link or button; reduced-motion users get the
+   same selected state without a moving mark. */
+.edition-three .field-glyph{flex:none;overflow:visible}
+.edition-three .field-glyph-accent{color:#6c8d53;transform-box:fill-box;transform-origin:center;transition:transform .2s cubic-bezier(.2,.8,.2,1),color .15s ease}
+:root[data-theme=dark] .edition-three .field-glyph-accent{color:#d0e5a6}
+.edition-three .product-label .field-glyph-accent{color:#dbeaaf}
+.edition-three a:is(:hover,:focus-visible) .field-glyph-accent,.edition-three button:is(:hover,:focus-visible,[aria-pressed=true]) .field-glyph-accent{transform:translateY(-1px) scale(1.12)}
+.edition-three #platform .pillar-icon{width:48px;height:48px;border-radius:7px;background:transparent;border-color:var(--ed-rule);transition:background .15s ease,border-color .15s ease}
+.edition-three #platform .pillars a:is(:hover,:focus-visible) .pillar-icon{background:var(--accent-soft);border-color:var(--accent)}
+.edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){grid-template-columns:43px 52px minmax(120px,.85fr) minmax(100px,1.5fr) 44px;gap:17px}
+.edition-three .pillar-arrow{border-radius:6px}
+.edition-three #platform .pillars a:hover .pillar-arrow{transform:translate(2px,-2px);background:var(--accent-soft);border-color:var(--accent)}
+.edition-three .preview-rail button{gap:8px}
+.edition-three .preview-rail button[aria-pressed=true]{border-inline-start:2px solid var(--accent-strong)}
+.edition-three .preview-rail button:not([aria-pressed=true]){border-inline-start:2px solid transparent}
+.edition-three .preview-content-heading h3{font-size:clamp(21px,2.2cqw,31px)}
+.edition-three .preview-lesson>div .field-glyph{flex:none}
+.edition-three .preview-open:hover .preview-link-note>svg:last-child{transform:translate(2px,-2px)}
+@container(max-width:520px){
+ .edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){grid-template-columns:23px 39px minmax(0,1fr) 29px;gap:8px}
+ .edition-three #platform .pillar-icon{width:38px;height:38px}
+ .edition-three #platform .pillar-icon .field-glyph{width:26px;height:26px}
+ .edition-three .preview-rail button{gap:3px;border-inline-start:0!important;border-bottom:2px solid transparent}
+ .edition-three .preview-rail button[aria-pressed=true]{border-bottom-color:var(--accent-strong)}
+ .edition-three .preview-rail button .field-glyph{width:20px;height:20px}
+}
+@media(prefers-reduced-motion:reduce){
+ .edition-three a .field-glyph-accent,.edition-three button .field-glyph-accent,.edition-three #platform .pillars a .pillar-arrow,.edition-three .preview-open .preview-link-note>svg:last-child{transition:none;transform:none!important}
+}

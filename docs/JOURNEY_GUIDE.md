@@ -51,3 +51,23 @@ Nova is hidden on the full-screen Study assistant and while its dock is open
 so the floating control cannot obscure the composer. Its authenticated
 personalization is optional and safely falls back to navigation guidance
 when aggregate data is unavailable.
+
+## Nova's 3D mascot and workspace visual language
+
+Nova is rendered from an authored 3D mesh, with depth-tested WebGL geometry,
+material lighting, a gentle hover/yaw, and occasional blink. The render loop
+pauses on hidden/offscreen surfaces and respects reduced-motion. Unsupported
+WebGL uses a single depth-tested CPU projection of the same mesh rather than
+an external avatar image. The launcher and opened guide mount just one scene
+at a time.
+
+Live Studio leads with the browser dictation workflow, then optional, separate
+Gemini Live controls are disclosed only when requested or configured. The
+text draft and compact glyph preview are driven by actual recognized or typed
+text, not mock microphone animation. Study-tool, public demo, and assistant
+icons use original task-specific diagrams with purposeful interaction states.
+
+The signed-in desktop rail defaults to compact icons, expands when hovered or
+keyboard-focused and can be pinned open. Its real flex width changes the main
+pane's available container size. Mobile navigation stays touch-accessible;
+the expansion respects reduced-motion and does not cover page content.

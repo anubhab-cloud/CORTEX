@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ArrowUp, LockKeyhole, X } from "lucide-react";
+import { NovaAvatar } from "./nova-avatar";
 import { GlyphField } from "./voice-mound";
 import { BrowserDictation } from "./browser-dictation";
 import { ReadAloud } from "./read-aloud";
@@ -242,52 +243,6 @@ function respond(
   return { text: current.hint };
 }
 
-function Avatar() {
-  return (
-    <svg
-      className="guide-avatar"
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-      fill="none"
-    >
-      <rect x="2" y="2" width="60" height="60" rx="18" fill="#19392c" />
-      <path
-        d="M16 39c-6-6-4-16 3-21l12-7 12 7c8 5 10 16 4 23l-15 12z"
-        fill="#cde7a2"
-      />
-      <path
-        d="M20 23c3-3 6-4 12-4 7 0 12 3 14 9l-1 11-9 8H25l-7-8z"
-        fill="#f2f5e8"
-      />
-      <path d="M20 30c7-6 16-6 25 0v10c-7 6-18 7-25 0z" fill="#294d3b" />
-      <path
-        d="M26 34v2m12-2v2"
-        stroke="#f1f8d7"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M30 40c1.5 1 3 1 4.5 0"
-        stroke="#cde7a2"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M47 11v7m-3.5-3.5h7"
-        stroke="#cde7a2"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 45l6 5"
-        stroke="#a2c487"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function JourneyGuide({
   stage,
   step = 0,
@@ -405,7 +360,7 @@ function GuidePanel({
           aria-label="Chat with Nova"
         >
           <header className="guide-head">
-            <Avatar />
+            <NovaAvatar />
             <div>
               <strong>
                 Nova <span>·</span> CORTEX
@@ -443,7 +398,7 @@ function GuidePanel({
                 <p className="guide-question">{entry.question}</p>
                 <div className="guide-reply">
                   {entry.answer.text}
-                  <ReadAloud text={entry.answer.text} compact/>
+                  <ReadAloud text={entry.answer.text} compact />
                   {entry.answer.link && (
                     <Link
                       href={entry.answer.link[1]}
@@ -488,7 +443,16 @@ function GuidePanel({
                 level={Math.min(1, draft.trim().length / 72)}
               />
             </div>
-            <BrowserDictation onTranscript={text => setDraft(previous => [previous.trimEnd(), text].filter(Boolean).join(" ").slice(0, 240))} />
+            <BrowserDictation
+              onTranscript={(text) =>
+                setDraft((previous) =>
+                  [previous.trimEnd(), text]
+                    .filter(Boolean)
+                    .join(" ")
+                    .slice(0, 240),
+                )
+              }
+            />
             <div className="guide-input-row">
               <input
                 aria-label="Ask Nova"
@@ -525,7 +489,15 @@ function GuidePanel({
         ref={launcher}
         onClick={() => (open ? dismiss() : setOpen(true))}
       >
-        <Avatar />
+        {open ? (
+          <X
+            size={23}
+            aria-hidden="true"
+            className="guide-avatar nova-collapse"
+          />
+        ) : (
+          <NovaAvatar />
+        )}
         <span>
           <small>Need a hand?</small>
           <strong>Ask Nova</strong>

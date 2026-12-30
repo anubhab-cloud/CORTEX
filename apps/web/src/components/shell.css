@@ -420,3 +420,41 @@ html:has(.shell){scroll-padding-top:75px;scroll-padding-bottom:100px}
   .desk>nav{position:sticky;top:64px;height:calc(100dvh - 93px);align-self:flex-start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   .rail-assistant{flex:none}
 }
+
+/* Real-width extension style rail: never overlays the lesson canvas. The main
+   region is its own responsive container, so sections reflow as width changes. */
+.shell .desk{display:flex;align-items:stretch;gap:0;min-width:0}
+.shell .desk>main{flex:1 1 0%;min-width:0;container-type:inline-size}
+.shell .workspace-navbar{min-height:64px;gap:10px;padding:9px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.shell .workspace-navbar .shell-brand-group{gap:10px}
+.shell .workspace-navbar .rail-toggle{width:36px;height:36px;border-color:var(--line);background:var(--surface);color:var(--muted)}
+.shell .workspace-navbar .rail-toggle[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-strong);border-color:var(--accent)}
+.shell .workspace-navbar .search{margin-inline:auto;min-height:40px;width:min(32%,360px);background:var(--surface-soft);border-radius:8px;gap:8px;font-size:13px;padding-inline:12px}
+.shell .workspace-navbar .search kbd{background:var(--surface);border-radius:5px;padding:2px 6px}
+.shell .workspace-navbar .language{background:var(--surface);border-radius:8px;min-width:0}
+.shell .workspace-navbar .language select{min-height:40px;max-width:128px}
+.shell .workspace-navbar .theme-toggle,.shell .workspace-navbar .profile{height:40px;width:40px;display:grid;place-items:center;flex:none;padding:0;border-radius:8px}
+.shell .workspace-navbar .profile{background:var(--surface-soft);border:1px solid var(--line);color:var(--accent-strong)}
+@container(min-width:901px){
+  .shell .desk>nav{width:228px;flex:none;padding-inline:10px;overflow-x:hidden;transition:width .21s cubic-bezier(.18,.7,.35,1)}
+  .shell[data-rail=collapsed] .desk>nav{width:68px;padding-inline:9px}
+  .shell .desk>nav .rail-section{min-width:0}
+  .shell .desk>nav a,.shell[data-rail=collapsed] .desk>nav a{justify-content:flex-start;min-width:0;padding-inline:11px;gap:11px;white-space:nowrap;overflow:hidden}
+  .shell[data-rail=collapsed] .desk>nav a{padding-inline:11px}
+  .shell .desk>nav .nav-link-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .shell .desk>nav .rail-marker{flex:none}
+  .shell .desk>nav .rail-identity{min-width:0;white-space:nowrap;overflow:hidden}
+  .shell .desk>nav .rail-label{white-space:nowrap}
+}
+@container(max-width:900px){
+  .shell .workspace-navbar{padding-inline:3%;gap:8px}
+  .shell .workspace-navbar .search{width:auto;padding:10px}
+  .shell .workspace-navbar .language select{max-width:100px}
+}
+@container(max-width:650px){
+  .shell .workspace-navbar{min-height:58px;gap:5px;padding-inline:9px}
+  .shell .workspace-navbar .shell-brand-group{gap:4px}
+  .shell .workspace-navbar .language select{max-width:65px}
+  .shell .workspace-navbar .theme-toggle,.shell .workspace-navbar .profile{width:35px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){.shell .desk>nav{transition:none!important}}
