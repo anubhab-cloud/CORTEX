@@ -9,7 +9,7 @@ import {
   Paperclip,
   Plus,
   Square,
-  Sparkles,
+  BookMarked,
   ArrowUpRight,
   BookOpen,
   ChevronRight,
@@ -22,6 +22,7 @@ import { languages } from "./language";
 import { useStudent } from "./student";
 import { activeLab } from "./lab";
 import { Card, Rich } from "./responses";
+import { RunTrail } from "./run-trail";
 import { PromptTextarea } from "./prompt-textarea";
 import "./chat.css";
 
@@ -90,6 +91,7 @@ export function Chat({
   const controller = useRef<AbortController | null>(null),
     runId = useRef(""),
     stopping = useRef(false);
+  const inspection = useRef(0);
   const end = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (pending || messages.length)
@@ -176,6 +178,7 @@ export function Chat({
   }, [thread, refresh]);
   function choose(id: string) {
     revision.current++;
+    inspection.current++;
     focusTopic(null);
     setThread(id);
     trace([]);
@@ -211,6 +214,7 @@ export function Chat({
     if (!question.trim() || running || controller.current) return;
     fail("");
     notify("");
+    inspection.current++;
     trace([]);
     start(true);
     ask(question);
@@ -311,13 +315,26 @@ export function Chat({
       report(e);
     }
   }
-  const latest = events.at(-1);
+  async function inspect(id: string) {
+    const ticket = ++inspection.current;
+    try {
+      const result = await access<Models["PublicEvent"][]>("/runs/" + id + "/events");
+      if (ticket === inspection.current) {
+        trace(result);
+        if (!result.length) notify("No recorded events for this answer.");
+      }
+    } catch (e) {
+      if (ticket === inspection.current) report(e);
+    }
+  }
+  const eventRun = events[0]?.run_id;
+  const partialAnswer = events.filter((e) => e.kind === "answer.delta").map((e) => e.payload.delta).join("");
   const available =
     status && ["configured", "reachable"].includes(status.state);
   return (
     <div className="conversation">
       <div className="chatBar">
-        <span><span className="chat-heading-mark"><Sparkles size={20}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
+        <span><span className="chat-heading-mark"><BookMarked size={20}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
         <button
           title="New conversation"
           aria-label="New conversation"
@@ -398,7 +415,7 @@ export function Chat({
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
         <div className="chat-empty">
-          <div className="empty-signature"><span aria-hidden="true"><Sparkles size={22}/></span><div className="eyebrow">CORTEX / Study</div></div>
+          <div className="empty-signature"><span aria-hidden="true"><BookMarked size={22}/></span><div className="eyebrow">CORTEX / Study</div></div>
           <h2>What are you learning?</h2>
           <p className="my-3">
             {available
@@ -434,8 +451,8 @@ export function Chat({
           </p>
         ) : (
           <article key={m.id} className="response">
-            <div className="response-meta"><span className="response-mark"><Sparkles size={15}/></span><strong>Cortex</strong><small>{m.mode} · {m.status} · {m.language}</small></div>
-            <Rich text={m.body} />
+            <div className="response-meta"><span className="response-mark"><BookMarked size={15}/></span><strong>Cortex</strong><small>{m.mode} · {m.status} · {m.language}</small></div>
+            <div className="answer-reading"><Rich text={m.body} /></div>
             {m.components.map((b, j) => (
               <Card
                 key={j}
@@ -483,31 +500,23 @@ export function Chat({
               )}
               <button
                 disabled={running}
-                onClick={() =>
-                  access<Models["PublicEvent"][]>(
-                    "/runs/" + m.run_id + "/events",
-                  )
-                    .then(trace)
-                    .catch(report)
-                }
+                onClick={() => void inspect(m.run_id)}
               >
                 Inspect run
               </button>
             </div>
+            {!running && eventRun === m.run_id && <RunTrail events={events}/>}
           </article>
         ),
       )}
       {pending && (
         <>
           <p className="question">{pending}</p>
-          <div className="streaming-response"><span className="response-mark"><Sparkles size={15}/></span><p aria-live="polite">
-            {events
-              .filter((e) => e.kind === "answer.delta")
-              .map((e) => e.payload.delta)
-              .join("") ||
-              latest?.summary ||
-              "Connecting…"}
-          </p></div>
+          <div className="streaming-response">
+            <RunTrail events={events} live />
+            {partialAnswer && <div className="answer-reading"><Rich text={partialAnswer}/></div>}
+            {!!events.length && <span className="sr-only" role="status">{events.filter(e => e.kind !== "answer.delta").at(-1)?.summary}</span>}
+          </div>
         </>
       )}
       {thread && !running && messages.length > 0 && (
@@ -520,21 +529,6 @@ export function Chat({
         >
           Explore prerequisites →
         </button>
-      )}
-      {events.length > 0 && (
-        <details>
-          <summary>Execution events · {latest?.status}</summary>
-          <ol>
-            {events.map((e) => (
-              <li key={e.seq}>
-                {e.seq}. {e.summary}
-                {e.payload.duration_ms !== undefined
-                  ? " · " + e.payload.duration_ms + " ms"
-                  : ""}
-              </li>
-            ))}
-          </ol>
-        </details>
       )}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}

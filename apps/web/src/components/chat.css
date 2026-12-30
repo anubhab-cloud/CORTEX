@@ -220,3 +220,44 @@
 .dock .chat-heading-copy small{display:none}
 @media(max-width:520px){.assistant-page-body{padding:17px 14px 30px}.assistant-page-header{padding:10px 14px}.assistant-page-header .brand{font-size:16px}.assistant-page-header .brand img{width:29px;height:29px}.assistant-page-header .btn{min-height:40px;padding:0 12px}.chat-empty{padding:24px 0 12px}.idea-list{grid-template-columns:1fr;margin-top:12px}.idea-list .idea{min-height:45px}.composer-context span{display:none}.composer-actions{gap:4px}.composer-actions>button{min-width:32px;padding:6px}.composer-footnote>span:first-child{font-size:9px}.composer{padding:9px}.new-chat-label{display:none}}
 .assistant-header-actions{display:flex;align-items:center;gap:9px}
+
+/* A compact evidence notebook: content and provenance first; no invented progress. */
+.answer-reading {max-width:72ch;font-size:1rem;line-height:1.65;margin:10px 0 16px}
+.answer-reading .rich p + p {margin-top:.9em}
+.response-section-heading,.run-trail-label {display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ink);line-height:1.4}
+.response-section-heading>svg {color:var(--accent-strong)}
+.response-section-heading>span,.run-trail-label>span {font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.response-section-heading>span::before {content:"/";margin-right:6px}
+.evidence-index,.answer-comparison {margin:18px 0 14px}
+.response .source.evidence-entry {border:none;border-top:1px solid var(--line);border-radius:0;background:transparent;margin:0;padding:0}
+.evidence-index .response-section-heading {padding:0 0 8px}
+.evidence-entry summary {display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;color:var(--ink)}
+.evidence-entry summary::-webkit-details-marker {display:none}
+.evidence-entry summary>svg {margin-left:auto;color:var(--muted);flex:none}
+.evidence-entry[open] summary>svg {transform:rotate(180deg)}
+.evidence-number,.run-seq,.comparison-pairs dt>span {font:600 .72rem/1.3 ui-monospace,monospace;color:var(--accent-strong);font-variant-numeric:tabular-nums}
+.evidence-name {font-weight:650;font-size:.9rem}.evidence-name>span{color:var(--muted);font-weight:500}
+.evidence-body {padding:0 0 12px 27px}
+.evidence-body blockquote {border-inline-start:2px solid var(--line);padding:0 0 0 12px;white-space:pre-wrap;font-size:.91rem;color:var(--ink);line-height:1.55}
+.evidence-foot {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px}
+.evidence-foot small,.run-log small {color:var(--muted);font-size:.73rem}
+.evidence-foot .link {font-size:.79rem;margin:0;padding:7px 0}
+.comparison-pairs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:8px 0}
+.comparison-pairs>div {padding:12px 14px;background:var(--surface-soft);border-inline-start:2px solid var(--accent-strong)}
+.comparison-pairs dt {font-size:.95rem;font-weight:650;color:var(--ink);line-height:1.4}
+.comparison-pairs dt>span {display:block;margin-bottom:6px}
+.comparison-pairs dd {font-size:.88rem;line-height:1.55;color:var(--ink);margin-top:5px;white-space:pre-line}
+.conversation .streaming-response {display:block;width:100%;padding:0}
+.run-trail {margin:12px 0 0;padding:10px 0;border-top:1px solid var(--line)}
+.run-trail-label {font-weight:700}.run-trail-label>span {font-weight:500}
+.run-stages {display:flex;flex-wrap:wrap;gap:5px 0;list-style:none;margin:8px 0 5px;padding:0}
+.run-stages li {display:flex;gap:5px;align-items:flex-start;padding:3px 10px 3px 0;margin:0 9px 0 0;border-right:1px solid var(--line);font-size:.76rem;color:var(--ink);line-height:1.4;max-width:100%}
+.run-stages li:last-child {border:0;margin:0;padding-right:0}
+.run-stages svg {margin-top:2px;flex:none;color:var(--accent-strong)}
+.run-stages li small {display:block;color:var(--muted);font-size:.69rem;line-height:1.4}
+.run-stages li[aria-current=step] {font-weight:650}
+.run-log summary,.run-connecting {font-size:.78rem;color:var(--muted);padding:5px 0}
+.run-log ol {list-style:none;padding:2px 0 2px 2px}
+.run-log li {display:flex;gap:9px;align-items:baseline;padding:3px 0;font-size:.8rem;color:var(--ink)}
+.run-log small {margin-left:auto;white-space:nowrap}
+.conversation .response .evidence-entry summary:focus-visible,.run-log summary:focus-visible {outline:2px solid var(--accent-strong);outline-offset:2px}

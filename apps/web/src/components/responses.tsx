@@ -8,7 +8,7 @@ import highlight from "rehype-highlight";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github.css";
-import { ArrowUpRight, BookOpen } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Columns2, LibraryBig } from "lucide-react";
 import { Models } from "@/lib/api";
 import { ids } from "@/lib/sections";
 
@@ -110,49 +110,40 @@ function RenderCard({
     );
   if (block.type === "sources")
     return (
-      <div>
-        {block.sources.length === 0 && <p>Sources no longer available.</p>}
-        {block.sources.map((s, i) => (
-          <details className="source" key={s.id} open={i === 0}>
+      <section className="evidence-index" aria-label="Source passages">
+        <header className="response-section-heading"><LibraryBig size={16} aria-hidden="true"/><strong>Source passages</strong><span>{block.sources.length}</span></header>
+        {!block.sources.length && <p>Sources no longer available.</p>}
+        {block.sources.map((s, i) => {
+          const [first, ...rest] = s.excerpt.split("\n");
+          const excerpt = rest.length && first.endsWith("• " + s.section) ? rest.join("\n") : s.excerpt;
+          return <details className="source evidence-entry" key={s.id} open={i === 0}>
             <summary>
-              <BookOpen size={15} className="inline mr-2" />
-              {s.title} · {s.section}
+              <span className="evidence-number" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <span className="evidence-name">{s.title} <span>· {s.section}</span></span>
+              <ChevronDown size={16} aria-hidden="true"/>
             </summary>
-            <p>{s.excerpt.split("\n").slice(1).join("\n")}</p>
-            <small>
-              {s.subject_id} · Synthetic course · v{s.version}
-            </small>
-            <Link
-              onClick={navigate}
-              className="link"
-              href={"/learn?topic=" + encodeURIComponent(s.topic_id)}
-            >
-              Open lesson <ArrowUpRight size={14} />
-            </Link>
-          </details>
-        ))}
-      </div>
+            <div className="evidence-body">
+              <blockquote>{excerpt}</blockquote>
+              <div className="evidence-foot"><small>{s.subject_id} · Synthetic course · v{s.version}{s.page != null ? " · p. " + s.page : ""}</small>
+                <Link onClick={navigate} className="link" href={"/learn?topic=" + encodeURIComponent(s.topic_id)}>
+                  Open lesson <ArrowUpRight size={14} aria-hidden="true"/>
+                </Link>
+              </div>
+            </div>
+          </details>;
+        })}
+      </section>
     );
   if (block.type === "comparison")
     return (
-      <div className="rich overflow-auto">
-        <table>
-          <thead>
-            <tr>
-              <th>Topic</th>
-              <th>Definition</th>
-            </tr>
-          </thead>
-          <tbody>
-            {block.rows.map(([a, b], i) => (
-              <tr key={i}>
-                <th scope="row">{a}</th>
-                <td>{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <section className="answer-comparison" aria-label="Topic comparison">
+        <header className="response-section-heading"><Columns2 size={16} aria-hidden="true"/><strong>Side by side</strong></header>
+        <dl className="comparison-pairs">
+          {block.rows.map(([a, b], i) => (
+            <div key={i}><dt><span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{a}</dt><dd>{b}</dd></div>
+          ))}
+        </dl>
+      </section>
     );
   if (block.type === "confirmation")
     return (
