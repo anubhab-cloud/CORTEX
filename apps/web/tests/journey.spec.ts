@@ -70,7 +70,21 @@ for (const width of [1440, 360, 768])
     await button("Mark complete").click();
     await expect(button("Reopen topic")).toBeVisible();
     await shot("lesson");
-    await page.getByText("Next topic →").click();
+    const nextTopic = page.getByRole("link", { name: "Next topic →" });
+    await nextTopic.scrollIntoViewIfNeeded();
+    // The floating avatar must not intercept the reader's primary action.
+    await expect.poll(async () => {
+      const [next, avatar] = await Promise.all([
+        nextTopic.boundingBox(),
+        page.locator(".journey-guide .guide-launch").boundingBox(),
+      ]);
+      if (!next || !avatar) return false;
+      return next.x + next.width <= avatar.x ||
+        avatar.x + avatar.width <= next.x ||
+        next.y + next.height <= avatar.y ||
+        avatar.y + avatar.height <= next.y;
+    }).toBe(true);
+    await nextTopic.click({ timeout: 10000 });
     await expect(
       page.getByRole("heading", { name: "Depth-first search (DFS)" }),
     ).toBeVisible();

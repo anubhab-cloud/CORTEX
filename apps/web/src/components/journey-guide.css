@@ -490,3 +490,20 @@ body:has(.dock) .journey-guide {
   right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
 }
+
+/* Keep the floating character clear of fixed mobile navigation and the
+   lesson reader's sticky Previous/Next controls. Never cover the next action. */
+@media (max-width: 900px) {
+  .journey-guide[data-stage="workspace"] {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {
+    max-height: min(690px, calc(100dvh - 140px - env(safe-area-inset-bottom)));
+  }
+}
+body:has(.topicControls) .journey-guide[data-stage="workspace"] {
+  bottom: calc(144px + env(safe-area-inset-bottom));
+}
+body:has(.topicControls) .journey-guide[data-stage="workspace"] .guide-panel:has(.nova-stage) {
+  max-height: min(690px, calc(100dvh - 200px - env(safe-area-inset-bottom)));
+}
