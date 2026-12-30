@@ -1,5 +1,9 @@
 # Evidence register
 
+## Tool directory layout
+
+`npm.cmd run test -- landing-edition.spec.ts` exited 0 with six cases across light and dark mode at 360, 768 and 1440 px. The tests now check for collisions between individual tool row elements and for clipped content. Screenshots are in `test-results/landing-edition-{360,1440}-{light,dark}.png`. `npm.cmd run build` exited 0 with 16 static pages.
+
 ## Landing hero and Nova placement
 
 - `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` exited 0. The build generated 16 static pages.

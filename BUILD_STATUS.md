@@ -1,5 +1,7 @@
 # Build status
 
+Landing typography and tool grid correction verified with six responsive browser cases and a production build. See [layout evidence](docs/EVIDENCE.md#tool-directory-layout).
+
 The public landing page now leads with exam practice from course notes and past papers. Nova's launcher sits inside the hero. [Landing verification](docs/EVIDENCE.md#landing-hero-and-nova-placement) covers both themes and three viewport widths.
 
 Light and dark appearance modes follow the system preference until the user chooses a mode. The browser remembers that choice. Local browser, type, lint and build results are recorded in [appearance verification](docs/EVIDENCE.md#appearance-verification).

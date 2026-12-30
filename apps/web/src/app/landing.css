@@ -26,7 +26,7 @@
 .window-dots{display:flex;gap:4px}.window-dots i{width:6px;height:6px;border-radius:50%;background:#abb8a6}
 .preview-live-dot{display:inline-block;width:6px;height:6px;background:#4f8659;border-radius:50%;margin-right:4px}
 .preview-index{font-family:monospace}
-.preview-layout{display:grid;grid-template-columns:124px minmax(0,1fr);min-height:370px}
+.preview-layout{display:grid;grid-template-columns:146px minmax(0,1fr);min-height:370px}
 .preview-rail{display:flex;flex-direction:column;gap:6px;background:#f4f5f0;padding:14px 8px;border-right:1px solid var(--line)}
 .preview-rail button{display:flex;align-items:center;gap:6px;padding:9px 7px;border-radius:6px;font-size:11px;text-align:left;color:#506155;min-height:40px;line-height:1.2}
 .preview-rail button svg{flex:none}
@@ -125,7 +125,7 @@
 .hero-topline i,.landing-index i{width:8px;height:8px;background:#8ba963;border:1px solid #68844a;border-radius:1px;display:inline-block}
 .intro{padding:16px 0 18px}
 .landing .intro h1{font-size:clamp(53px,5.35cqw,76px);line-height:.99;letter-spacing:-.082em;font-weight:660;margin:12px 0 24px;text-wrap:unset}
-.landing .intro h1 em{font-size:1.08em;font-weight:400;letter-spacing:-.035em;color:var(--accent-strong)}
+.landing .intro h1 em{display:block;font-size:1.04em;font-weight:400;letter-spacing:normal;color:var(--accent-strong)}
 :root[data-theme=dark] .landing .intro h1 em{color:#d0e6a0}
 .landing .intro p{font-size:clamp(16px,1.35vw,19px);line-height:1.62;color:var(--lp-label);max-width:440px}
 .landing .actions{gap:14px;margin-top:29px}
@@ -154,11 +154,11 @@
 .section-label{border-top:1px solid var(--lp-rule);padding:15px 0;display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:11px;color:var(--lp-label);text-transform:uppercase;letter-spacing:.1em;font-weight:650}
 .section-lead{display:grid;grid-template-columns:1.2fr 1fr;align-items:end;gap:45px;margin-bottom:35px}
 .section-lead>p{max-width:415px;margin:0 0 18px}
-.landing section h2{font-size:clamp(40px,5cqw,71px);line-height:1.02;letter-spacing:-.068em;text-wrap:unset}
+.landing section h2{font-size:clamp(36px,4.2cqw,60px);line-height:1.16;letter-spacing:-.025em;text-wrap:balance}
+.landing section h2 em{letter-spacing:normal}
 #platform .pillars{display:flex;flex-direction:column;margin-top:0;gap:0;border-top:1px solid var(--lp-rule)}
 #platform .pillars a,#platform .pillars a:nth-child(-n+2){display:grid;grid-template-columns:52px 44px minmax(120px,.85fr) minmax(100px,1.5fr) 44px;gap:17px;align-items:center;background:transparent;border:0;border-bottom:1px solid var(--lp-rule);border-radius:0;padding:22px 8px;min-height:0;box-shadow:none;transform:none}
 #platform .pillars a:hover{background:var(--lp-panel);padding-inline:12px}
-.pillar-number{font-family:monospace;font-size:12px;color:var(--lp-label)}
 .pillar-icon{color:var(--accent-strong);display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--lp-rule);border-radius:3px}
 .pillar-arrow{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--lp-rule);border-radius:50%;color:var(--lp-ink);transition:transform .15s}
 #platform .pillars a:hover .pillar-arrow{transform:rotate(10deg)}
@@ -217,9 +217,9 @@
  #platform .pillars a:hover{padding-inline:3px}
  .pillar-icon{width:32px;height:32px}
  .pillar-icon svg{width:17px}
- #platform .pillars h3{font-size:18px;grid-column:3}
- #platform .pillars p{font-size:13px;grid-column:3/-1;grid-row:2}
- .pillar-arrow{grid-column:4;grid-row:1;width:28px;height:28px}
+ #platform .pillars h3{font-size:18px}
+ #platform .pillars p{font-size:14px}
+ .pillar-arrow{width:28px;height:28px}
  .pillar-arrow svg{width:16px}
 }
 @media(prefers-reduced-motion:reduce){.landing .brand-fold,.landing header nav a::after,.pillar-arrow{transition:none}}
@@ -265,7 +265,7 @@
 .edition-three .hero-topline b{padding:0 9px;color:var(--ed-note)}
 .edition-eyeline,.sheet-caption,.ready-label{font:650 11px/1.4 ui-monospace,monospace;letter-spacing:.04em}
 .edition-eyeline{display:flex;align-items:center;gap:8px;color:var(--accent-strong);margin-bottom:18px}
-.edition-three .intro h1{line-height:.97;letter-spacing:-.077em;font-size:clamp(59px,6.1cqw,83px);margin-top:0}
+.edition-three .intro h1{line-height:1.12;letter-spacing:-.03em;font-size:clamp(46px,4.7cqw,68px);margin-top:0;text-wrap:balance}
 .edition-three .intro p{max-width:36ch;color:var(--ed-note)}
 .edition-three .hero-footnote{border:0;margin-top:16px;padding:0;font-size:12px;color:var(--ed-note)}
 .edition-three .hero-footnote svg{color:inherit}
@@ -317,7 +317,7 @@
   .edition-three .hero{grid-template-columns:1fr;gap:17px;padding-top:20px}
   .edition-three .intro{padding-top:7px}
   .edition-three .hero-product{max-width:none;margin-top:5px}
-  .edition-three .intro h1{font-size:clamp(50px,9.5cqw,79px)}
+  .edition-three .intro h1{font-size:clamp(44px,8cqw,66px)}
   .edition-three .intro p{max-width:46ch}
   .edition-three header nav.expanded{border:1px solid var(--ed-rule);background:var(--ed-paper)}
   .edition-three .plan-spread{gap:28px}
@@ -329,7 +329,7 @@
   .edition-three .hero-topline{letter-spacing:.03em;font-size:9px}
   .edition-three .hero-topline b{padding:0 3px}
   .edition-eyeline{font-size:10px;margin-bottom:9px}
-  .edition-three .intro h1{font-size:clamp(46px,12.2cqw,67px);margin-bottom:14px}
+  .edition-three .intro h1{font-size:clamp(34px,9.6cqw,52px);margin-bottom:16px}
   .edition-three .actions{margin-top:17px}
   .edition-three .actions .exam-start{width:auto;justify-self:start;border:0;padding-left:0;min-height:37px}
   .edition-three .hero-footnote{margin-top:10px}
@@ -440,7 +440,20 @@
 .edition-three a:is(:hover,:focus-visible) .field-glyph-accent,.edition-three button:is(:hover,:focus-visible,[aria-pressed=true]) .field-glyph-accent{transform:translateY(-1px) scale(1.12)}
 .edition-three #platform .pillar-icon{width:48px;height:48px;border-radius:7px;background:transparent;border-color:var(--ed-rule);transition:background .15s ease,border-color .15s ease}
 .edition-three #platform .pillars a:is(:hover,:focus-visible) .pillar-icon{background:var(--accent-soft);border-color:var(--accent)}
-.edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){grid-template-columns:43px 52px minmax(120px,.85fr) minmax(100px,1.5fr) 44px;gap:17px}
+.edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){
+  grid-template-columns:48px minmax(160px,.8fr) minmax(0,1.6fr) 38px;
+  gap:20px;
+}
+.edition-three #platform .pillars h3{letter-spacing:-.015em;line-height:1.25}
+@container(max-width:760px){
+  .edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){
+    grid-template-columns:48px minmax(0,1fr) 38px;
+    gap:5px 14px;
+  }
+  .edition-three .pillar-icon{grid-row:1/3;align-self:start}
+  .edition-three .pillar-arrow{grid-column:3;grid-row:1}
+  .edition-three #platform .pillars p{grid-column:2/-1;grid-row:2}
+}
 .edition-three .pillar-arrow{border-radius:6px}
 .edition-three #platform .pillars a:hover .pillar-arrow{transform:translate(2px,-2px);background:var(--accent-soft);border-color:var(--accent)}
 .edition-three .preview-rail button{gap:8px}
@@ -450,7 +463,7 @@
 .edition-three .preview-lesson>div .field-glyph{flex:none}
 .edition-three .preview-open:hover .preview-link-note>svg:last-child{transform:translate(2px,-2px)}
 @container(max-width:520px){
- .edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){grid-template-columns:23px 39px minmax(0,1fr) 29px;gap:8px}
+ .edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){grid-template-columns:38px minmax(0,1fr) 28px;gap:6px 12px}
  .edition-three #platform .pillar-icon{width:38px;height:38px}
  .edition-three #platform .pillar-icon .field-glyph{width:26px;height:26px}
  .edition-three .preview-rail button{gap:3px;border-inline-start:0!important;border-bottom:2px solid transparent}

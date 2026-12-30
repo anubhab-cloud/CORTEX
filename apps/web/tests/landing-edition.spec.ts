@@ -39,6 +39,20 @@ for (const width of [360, 768, 1440]) {
       await page.getByRole("button", { name: "Breadth-first search", exact: true }).click();
       await expect(page.getByText(/Correct — BFS expands/)).toBeVisible();
       await expect(page.locator("#platform .pillars a")).toHaveCount(5);
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const collisions = await page.locator("#platform .pillars a").evaluateAll((rows) =>
+        rows.filter((row) => {
+          const cells = Array.from(row.children);
+          return cells.some((cell, index) => {
+            const a = cell.getBoundingClientRect();
+            return cell.scrollWidth > cell.clientWidth + 1 || cells.slice(index + 1).some((other) => {
+              const b = other.getBoundingClientRect();
+              return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+            });
+          });
+        }).map((row) => row.querySelector("h3")?.textContent)
+      );
+      expect(collisions).toEqual([]);
       await expect(page.getByRole("link", { name: "Try a search example" })).toHaveAttribute("href", "#lab");
       const next = page.getByRole("button", { name: "Next step" });
       for (let step = 0; step < 4; step++) await next.click();

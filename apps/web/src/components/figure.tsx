@@ -113,7 +113,7 @@ export function Figure() {
           <motion.div
             key={selected}
             className="preview-content"
-            initial={reduced ? false : { opacity: 0, y: 7 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduced ? 0 : 0.22 }}
           >

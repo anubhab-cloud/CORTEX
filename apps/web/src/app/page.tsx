@@ -174,7 +174,7 @@ export default function Home() {
         <div className="wrap hero" id="preview">
           <motion.div
             className="intro"
-            initial={reducedMotion ? false : { y: 12 }}
+            initial={false}
             animate={{ y: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.55 }}
           >
