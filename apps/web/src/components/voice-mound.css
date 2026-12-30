@@ -1,0 +1,91 @@
+.voice-mound {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 17px;
+  background: var(--surface-soft);
+  display: grid;
+  gap: 12px;
+  overflow: hidden;
+}
+.voice-mound-header {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.voice-mound-header > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.voice-mound-state {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.voice-mound-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.voice-mound[data-listening="true"] .voice-mound-state i {
+  background: var(--teal);
+}
+.voice-mound-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  max-width: 100%;
+  min-height: 105px;
+  padding-bottom: 3px;
+  color: var(--accent-strong);
+}
+.voice-mound-row {
+  display: grid;
+  grid-template-columns: repeat(35, minmax(0, 1fr));
+  width: min(100%, 360px);
+  font:
+    700 clamp(7px, 1.5vw, 11px)/1 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  text-align: center;
+}
+.voice-mound-row span {
+  transition: opacity 100ms linear;
+}
+.voice-mound-transcript {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 70px;
+}
+.voice-mound-transcript > span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+  color: var(--muted);
+}
+.voice-mound-transcript p {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.voice-mound small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.voice-mound meter {
+  width: 100%;
+}

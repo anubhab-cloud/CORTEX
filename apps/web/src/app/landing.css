@@ -251,3 +251,98 @@
 .landing .lab-mini-actions button:disabled{opacity:.6;cursor:default}
 .lab-mini-actions a{display:inline-flex;align-items:center;gap:5px;color:var(--accent-strong);font-size:12px;font-weight:650;margin-left:auto}
 @container(max-width:520px){.landing #platform,.landing #how,.landing #lab{scroll-margin-top:75px}.lab-mini-actions a{margin-left:0}.landing .lab-mini-message{min-height:65px}}
+
+/* Edition 03. An annotated coursebook rather than a stack of feature cards. */
+.edition-three{--ed-paper:#faf9f4;--ed-forest:#193a30;--ed-signal:#dbeaaf;--ed-rule:#c8cdc1;--ed-note:#53615a;--lp-bg:var(--ed-paper);--lp-rule:var(--ed-rule);--lp-label:var(--ed-note);background:var(--ed-paper)}
+:root[data-theme=dark] .edition-three{--ed-paper:#18231d;--ed-forest:#13271e;--ed-signal:#d0e5a6;--ed-rule:#435447;--ed-note:#b5c4b7;--lp-bg:var(--ed-paper);--lp-rule:var(--ed-rule);--lp-label:var(--ed-note)}
+.edition-three .wrap{width:min(90.5%,1280px)}
+.edition-three .landing-header{background:var(--ed-paper)}
+.edition-three .header-inner{grid-template-columns:1fr auto 1fr;padding-block:14px}
+.edition-three header nav{border:0;background:transparent;gap:8px}
+.edition-three .hero{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:30px clamp(24px,4.4vw,67px);padding-top:22px;padding-bottom:46px}
+.edition-three .hero-topline{padding-bottom:12px;letter-spacing:.12em;font:600 10px/1.3 ui-monospace,monospace}
+.edition-three .hero-topline i{border:0;width:17px;height:3px;background:var(--accent-strong)}
+.edition-three .hero-topline b{padding:0 9px;color:var(--ed-note)}
+.edition-eyeline,.sheet-caption,.ready-label{font:650 11px/1.4 ui-monospace,monospace;letter-spacing:.04em}
+.edition-eyeline{display:flex;align-items:center;gap:8px;color:var(--accent-strong);margin-bottom:18px}
+.edition-three .intro h1{line-height:.97;letter-spacing:-.077em;font-size:clamp(59px,6.1cqw,83px);margin-top:0}
+.edition-three .intro p{max-width:36ch;color:var(--ed-note)}
+.edition-three .hero-footnote{border:0;margin-top:16px;padding:0;font-size:12px;color:var(--ed-note)}
+.edition-three .hero-footnote svg{color:inherit}
+.edition-three .actions .btn{border-radius:5px}
+.edition-three .hero-product{border:1px solid #17372b;border-radius:10px;background:var(--ed-forest);padding:12px 14px 8px;position:relative;box-shadow:0 12px 30px #09291c16}
+.edition-three .product-label{color:#eaf2dc;letter-spacing:.09em;font:600 10px/1.5 ui-monospace,monospace;display:flex;align-items:center;padding:0 2px 10px}
+.edition-three .product-label>span{display:flex;align-items:center;gap:8px}
+.edition-three .product-label i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ed-signal)}
+.edition-three .specimen-cross{font-size:17px;color:var(--ed-signal)}
+.edition-three .study-preview,:root[data-theme=dark] .edition-three .study-preview{border:0;box-shadow:none;border-radius:0;background:transparent;padding:0}
+.edition-three .preview-window{border-radius:5px;border:1px solid #385044;box-shadow:none}
+.edition-three .preview-layout{min-height:310px}
+.edition-three .study-preview figcaption,:root[data-theme=dark] .edition-three .study-preview figcaption{color:#dcead6;padding:0 2px 5px;margin-top:9px}
+.edition-three .landing-index{display:grid;grid-template-columns:1.05fr repeat(3,1fr);gap:0;padding:0;align-items:stretch;border-color:var(--ed-rule)}
+.edition-three .landing-index>span,.edition-three .landing-index>a{min-height:56px;padding:8px 18px;display:flex;gap:10px;align-items:center;border-right:1px solid var(--ed-rule);font-size:13px}
+.edition-three .landing-index>span{padding-left:0;color:var(--ed-note)}
+.edition-three .landing-index>a:last-child{border:0}
+.edition-three .landing-index a:hover{background:var(--surface-soft);color:var(--accent-strong)}
+.edition-three .landing-index a small,.plan-select small,.plan-sheet li>span{font:600 10px/1.5 ui-monospace,monospace;color:var(--ed-note)}
+.edition-three .landing-index a svg{margin-left:auto}
+.edition-three section{padding:clamp(50px,6vw,85px) 0}
+.edition-three .section-label{border-top:0;padding-top:0}
+.edition-three .section-lead{align-items:center;grid-template-columns:1fr .85fr;gap:30px;margin:4px 0 26px}
+.edition-three .section-lead h2,.edition-three .section-lead p{margin:0}
+.edition-three #platform .pillars a,.edition-three #platform .pillars a:nth-child(-n+2){padding-block:16px}
+.edition-three #platform .pillar-icon{background:var(--surface-soft);border-radius:8px}
+.edition-three .plan-spread{display:grid;grid-template-columns:1fr minmax(260px,.9fr);gap:clamp(40px,8vw,120px);align-items:center}
+.edition-three #how{background:var(--surface-soft)}
+.edition-three .plan-intro h2{max-width:13ch}
+.edition-three .plan-intro p{font-size:16px}
+.plan-select{display:grid;gap:5px;max-width:440px;margin-top:20px}
+.plan-select button{width:100%;font:inherit;font-size:14px;text-align:left;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 10px;border:1px solid transparent;border-bottom-color:var(--ed-rule);color:var(--ink)}
+.plan-select button svg{margin-left:auto}
+.plan-select button[aria-pressed=true]{border-color:var(--accent);background:var(--surface);border-radius:5px;font-weight:700}
+.plan-select button:hover{background:var(--surface);color:var(--accent-strong)}
+.plan-sheet{border:1px solid var(--ed-rule);background:var(--surface);padding:clamp(21px,3vw,40px);box-shadow:5px 5px 0 var(--ed-rule);position:relative}
+.plan-sheet:before{content:"";position:absolute;top:-1px;right:clamp(20px,3vw,40px);width:16px;height:23px;background:#69814d;clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%)}
+.plan-sheet .sheet-caption{display:flex;justify-content:space-between;gap:20px;padding-right:34px;color:var(--ed-note);text-transform:uppercase}
+.plan-sheet h3{font-family:var(--editorial);font-weight:400;line-height:1.05;font-size:clamp(33px,3.7vw,52px);margin:22px 0;max-width:18ch}
+.plan-sheet ol{list-style:none;margin:0;padding:0}
+.plan-sheet li{display:flex;align-items:baseline;gap:13px;border-top:1px solid var(--ed-rule);padding:11px 0;font-size:14px;line-height:1.5}
+.plan-sheet li>span{flex:none}
+.sheet-action{display:inline-flex;align-items:center;gap:9px;color:var(--accent-strong);font-weight:700;border-bottom:1px solid currentColor;padding:6px 0 2px;margin-top:14px;font-size:14px}
+.edition-three .ready-section{grid-template-columns:1fr auto;gap:24px}
+.edition-three .ready-section h2 em,.edition-three .ready-label{color:#dbeaaf}
+.ready-label{display:block}
+.edition-three .ready-section .btn{margin-top:11px}
+@container(max-width:980px){
+  .edition-three .hero{grid-template-columns:1fr;gap:17px;padding-top:20px}
+  .edition-three .intro{padding-top:7px}
+  .edition-three .hero-product{max-width:none;margin-top:5px}
+  .edition-three .intro h1{font-size:clamp(50px,9.5cqw,79px)}
+  .edition-three .intro p{max-width:46ch}
+  .edition-three header nav.expanded{border:1px solid var(--ed-rule);background:var(--ed-paper)}
+  .edition-three .plan-spread{gap:28px}
+  .edition-three .ready-section{grid-template-columns:1fr}
+}
+@container(max-width:650px){
+  .edition-three .wrap{width:91%}
+  .edition-three .hero{padding-bottom:26px}
+  .edition-three .hero-topline{letter-spacing:.03em;font-size:9px}
+  .edition-three .hero-topline b{padding:0 3px}
+  .edition-eyeline{font-size:10px;margin-bottom:9px}
+  .edition-three .intro h1{font-size:clamp(46px,12.2cqw,67px);margin-bottom:14px}
+  .edition-three .actions{margin-top:17px}
+  .edition-three .actions .exam-start{width:auto;justify-self:start;border:0;padding-left:0;min-height:37px}
+  .edition-three .hero-footnote{margin-top:10px}
+  .edition-three .hero-product{padding:8px 8px 4px;border-radius:7px}
+  .edition-three .product-label{font-size:9px;padding-bottom:6px}
+  .edition-three .preview-layout{min-height:0}
+  .edition-three .landing-index{grid-template-columns:1fr 1fr 1fr}
+  .edition-three .landing-index>span{grid-column:1/-1;min-height:36px;border:0;border-bottom:1px solid var(--ed-rule);padding:3px 0;font-size:11px}
+  .edition-three .landing-index>a{min-height:42px;padding:5px;font-size:11px;gap:4px;justify-content:center}
+  .edition-three .landing-index a svg{display:none}
+  .edition-three .section-lead,.edition-three .plan-spread{grid-template-columns:1fr;gap:16px}
+  .edition-three .plan-sheet{margin-right:5px}
+  .edition-three .plan-intro h2{max-width:none}
+  .edition-three .ready-section{gap:15px}
+}
+@media(prefers-reduced-motion:reduce){.edition-three *{scroll-behavior:auto}}

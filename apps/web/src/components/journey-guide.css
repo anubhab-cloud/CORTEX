@@ -1,0 +1,273 @@
+.journey-guide {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+body:has(.dock) .journey-guide {
+  display: none;
+}
+.journey-guide[data-stage="workspace"] {
+  bottom: calc(56px + env(safe-area-inset-bottom));
+}
+.guide-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+.guide-launch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  min-height: 56px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 7px 26px #132c2450;
+  color: var(--ink);
+  text-align: left;
+}
+.guide-launch:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+.guide-launch span {
+  display: grid;
+  gap: 0;
+}
+.guide-launch small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.guide-launch strong {
+  font-size: 14px;
+  font-weight: 750;
+}
+.guide-launch i {
+  width: 8px;
+  height: 8px;
+  background: #78a269;
+  border-radius: 100%;
+  align-self: flex-start;
+  margin-top: 10px;
+}
+.guide-panel {
+  width: min(360px, calc(100vw - 28px));
+  max-height: min(550px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 16px 60px #132c2440;
+  overflow: hidden;
+  animation: guide-enter 0.18s ease-out;
+}
+.journey-guide[data-stage="workspace"] .guide-panel {
+  max-height: min(550px, calc(100dvh - 160px));
+}
+@keyframes guide-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.guide-head {
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.guide-head .guide-avatar {
+  width: 43px;
+  height: 43px;
+}
+.guide-head > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.guide-head strong {
+  font-size: 15px;
+  font-weight: 750;
+}
+.guide-head strong span {
+  color: var(--muted);
+}
+.guide-head small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.guide-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.guide-scope {
+  padding: 8px 13px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent-strong);
+  border-bottom: 1px solid var(--line);
+}
+.guide-log {
+  min-height: 76px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.guide-reply,
+.guide-question {
+  margin: 0;
+  padding: 11px 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+.guide-reply {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-top-left-radius: 3px;
+}
+.guide-exchange {
+  display: grid;
+  gap: 9px;
+}
+.guide-question {
+  justify-self: end;
+  max-width: 90%;
+  background: var(--accent-soft);
+  border-bottom-right-radius: 3px;
+}
+.guide-action {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 0;
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+.guide-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+.guide-suggestions button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.guide-suggestions button:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.guide-input {
+  margin: 0 12px;
+  display: flex;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 5px;
+  background: var(--surface);
+}
+.guide-input:focus-within {
+  border-color: var(--accent);
+}
+.guide-input input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+}
+.guide-input button {
+  background: #214c38;
+  color: #fff;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.guide-input button:hover {
+  background: #32694f;
+  color: #fff;
+}
+.guide-note {
+  padding: 7px 12px 11px;
+  color: var(--muted);
+  font-size: 10px;
+}
+@media (max-width: 900px) {
+  .journey-guide[data-stage="workspace"] {
+    bottom: calc(79px + env(safe-area-inset-bottom));
+  }
+  .journey-guide[data-stage="workspace"] .guide-panel {
+    max-height: calc(100dvh - 160px);
+  }
+}
+@media (max-width: 480px) {
+  .journey-guide {
+    right: 12px;
+    bottom: 12px;
+  }
+  .guide-launch {
+    padding: 4px;
+    border-radius: 17px;
+  }
+  .guide-launch span,
+  .guide-launch i {
+    display: none;
+  }
+  .guide-panel {
+    max-height: calc(100dvh - 88px);
+  }
+  .guide-avatar {
+    width: 46px;
+    height: 46px;
+  }
+  .guide-input input {
+    font-size: 16px;
+  }
+}

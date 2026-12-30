@@ -34,6 +34,7 @@ import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { Status } from "./status";
 import "./shell.css";
+import "./desk-edition.css";
 const routeLoading = () => (
   <p className="content" aria-live="polite">
     Loading workspace…
@@ -81,6 +82,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [query, set] = useState("");
   const [railCollapsed, setRailCollapsed] = useState(false);
   const reduceMotion = useReducedMotion();
+  const currentSection = ids.find((id) => path === "/" + id || path.startsWith("/" + id + "/"));
   function nav(items: Id[]) {
     return items.map((id) => {
       const Icon = icons[id];
@@ -126,6 +128,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {railCollapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
           </button>
         </div>
+        <div className="shell-context" aria-label="Current workspace section"><span>Study desk</span><span aria-hidden="true">/</span><strong>{currentSection ? (currentSection in t ? t[currentSection as keyof typeof t] : sections[currentSection][0]) : "Workspace"}</strong></div>
         <button className="search" onClick={show} aria-label="Search workspace">
           <Search size={18} />
           <span>Search workspace</span>
@@ -146,7 +149,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </header>
       <div className="desk">
         <nav aria-label="Workspace navigation">
-          <div className="rail-identity"><span className="rail-initial" aria-hidden="true">{studentProfile.name.trim().slice(0,1).toUpperCase() || "C"}</span><div><strong>{studentProfile.name}</strong><small>Personal study desk</small></div><ArrowUpRight size={14}/></div>
+          <div className="rail-identity"><span className="rail-initial" aria-hidden="true">{studentProfile.name.trim().slice(0,1).toUpperCase() || "C"}</span><div><strong>{studentProfile.name}</strong><small>Semester {studentProfile.semester} · Study desk</small></div><ArrowUpRight size={14}/></div>
           <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
           <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
           <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>

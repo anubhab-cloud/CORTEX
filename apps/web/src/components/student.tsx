@@ -14,6 +14,7 @@ import { Preferences } from "./preferences";
 import { Account } from "./account";
 import { useLanguage } from "./language";
 import "./entry.css";
+import { JourneyGuide } from "./journey-guide";
 
 type Student = Snapshot & {
   profile: Profile;
@@ -38,7 +39,7 @@ export function Gate({ children }: { children: React.ReactNode }) {
     !path.startsWith("/lab/") &&
     ![...ids, "assistant"].some((id) => path === "/" + id)
   )
-    return children;
+    return <>{children}<JourneyGuide stage="guest" /></>;
   return <Protected>{children}</Protected>;
 }
 function Protected({ children }: { children: React.ReactNode }) {
@@ -166,6 +167,7 @@ function Protected({ children }: { children: React.ReactNode }) {
         error={error}
       />
     );
+  const nextTopic = snapshot.catalog.graph.nodes.find((node) => snapshot.dashboard.progress.some((p) => p.topic_id === node.id && !p.completed));
   return (
     <Context.Provider
       value={{
@@ -183,6 +185,7 @@ function Protected({ children }: { children: React.ReactNode }) {
         </div>
       )}
       {children}
+      <JourneyGuide key={snapshot.account.id} stage="workspace" study={{completed:snapshot.dashboard.summary.completed,total:snapshot.dashboard.summary.total,minutes:profile.minutes,next:nextTopic ? {title:nextTopic.title,id:nextTopic.id} : undefined}} />
     </Context.Provider>
   );
 }

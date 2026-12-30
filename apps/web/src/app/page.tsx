@@ -12,7 +12,9 @@ import {
   Network,
   FlaskConical,
   ListChecks,
-  ChevronDown,
+  LockKeyhole,
+  Compass,
+  Bookmark,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Brand } from "@/components/brand";
@@ -52,6 +54,11 @@ const pillars = [
     "exam",
   ],
 ] as const;
+const studyPlans = [
+  { label: "Understand a concept", title: "Build your first mental model.", steps: ["Read a short definition in the sample desk.", "Try the worked graph below.", "Test your recall before moving on."], action: "Try a search example", href: "#lab" },
+  { label: "Practise for an exam", title: "Find the gaps before exam day.", steps: ["Open the public exam-prep demo.", "Attempt the sample questions on your own.", "Review the feedback against each answer."], action: "Explore the exam demo", href: "/demo/exam" },
+  { label: "Organise my study", title: "Keep a desk for your course.", steps: ["Sign in or create your own workspace.", "Choose your subjects and daily study target.", "Open your desk to see the next lesson."], action: "Set up my workspace", href: "/workspace" },
+] as const;
 const examples = {
   Search:
     "Which route from A to D uses fewer edges? Draw A → B → D and A → B → C → D.",
@@ -63,9 +70,11 @@ const examples = {
 export default function Home() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false),
+    [planIndex, setPlanIndex] = useState(0),
     [example, setExample] = useState<keyof typeof examples>("Search");
+  const plan = studyPlans[planIndex];
   return (
-    <div className="landing" id="top">
+    <div className="landing edition-three" id="top">
       <header className="landing-header" onKeyDown={(event) => {
         if (event.key === "Escape" && menu) {
           setMenu(false);
@@ -103,10 +112,10 @@ export default function Home() {
         </div>
       </header>
       <main>
-        <div className="wrap hero">
+        <div className="wrap hero" id="preview">
           <div className="hero-topline">
-            <span><i /> Academic workspace</span>
-            <span>For engineering students <span aria-hidden="true">/</span> 01</span>
+            <span><i /> CORTEX Field Notes</span>
+            <span>Engineering study desk <b aria-hidden="true">/</b> Issue 01</span>
           </div>
           <motion.div
             className="intro"
@@ -114,13 +123,13 @@ export default function Home() {
             animate={{ y: 0 }}
             transition={{ duration: 0.55 }}
           >
+            <div className="edition-eyeline"><Bookmark size={14} aria-hidden="true"/> An academic workspace</div>
             <h1>
               From the lecture<br className="hero-break" />{" "}
               to the <em>exam.</em>
             </h1>
             <p>
-              Keep your course material, questions and practice in one place.
-              Understand a concept, work through it, then see what needs revision.
+              Follow a course passage into a worked example, then test what you remember. Your lessons, questions and revision live at one desk.
             </p>
             <div className="actions">
               <Link className="btn primary-start" href="/demo/exam">
@@ -131,26 +140,26 @@ export default function Home() {
               </Link>
             </div>
             <div className="hero-footnote">
-              <span>Course-grounded answers.</span>
-              <span>Progress that belongs to you.</span>
+              <span><LockKeyhole size={13} aria-hidden="true"/> No account needed for the sample.</span>
             </div>
           </motion.div>
           <div className="hero-product">
-            <div className="product-label"><span>Inside CORTEX</span><span>Interactive preview <ArrowUpRight size={13}/></span></div>
+            <div className="product-label"><span><span className="specimen-cross" aria-hidden="true">✳</span> Desk specimen</span><span>Interactive <i aria-hidden="true"/></span></div>
             <Figure />
           </div>
         </div>
         <div className="landing-index wrap">
-          <span><i /> Use the sample desk above to explore.</span>
-          <a href="#platform">Explore the workspace <ChevronDown size={16}/></a>
-          <span>Five study tools</span>
+          <span className="index-title"><Compass size={19} aria-hidden="true"/> On this page</span>
+          <a href="#platform"><small>01</small> Tool directory <ArrowRight size={14}/></a>
+          <a href="#how"><small>02</small> Study planner <ArrowRight size={14}/></a>
+          <a href="#lab"><small>03</small> Sample lab <ArrowRight size={14}/></a>
         </div>
         <section id="platform">
           <div className="wrap">
-            <div className="section-label"><span>01 / The workspace</span><span>Built around your coursework</span></div>
+            <div className="section-label"><span>01 / Tool directory</span><span>Five connected tools</span></div>
             <div className="section-lead">
-              <h2>Everything between<br /> <em>class and revision.</em></h2>
-              <p>Open the tool you need. Your notes, study history and revision queue stay connected to your account.</p>
+              <h2>The <em>tool directory.</em></h2>
+              <p>Pick a tool for the task in front of you. Your notes and study history stay in your own workspace.</p>
             </div>
             <div className="pillars">
               {pillars.map(([Icon, title, desc, route], index) => (
@@ -166,27 +175,20 @@ export default function Home() {
           </div>
         </section>
         <section id="how">
-          <div className="wrap split">
-            <div>
-              <div className="eyebrow">02 / An example journey</div>
-              <h2>Read. Ask. <em>Try.</em></h2>
-              <p>
-                Start with graph search. Sketch a route, draft a question for
-                the assistant and check off the routes you compared.
-              </p>
-              <a className="btn secondary" href="#lab">
-                Try a search example <ArrowRight size={16} />
-              </a>
+          <div className="wrap plan-spread">
+            <div className="plan-intro">
+              <span className="eyebrow">02 / Study planner</span>
+              <h2>What are you <em>working on?</em></h2>
+              <p>Pick a goal to see a short route through CORTEX.</p>
+              <div className="plan-select" role="group" aria-label="Choose a study goal">
+                {studyPlans.map((option,i) => <button key={option.label} type="button" aria-pressed={planIndex === i} onClick={() => setPlanIndex(i)}><small>0{i+1}</small>{option.label}<ArrowRight size={16} aria-hidden="true"/></button>)}
+              </div>
             </div>
-            <article className="sample">
-              <small>LANGUAGE NOTEBOOK · ILLUSTRATIVE CAPTIONS</small>
-              <h3>What is a path?</h3>
-              <h3 lang="hi">पथ क्या है?</h3>
-              <h3 lang="bn">পথ কী?</h3>
-              <p>
-                Illustrative translations. Live voice and captions require a
-                configured provider.
-              </p>
+            <article className="plan-sheet" aria-live="polite" aria-atomic="true">
+              <div className="sheet-caption"><span>Study route</span><span>0{planIndex + 1} / 03</span></div>
+              <h3>{plan.title}</h3>
+              <ol>{plan.steps.map((step,i)=><li key={step}><span aria-hidden="true">0{i + 1}</span>{step}</li>)}</ol>
+              <Link className="sheet-action" href={plan.href}>{plan.action}<ArrowRight size={17} aria-hidden="true"/></Link>
             </article>
           </div>
         </section>
@@ -222,14 +224,14 @@ export default function Home() {
           <div className="wrap split ready-section">
             <div>
               <div className="eyebrow">Privacy & responsible AI</div>
-              <h2>Your notes. Your pace.</h2>
+              <h2>Your own <em>study desk.</em></h2>
               <p>
                 Search course sources locally. Sent messages are saved to your
                 account. Review proposed study changes before confirming.
               </p>
             </div>
             <div>
-              <h2>Back to the desk.</h2>
+              <small className="ready-label">Personal workspace · Account required</small>
               <Link className="btn" href="/workspace">
                 Enter Workspace <ArrowRight size={18} />
               </Link>
@@ -244,7 +246,7 @@ export default function Home() {
             <p>
               An academic workspace for learning from course material and practising concepts.
             </p>
-            <span>Beyond Conversation. Beyond Language.</span>
+            <span>Course material · Practice · Revision</span>
           </div>
           <div>
             <h3>Study</h3>
@@ -267,7 +269,7 @@ export default function Home() {
         </div>
         <div className="wrap footer-baseline">
           <span>© CORTEX · Academic project</span>
-          <span>Made for curious minds.</span>
+          <span>End of field notes / 01</span>
           <a
             href="#top"
             onClick={(e) => {

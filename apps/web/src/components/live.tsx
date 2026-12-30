@@ -8,6 +8,7 @@ import { Documents } from "./documents";
 import { VisualStudio } from "./visual";
 import { AssistantDraftLink } from "./assistant";
 import { useStudent } from "./student";
+import { VoiceMound } from "./voice-mound";
 type Language = Models["Consent"]["language"];
 type LiveMessage = {
   setupComplete?: object;
@@ -387,9 +388,7 @@ export function LiveStudio() {
             {muted ? "Unmute output" : "Mute output"}
           </button>
         </div>
-        {phase === "ready" && !paused && (
-          <meter max={1} value={volume} aria-label="Microphone level" />
-        )}
+        <VoiceMound enabled={enabled} active={phase === "ready"} connecting={phase === "opening"} paused={paused} volume={volume} transcript={input}/>
         <h3>Session transcript</h3>
         <p className="break-words">You · {input || "No speech transcribed."}</p>
         <p className="break-words">

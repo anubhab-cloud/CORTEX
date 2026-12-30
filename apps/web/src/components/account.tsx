@@ -2,6 +2,7 @@
 import { FormEvent, useState } from "react";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { Brand } from "./brand";
+import { JourneyGuide } from "./journey-guide";
 import { ThemeToggle } from "./theme";
 import { api, message, Models } from "@/lib/api";
 export function Account({ expired }: { expired: boolean }) {
@@ -120,6 +121,7 @@ export function Account({ expired }: { expired: boolean }) {
           </>
         )}
       </div>
+      <JourneyGuide stage={code ? "recovery-code" : mode} />
     </main>
   );
 }

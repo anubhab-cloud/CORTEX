@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Models, Profile } from "@/lib/api";
 import { languages } from "./language";
 import { Brand } from "./brand";
+import { JourneyGuide } from "./journey-guide";
 const steps = [
   "Personal preferences",
   "Academic details",
@@ -287,6 +288,7 @@ export function Preferences({
           </div>
         </form>
       </div>
+      <JourneyGuide stage="onboarding" step={step} />
     </main>
   );
 }

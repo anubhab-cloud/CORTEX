@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, BookOpenCheck, Timer, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, ChevronRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
+import { ArrowRight, CalendarDays, Bookmark, ListTodo, Sparkles, TrendingUp, History, GraduationCap, ArrowUpRight, CalendarClock, AudioLines, Library, FlaskConical } from "lucide-react";
 import { useStudent } from "./student";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
@@ -157,46 +157,50 @@ export function Dashboard() {
   const revisions = d.progress.filter((s) => s.revision);
   const resources = catalog.resources.filter((r) => d.bookmarks.includes(r.id));
   const completion = Math.min(100, Math.max(0, d.summary.percentage));
+  const recommendedRevision = revisions.find((item) => item.difficult) ?? revisions[0];
+  const focusTitle = current?.title ?? "Choose your first lesson";
+  const focusLink = current ? route(current.id) : "/learn";
+  const resume = Boolean(current && current.id === d.last_topic);
+  const instruments = [
+    { title: "AI laboratory", detail: "Trace an algorithm step by step", href: "/lab", Icon: FlaskConical },
+    { title: "Exam planner", detail: "Plan revision and practise questions", href: "/exam", Icon: CalendarClock },
+    { title: "Knowledge map", detail: "Follow links between course topics", href: "/knowledge", Icon: Library },
+    { title: "Live studio", detail: "Review documents and available media tools", href: "/live", Icon: AudioLines },
+  ];
   return (
-    <div className="content dashboard">
-      <div className="eyebrow">
-        {p.branch} · Semester {p.semester} · Synthetic courses
-      </div>
-      <div className="dashboard-heading">
+    <div className="content dashboard desk-edition">
+      <div className="desk-mastline"><span><i aria-hidden="true" /> Study workspace</span><span>{p.branch} · Semester {p.semester}</span></div>
+      <div className="desk-intro">
         <h1>{d.last_topic ? t.welcome : "Welcome"}, {p.name}</h1>
-        <span className="dashboard-badge"><GraduationCap size={16} /> Study overview</span>
+        <p>{d.last_topic ? "Continue your last lesson or pick a tool for this session." : "Open your first lesson, then use the tools below to practise."}</p>
       </div>
-      <div className="dashboard-stat-grid" aria-label="Study summary">
-        <div className="dashboard-stat"><BookOpenCheck size={20}/><strong>{d.summary.completed}<span className="stat-total"> / {d.summary.total}</span></strong><span>Topics completed</span><div className="stat-rail" aria-hidden="true"><i style={{width: `${completion}%`}} /></div></div>
-        <div className="dashboard-stat"><Timer size={20}/><strong>{p.minutes}<span className="stat-total"> min</span></strong><span>Daily study goal</span><Link href="/settings" className="stat-link">Edit goal <ChevronRight size={13}/></Link></div>
-        <div className="dashboard-stat"><ListTodo size={20}/><strong>{revisions.length}</strong><span>Revision queue</span><Link href="/exam" className="stat-link">Plan revision <ChevronRight size={13}/></Link></div>
-      </div>
-      {current && (
-        <div className="study">
-          <div>
-            <small>
-              {d.last_topic ? "CONTINUE LEARNING" : "START LEARNING"} ·{" "}
-              {current.subject_id}
-            </small>
-            <h2>{current.title}</h2>
-            <Link className="btn" href={route(current.id)}>
-              {d.last_topic ? "Resume lesson" : "Start lesson"}{" "}
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-          <div className="study-progress-card"><span>COURSE PROGRESS</span><strong>{completion}%</strong><div className="study-progress-track" aria-hidden="true"><i style={{width: `${completion}%`}}/></div><small>{d.summary.completed} of {d.summary.total} topics complete</small></div>
+      <section className="session-sheet" aria-label="Your study session">
+        <div className="session-feature">
+          <div className="session-tag"><span className="session-index">01</span><span>{resume ? "Resume your session" : "Your next session"}</span></div>
+          <div className="session-lesson"><span>{current?.subject_id ?? "Course desk"}</span><h2>{focusTitle}</h2></div>
+          <Link className="btn desk-start" href={focusLink}>{resume ? "Resume lesson" : "Start lesson"} <ArrowRight size={16} /></Link>
         </div>
-      )}
-      <section className="dashboard-actions" aria-label="Study tools">
-        <div className="dashboard-section-title"><h2>Choose your focus</h2><span>Jump into a study tool</span></div>
-        <div className="dashboard-shortcuts">
-          <Link href="/live" className="dashboard-shortcut"><AudioLines size={24}/><div><strong>Live studio</strong><span>Visual and document tools</span></div><ArrowUpRight size={17}/></Link>
-          <Link href="/knowledge" className="dashboard-shortcut"><Library size={24}/><div><strong>Knowledge map</strong><span>Explore prerequisites</span></div><ArrowUpRight size={17}/></Link>
-          <Link href="/lab" className="dashboard-shortcut"><FlaskConical size={24}/><div><strong>AI laboratory</strong><span>Run algorithm experiments</span></div><ArrowUpRight size={17}/></Link>
-          <Link href="/exam" className="dashboard-shortcut"><CalendarClock size={24}/><div><strong>Exam planner</strong><span>Prepare and practise</span></div><ArrowUpRight size={17}/></Link>
+        <div className="session-plan">
+          <span className="session-tag"><span className="session-index">02</span> Session notes</span>
+          <div className="session-note"><span>Daily target</span><strong>{p.minutes} <small>min</small></strong><Link href="/settings">Edit goal <ArrowUpRight size={13}/></Link></div>
+          <div className="session-note"><span>Focus</span><strong className="session-goal">{p.goal || "Set a learning goal"}</strong></div>
+          <div className="session-note"><span>Revisit</span>{recommendedRevision ? <Link href={route(recommendedRevision.topic_id)}>{title(recommendedRevision.topic_id)} <ArrowUpRight size={13}/></Link> : <strong className="session-goal">Nothing queued</strong>}</div>
         </div>
       </section>
-      <div className="dashboard-section-title dashboard-detail-title"><h2>Your learning desk</h2><span>Progress, priorities and saved work</span></div>
+      <div className="desk-ledger" aria-label="Study summary">
+        <div><span>Course completion</span><strong>{completion}<small>%</small></strong></div>
+        <div><span>Topics completed</span><strong>{d.summary.completed}<small> / {d.summary.total}</small></strong></div>
+        <div><span>Revision queue</span><Link href="/exam" aria-label={`Plan revision, ${revisions.length} topics in queue`}>{revisions.length} <ArrowUpRight size={18}/></Link></div>
+      </div>
+      <section className="desk-tools" aria-label="Study tools">
+        <div className="desk-chapter"><span>01 / Tools</span><h2>Choose your focus</h2></div>
+        <div className="desk-instruments">
+          {instruments.map(({ title, detail, href, Icon }) => (
+            <Link key={href} href={href}><span className="instrument-icon"><Icon size={20}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={17}/></Link>
+          ))}
+        </div>
+      </section>
+      <div className="desk-chapter desk-records-heading"><span>02 / Notebook</span><h2>Your learning desk</h2></div>
       <div className="columns">
         <article>
           <h3><ListTodo size={18} /> Today’s objectives</h3>
