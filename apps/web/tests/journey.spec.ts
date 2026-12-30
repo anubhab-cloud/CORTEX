@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 for (const width of [1440, 360, 768])
   test("student journey " + width, async ({ page }) => {
+    // This full sign-up, lesson, graph, search and sign-in journey includes
+    // six screenshots; keep individual assertion deadlines unchanged.
+    test.setTimeout(120000);
     await page.setViewportSize({ width, height: 900 });
     const email = randomUUID() + "@example.test",
       password = randomUUID();

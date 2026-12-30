@@ -328,9 +328,11 @@ export function BrowserDictation({
           className="dictation-start"
           disabled={!supported || disabled}
           aria-label={
-            supported
-              ? "Dictate question"
-              : "Microphone unavailable · Dictation unavailable"
+            studio
+              ? undefined
+              : supported
+                ? "Dictate question"
+                : "Microphone unavailable · Dictation unavailable"
           }
           onClick={() => (allowed.current ? start() : showConsent(true))}
         >
