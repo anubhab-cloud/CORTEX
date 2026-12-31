@@ -590,3 +590,217 @@
     color: black;
   }
 }
+
+/* Optional hosted handwriting tools. The ordinary print sheet never depends on them. */
+.handwriting-tool > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 650;
+}
+.handwriting-tool > summary::-webkit-details-marker {
+  display: none;
+}
+.handwriting-tool > summary::after {
+  content: "+";
+  color: var(--accent-strong);
+  font-size: 16px;
+}
+.handwriting-tool[open] > summary::after {
+  content: "−";
+}
+.handwriting-tool > summary > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.handwriting-tool > summary svg {
+  color: var(--accent-strong);
+  flex: none;
+}
+.handwriting-tool > summary small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.handwriting-badge {
+  font-size: 11px;
+  margin-left: auto;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 7px;
+  background: var(--surface);
+}
+.handwriting-badge[data-ready="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.handwriting-tool-body,
+.handwriting-review,
+.handwriting-page {
+  display: grid;
+  gap: 11px;
+  padding-top: 11px;
+}
+.handwriting-preview {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--surface);
+}
+.handwriting-empty {
+  padding: 9px 11px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+.cram-workspace .handwriting-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-soft);
+}
+.handwriting-consent input {
+  accent-color: var(--accent-strong);
+  margin-top: 3px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.handwriting-review {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--surface-soft);
+}
+.handwriting-page {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.handwriting-page > strong {
+  font-size: 13px;
+  color: var(--accent-strong);
+}
+.handwriting-page details summary,
+.handwriting-original summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--accent-strong);
+}
+.handwriting-extraction {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.handwriting-page .night-warning ul {
+  padding-left: 17px;
+  margin: 4px 0 0;
+}
+.handwriting-original img,
+.handwriting-result img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: contain;
+  border-radius: 7px;
+  margin-top: 7px;
+  background: white;
+}
+.handwriting-result {
+  padding: 10px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  display: grid;
+  gap: 9px;
+}
+.handwriting-result figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.handwriting-result figcaption strong {
+  color: var(--ink);
+}
+@container (max-width: 620px) {
+  .handwriting-preview,
+  .handwriting-review {
+    padding: 10px;
+  }
+  .handwriting-tool > summary > span:first-child {
+    max-width: 100%;
+  }
+  .handwriting-badge {
+    margin-left: 0;
+  }
+}
+
+/* Self-hosted SIL OFL handwriting font. This is typeset, accessible text,
+   not a model-generated imitation of a person's handwriting. */
+@font-face {
+  font-family: "Caveat Notes";
+  src: url("/fonts/caveat/Caveat_400Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Caveat Notes";
+  src: url("/fonts/caveat/Caveat_700Bold.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+.handwriting-print-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+.handwriting-print-toggle input {
+  accent-color: var(--accent-strong);
+}
+.night-notebook[data-handwritten="true"] .night-note-section p {
+  font-family: "Caveat Notes", "Segoe Print", cursive, sans-serif;
+  font-size: 20px;
+  line-height: 1.45;
+}
+.night-notebook[data-handwritten="true"] .night-note-section > strong,
+.night-notebook[data-handwritten="true"] .night-note > .night-question {
+  font-family: "Caveat Notes", "Segoe Print", cursive, sans-serif;
+  font-size: 21px;
+  line-height: 1.35;
+}
+@media print {
+  #personal-revision-sheet
+    .night-notebook[data-handwritten="true"]
+    .night-note-section
+    p {
+    font-size: 18pt;
+  }
+  #personal-revision-sheet
+    .night-notebook[data-handwritten="true"]
+    .night-note-section
+    > strong,
+  #personal-revision-sheet
+    .night-notebook[data-handwritten="true"]
+    .night-note
+    > .night-question {
+    font-size: 19pt;
+  }
+}

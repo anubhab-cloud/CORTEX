@@ -100,3 +100,13 @@ OpenRouter's exact free DeepSeek variant is the default route; direct paid
 inference requires explicit configuration. Zero-price and privacy routing
 guards fail closed to other configured providers or local search. No live
 OpenRouter inference or billing is verified until a key is configured.
+
+## Scanned study material and handwritten notes · 31 December 2026
+
+Dedicated OCR.Space Engine 3 plus Groq Qwen 3.8 vision extraction supports
+consented image/PDF input, isolated page rendering, separate text/visual
+evidence, uncertainty flags, editable drafts, and explicit private-library
+save. Notebook print uses selectable handwriting-style type; an experimental
+Eruku public-Space line preview is separate and consent-gated. Both hosted
+features require approved free-tier credentials, and are disabled by default.
+[OCR setup](docs/NOTES_OCR.md) · [Eruku trial](docs/HANDWRITING_PREVIEW.md).

@@ -11,6 +11,7 @@ import {
   Printer,
 } from "lucide-react";
 import { api, message } from "@/lib/api";
+import { HandwritingPreview } from "./handwriting-tools";
 
 type Citation = {
   document_id: string;
@@ -92,6 +93,7 @@ export function NightExam({
   const [question, setQuestion] = useState("");
   const [mode, setMode] = useState<AnswerMode>("5-mark");
   const [answers, setAnswers] = useState<ExamAnswer[]>([]);
+  const [handwrittenStyle, setHandwrittenStyle] = useState(false);
   const [requested, setRequested] = useState("");
   const [busy, setBusy] = useState<"rank" | "answer" | "save" | null>(null);
   const [error, fail] = useState("");
@@ -441,6 +443,7 @@ export function NightExam({
           </p>
         )}
       </form>
+      <HandwritingPreview accountId={accountId} />
       {busy === "answer" && (
         <p role="status" className="cram-print-control night-help">
           Looking up “{requested}” in your material…
@@ -459,6 +462,7 @@ export function NightExam({
       {answers.length > 0 && (
         <div
           className="night-notebook"
+          data-handwritten={handwrittenStyle}
           role="region"
           aria-label="Answer and revision notes"
         >
@@ -470,13 +474,25 @@ export function NightExam({
                 {answers.length === 1 ? "" : "s"}
               </p>
             </div>
-            <button
-              className="btn secondary cram-print-control"
-              type="button"
-              onClick={() => window.print()}
-            >
-              <Printer size={16} aria-hidden="true" /> Print notes
-            </button>
+            <div className="night-buttons cram-print-control">
+              <label className="handwriting-print-toggle">
+                <input
+                  type="checkbox"
+                  checked={handwrittenStyle}
+                  onChange={(event) =>
+                    setHandwrittenStyle(event.target.checked)
+                  }
+                />
+                Handwritten-style notes
+              </label>
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => window.print()}
+              >
+                <Printer size={16} aria-hidden="true" /> Print notes
+              </button>
+            </div>
           </div>
           {answers.map((answer, index) => (
             <div

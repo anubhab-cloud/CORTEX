@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { FileText, Layers, Moon, Upload, CheckCircle2 } from "lucide-react";
 import { NightExam } from "./night-exam";
+import { VisualImport } from "./handwriting-tools";
 import "./cram.css";
 import { api, ApiError, base, message, type Models } from "@/lib/api";
 import { useStudent } from "./student";
@@ -196,7 +197,12 @@ function SubjectWorkspace({
       accountId,
     );
   }
-  async function saveTextSource(name: string, text: string, kind: string) {
+  async function saveTextSource(
+    name: string,
+    text: string,
+    kind: string,
+    year: number | null = null,
+  ) {
     const saved = await api<Document>(
       "/documents/text",
       "POST",
@@ -204,7 +210,7 @@ function SubjectWorkspace({
       accountId,
     );
     setDocuments((items) => [...items, saved]);
-    await attachDocument(saved.id, kind, null);
+    await attachDocument(saved.id, kind, year);
     if (kind === "faculty") facultySelection([...facultyIds, saved.id]);
     await refreshSources();
   }
@@ -331,7 +337,7 @@ function SubjectWorkspace({
                       response.status,
                       response.status === 409
                         ? "Library limit reached."
-                        : "Could not extract selectable text. For scanned notes, paste the reviewed transcription below.",
+                        : "Could not extract selectable text. Try scan recognition or paste a reviewed transcription below.",
                     );
                   const saved: Document = await response.json();
                   setDocuments((items) => [...items, saved]);
@@ -426,7 +432,11 @@ function SubjectWorkspace({
           </label>
           <label>
             Or choose a PDF from your library
-            <select className="field" name="document" aria-label="Or choose a PDF from your library">
+            <select
+              className="field"
+              name="document"
+              aria-label="Or choose a PDF from your library"
+            >
               <option value="">Choose a PDF</option>
               {documents.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -439,12 +449,17 @@ function SubjectWorkspace({
             {busy ? "Working…" : "Add source"}
           </button>
         </form>
+        <VisualImport
+          accountId={accountId}
+          disabled={busy}
+          onSave={saveTextSource}
+        />
         <details className="cram-transcript">
           <summary>Paste notes / handwritten transcription</summary>
           <p className="night-help">
             For scanned or handwritten pages, paste a transcript you have
-            reviewed. Automatic handwriting recognition is not available in this
-            workflow.
+            reviewed. This manual option remains available even when automatic
+            recognition is unavailable.
           </p>
           <form
             className="space-y-3"
@@ -488,7 +503,11 @@ function SubjectWorkspace({
             </label>
             <label>
               Text source type{" "}
-              <select className="field" name="kind" aria-label="Text source type">
+              <select
+                className="field"
+                name="kind"
+                aria-label="Text source type"
+              >
                 <option value="theory">Theory notes</option>
                 <option value="faculty">Faculty important questions</option>
               </select>

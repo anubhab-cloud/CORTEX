@@ -373,3 +373,23 @@ Local synthetic acceptance, 30 December 2026:
   free model ID, zero-price and privacy preferences, quota failure, and
   denial of direct paid route when free routing selected.
 - Ruff and strict mypy passed. No live OpenRouter API request was sent.
+
+## Dedicated OCR and optional Eruku preview (31 December 2026)
+
+- Real OCR.Space Engine 3 synthetic line via its official demo endpoint:
+  exit code 1, exact expected transcription. Production uses a separately
+  configured free key, never the demo credential. No private data was sent.
+- Hosted Eruku Gradio 4.44.1 endpoint metadata confirmed; synthetic upload and
+  queued request accepted but SSE returned an upstream error. No real generated
+  image claimed; token-enabled trial remains a release gate.
+- Dedicated OCR backend tests exercise isolated real PNG and scanned PDF
+  rendering, mocked dual-provider calls, merged page representation, consent,
+  size, authentication and quota. Eruku tests cover synthetic style request,
+  fixed-host output validation, consent, limits and failure; upstream fixture
+  image is not claimed as real generation.
+- Both Chromium browser workflows (handwriting-tools and existing night-exam)
+  passed against the frontend with mocked provider APIs, including review
+  before save, PYQ attachment, quota handling, and printable selectable
+  handwriting-style notes with self-hosted Caveat OFL fonts.
+- Production web build, lint/typecheck, and full backend Ruff/strict mypy passed.
+  No actual deployed student scans or provider spending claimed.

@@ -1,0 +1,267 @@
+import { expect, test } from "@playwright/test";
+
+test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate trial", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  const docs: { id: string; name: string }[] = [];
+  const sources: {
+    document_id: string;
+    kind: string;
+    paper_year: number | null;
+    name: string;
+  }[] = [];
+  const saved: { name: string; text: string }[] = [];
+  const calls = { scan: 0, preview: 0 };
+  let statusReady = true;
+  const imageData =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM9kAAAAASUVORK5CYII=";
+  await page.route("**/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.split("/api/v1/")[1];
+    const method = route.request().method();
+    if (method === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": new URL(page.url()).origin,
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "*",
+          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+        },
+      });
+      return;
+    }
+    let json: unknown = {};
+    let status = 200;
+    if (path === "auth/me")
+      json = { id: "ocr-test", email: "ocr@example.test", role: "student" };
+    else if (path === "profile")
+      json = {
+        name: "Tester",
+        semester: 5,
+        exams: [],
+        minutes: 60,
+        language: "en",
+        locale: "en",
+        subjects: [],
+      };
+    else if (path === "catalog") json = { graph: { nodes: [], edges: [] } };
+    else if (path === "dashboard")
+      json = { progress: [], summary: { completed: 0, total: 0 } };
+    else if (path === "system/status")
+      json = {
+        application: "healthy",
+        database: "connected",
+        ai: "configured",
+      };
+    else if (path === "quizzes/active") json = null;
+    else if (
+      [
+        "plans",
+        "quizzes/attempts",
+        "analytics/learning",
+        "cram/subjects/ocr/evidence",
+      ].includes(path)
+    )
+      json = [];
+    else if (path === "cram/subjects")
+      json = [{ id: "ocr", title: "Operating systems", syllabus: "Deadlock" }];
+    else if (path === "documents") json = docs;
+    else if (path === "documents/ocr/status")
+      json = {
+        ready: statusReady,
+        vision_model: "Qwen fixture",
+        handwriting_ocr: "OCR.Space Engine 3 fixture",
+        dedicated_ocr_ready: true,
+        max_bytes: 1500000,
+        max_pages: 4,
+      };
+    else if (path === "documents/ocr") {
+      calls.scan++;
+      expect(url.searchParams.get("consent")).toBe("true");
+      expect(route.request().headers()["content-type"]).toBe("application/pdf");
+      expect(route.request().postDataBuffer()?.toString()).toContain("%PDF");
+      json = {
+        review_required: true,
+        provider: "Qwen test transport",
+        pages: [
+          {
+            page: 1,
+            text: "First raw line",
+            visuals: "Diagram: four squares",
+            uncertainties: ["Formula unclear"],
+            merged_text: "First draft",
+          },
+          {
+            page: 2,
+            text: "Second raw line",
+            visuals: "",
+            uncertainties: [],
+            merged_text: "Second draft",
+          },
+        ],
+      };
+    } else if (path === "documents/text" && method === "POST") {
+      saved.push(route.request().postDataJSON());
+      const doc = { id: "reviewed", name: saved[0].name };
+      docs.push(doc);
+      json = doc;
+      status = 201;
+    } else if (path === "cram/subjects/ocr/sources" && method === "POST") {
+      const body = route.request().postDataJSON();
+      sources.push({ ...body, name: docs[0].name });
+      await route.fulfill({ status: 204 });
+      return;
+    } else if (path === "cram/subjects/ocr/sources") json = sources;
+    else if (path === "cram/subjects/ocr/answer") {
+      const body = route.request().postDataJSON();
+      json = {
+        question: body.question,
+        mode: body.mode,
+        status: "grounded",
+        sections: [{ heading: "Key points", text: "First corrected line" }],
+        sources: [
+          {
+            document_id: "reviewed",
+            name: "Scanned notes.pdf",
+            page: 1,
+            excerpt: "First corrected line",
+          },
+        ],
+        model_mode: "local",
+        disclaimer: "Check the original.",
+      };
+    } else if (path === "handwriting/status") json = { ready: statusReady };
+    else if (path === "handwriting/preview") {
+      calls.preview++;
+      const body = route.request().postDataJSON();
+      expect(body).toEqual({ text: "Read the page", consent: true });
+      if (calls.preview === 1) {
+        json = {
+          text: body.text,
+          provider: "Eruku fixture",
+          image_data_url: imageData,
+        };
+      } else {
+        status = 429;
+        json = { message: "The trial quota has been reached." };
+      }
+    }
+    await route.fulfill({ status, json });
+  });
+  await page.goto("/exam");
+  await page
+    .getByRole("combobox", { name: "Private subject", exact: true })
+    .selectOption("ocr");
+  await page.getByText("Scan handwritten notes / diagrams").click();
+  await page.getByLabel("Scan or note photo").setInputFiles({
+    name: "Scanned notes.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  });
+  const extract = page.getByRole("button", { name: "Extract text for review" });
+  await expect(extract).toBeDisabled();
+  expect(calls.scan).toBe(0);
+  await page.getByLabel(/I consent to sending this file/).check();
+  await extract.click();
+  await expect(
+    page.getByRole("region", { name: "Review recognition draft" }),
+  ).toBeVisible();
+  await expect(page.getByText("Formula unclear")).toBeVisible();
+  expect(saved).toEqual([]);
+  const save = page.getByRole("button", { name: "Save reviewed scan" });
+  await expect(save).toBeDisabled();
+  await page.getByLabel(/I checked the original/).check();
+  await page
+    .getByLabel("Editable transcript, page 1")
+    .fill("First corrected line");
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Reviewed source type").selectOption("pyq");
+  await page.getByLabel("Reviewed paper year, if known").fill("2025");
+  await page.getByLabel(/I checked the original/).check();
+  await save.click();
+  await expect(
+    page.getByText(
+      "Reviewed draft saved and attached to this private subject.",
+    ),
+  ).toBeVisible();
+  expect(saved[0]).toEqual({
+    name: "Scanned notes.pdf",
+    text: "First corrected line\fSecond draft",
+  });
+  expect(sources[0]).toMatchObject({
+    document_id: "reviewed",
+    paper_year: 2025,
+    kind: "pyq",
+  });
+  await page
+    .getByLabel("Question or topic", { exact: true })
+    .fill("Explain deadlock");
+  await page.getByRole("button", { name: "Get exam-ready answer" }).click();
+  const notes = page.getByRole("region", { name: "Answer and revision notes" });
+  await expect(notes).toContainText("First corrected line");
+  await notes.getByLabel("Handwritten-style notes").check();
+  await expect(notes).toHaveAttribute("data-handwritten", "true");
+  expect(
+    await notes.locator(".night-note-section p").evaluate(async (element) => {
+      await document.fonts.ready;
+      return {
+        font: getComputedStyle(element).fontFamily,
+        loaded: document.fonts.check('20px "Caveat Notes"'),
+      };
+    }),
+  ).toMatchObject({
+    font: expect.stringContaining("Caveat Notes"),
+    loaded: true,
+  });
+  await page.getByText("Experimental", { exact: true }).click();
+  await page.getByLabel("Short line to render (English)").fill("Read the page");
+  const generate = page.getByRole("button", {
+    name: "Generate handwriting preview",
+  });
+  await expect(generate).toBeDisabled();
+  expect(calls.preview).toBe(0);
+  await page.getByLabel(/I agree to send only this line/).check();
+  await generate.click();
+  await expect(
+    page.getByRole("img", {
+      name: "Generated handwriting preview of: Read the page",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Download image" }),
+  ).toBeVisible();
+  await expect(generate).toBeDisabled();
+  await page.getByLabel(/I agree to send only this line/).check();
+  await generate.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "trial quota" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Generated handwriting preview/ }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ media: "print" });
+  await expect(generate).toBeHidden();
+  await expect(notes.getByText("Key points")).toBeVisible();
+  await expect(notes.getByLabel("Handwritten-style notes")).toBeHidden();
+  await expect(
+    page.getByText("Operating systems revision sheet", { exact: true }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  statusReady = false;
+  await page.reload();
+  await page
+    .getByRole("combobox", { name: "Private subject", exact: true })
+    .selectOption("ocr");
+  await page.getByText("Scan handwritten notes / diagrams").click();
+  await expect(
+    page.getByText(/Recognition is not available right now/),
+  ).toBeVisible();
+  await expect(extract).toBeDisabled();
+});

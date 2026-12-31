@@ -14,7 +14,8 @@
       "functions": {
         "app/main.py": {
           "maxDuration": 300,
-          "excludeFiles": "tests/**"
+          "excludeFiles": "tests/**",
+          "includeFiles": "app/assets/**"
         }
       }
     }

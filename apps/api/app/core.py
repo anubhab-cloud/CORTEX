@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     chat_webhook_secret: SecretStr | None = None
     live_enabled: bool = False
     vision_enabled: bool = False
+    eruku_enabled: bool = False
+    hf_token: SecretStr | None = None
+    notes_ocr_enabled: bool = False
+    ocr_space_api_key: SecretStr | None = None
+    notes_ocr_daily_pages_per_account: int = Field(default=12, ge=1, le=25)
+    notes_ocr_daily_pages_per_instance: int = Field(default=40, ge=1, le=80)
     gemini_live_model: (
         Literal["gemini-live-1", "gemini-3.8-live", "gemini-4-live"] | None
     ) = None

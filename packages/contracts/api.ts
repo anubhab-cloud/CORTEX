@@ -1226,6 +1226,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/ocr/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_documents_ocr_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/ocr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recognize */
+        post: operations["recognize_api_v1_documents_ocr_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live/status": {
         parameters: {
             query?: never;
@@ -1339,6 +1373,40 @@ export interface paths {
         put?: never;
         /** Analyze */
         post: operations["analyze_api_v1_vision_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_handwriting_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/handwriting/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_handwriting_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2546,6 +2614,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandwritingPreview */
+        HandwritingPreview: {
+            /** Image Data Url */
+            image_data_url: string;
+            /** Text */
+            text: string;
+            /**
+             * Provider
+             * @default Eruku
+             * @constant
+             */
+            provider: "Eruku";
+        };
+        /** HandwritingStatus */
+        HandwritingStatus: {
+            /** Ready */
+            ready: boolean;
+        };
         /** Health */
         Health: {
             /**
@@ -2825,6 +2911,68 @@ export interface components {
             /** Body */
             body: string;
         };
+        /** OCRDraft */
+        OCRDraft: {
+            /** Pages */
+            pages: components["schemas"]["OCRPage"][];
+            /**
+             * Provider
+             * @default OCR.Space Engine 3 + qwen/qwen3.8-27b
+             */
+            provider: string;
+            /**
+             * Review Required
+             * @default true
+             * @constant
+             */
+            review_required: true;
+        };
+        /** OCRPage */
+        OCRPage: {
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+            /** Dedicated Text */
+            dedicated_text: string;
+            /** Vision Text */
+            vision_text: string;
+            /** Selectable Text */
+            selectable_text: string;
+            /** Visuals */
+            visuals: string;
+            /** Uncertainties */
+            uncertainties: string[];
+            /** Merged Text */
+            merged_text: string;
+        };
+        /** OCRStatus */
+        OCRStatus: {
+            /** Ready */
+            ready: boolean;
+            /**
+             * Vision Model
+             * @default qwen/qwen3.8-27b
+             */
+            vision_model: string;
+            /**
+             * Handwriting Ocr
+             * @default OCR.Space Engine 3
+             */
+            handwriting_ocr: string;
+            /** Dedicated Ocr Ready */
+            dedicated_ocr_ready: boolean;
+            /**
+             * Max Bytes
+             * @default 1500000
+             */
+            max_bytes: number;
+            /**
+             * Max Pages
+             * @default 4
+             */
+            max_pages: number;
+        };
         /** Offer */
         Offer: {
             /** Sdp */
@@ -2981,6 +3129,16 @@ export interface components {
             /** Answer */
             answer: string;
             source: components["schemas"]["PassageHit"];
+        };
+        /** PreviewInput */
+        PreviewInput: {
+            /** Text */
+            text: string;
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
         };
         /** PrioritiesInput */
         PrioritiesInput: {
@@ -6198,6 +6356,57 @@ export interface operations {
             };
         };
     };
+    status_api_v1_documents_ocr_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OCRStatus"];
+                };
+            };
+        };
+    };
+    recognize_api_v1_documents_ocr_post: {
+        parameters: {
+            query?: {
+                consent?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OCRDraft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     status_api_v1_live_status_get: {
         parameters: {
             query?: never;
@@ -6387,6 +6596,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Extraction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_handwriting_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingStatus"];
+                };
+            };
+        };
+    };
+    preview_api_v1_handwriting_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandwritingPreview"];
                 };
             };
             /** @description Validation Error */
