@@ -35,7 +35,7 @@ class Extraction(BaseModel):
 
 
 def ready(cfg: Settings) -> bool:
-    return cfg.vision_enabled and cfg.ai_state == "configured"
+    return cfg.vision_enabled and cfg.gemini_state == "configured"
 
 
 @router.get("/status")

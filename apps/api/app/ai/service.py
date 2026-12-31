@@ -15,7 +15,8 @@ from ..cram import find_passages
 from ..study import context
 from .contracts import Action, Ask, Passage, PublicEvent
 from .course_answer import comparison, select_evidence
-from .provider import Answer, Gemini, Provider
+from .ensemble import REVIEW_SYSTEM, order, request_answer
+from .provider import SYSTEM, Answer, Gemini, Provider
 from .retrieval import Source, retrieve
 from .runs import Stopped, Writer, cancel, reserve
 from .tools import LANGUAGES, READS, execute, explicit, route
@@ -101,6 +102,76 @@ def generate(
     yield w.emit("citation.validated", "Verified source identifiers", count=len(cited))
 
 
+def generate_ensemble(
+    cfg: Settings, prompt: str, hits: list[Source], w: Writer, advanced: bool
+) -> Generator[PublicEvent, None, bool]:
+    """Only publish after distinct-provider review; no unverified partial stream."""
+    remaining = order(cfg, advanced)
+    draft: Answer | None = None
+    author = ""
+    cited: list[Source] = []
+    while remaining:
+        name = remaining.pop(0)
+        yield w.emit("generation.started", f"Drafting with {name}", provider=name)
+        try:
+            current = request_answer(cfg, name, prompt, SYSTEM, w.meter)
+            cited = validate(current.citations, hits)
+            if not cited:
+                raise ValueError("No supporting evidence")
+            for paragraph in current.paragraphs:
+                safe_paragraph(paragraph)
+            # Keep the reviewer input bounded, including the answer.
+            if len(current.model_dump_json().encode()) > 8000:
+                raise ValueError("Draft too large to review")
+            draft, author = current, name
+            break
+        except Exception:  # noqa: BLE001 - sanitize provider failures
+            w.meter.uncertain = True
+            yield w.emit("tool.completed", f"{name} draft unavailable", provider=name)
+    if draft is None:
+        return False
+    review_prompt = json.dumps(
+        {"context": json.loads(prompt), "candidate": draft.model_dump()},
+        ensure_ascii=False,
+    )
+    for name in remaining:
+        yield w.emit(
+            "tool.started", f"Checking draft against sources with {name}", provider=name
+        )
+        try:
+            verdict = request_answer(cfg, name, review_prompt, REVIEW_SYSTEM, w.meter)
+        except Exception:  # noqa: BLE001 - sanitize provider failures
+            w.meter.uncertain = True
+            yield w.emit("tool.completed", f"{name} review unavailable", provider=name)
+            continue
+        if verdict.paragraphs != ["SUPPORTED"] or sorted(verdict.citations) != sorted(
+            draft.citations
+        ):
+            yield w.emit(
+                "tool.completed", f"{name} did not support the draft", provider=name
+            )
+            return False
+        # Reauthorize the run before any visible answer. The model's agreement is
+        # a second check, not proof of truth; citations remain independently validated.
+        validate(verdict.citations, hits)
+        yield w.emit("tool.completed", f"{name} supported the draft", provider=name)
+        w.mode = f"ensemble · {author} + {name} · lexical"
+        for paragraph in draft.paragraphs:
+            yield w.emit(
+                "answer.delta",
+                "Reviewed paragraph",
+                delta=("\n\n" if w.body else "") + paragraph,
+            )
+        w.blocks.append(Passage(sources=cited))
+        yield w.emit(
+            "citation.validated",
+            "Validated source IDs; independently reviewed",
+            count=len(cited),
+        )
+        return True
+    return False
+
+
 def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
     provider: Provider | None = None
     rid = w.run.id
@@ -175,7 +246,10 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
             yield w.emit("answer.delta", "Scope check", delta=body)
         else:
             calls = [intent]
-            if intent == "tutor" and ask.use_ai:
+            ensemble = (
+                intent == "tutor" and ask.use_ai and cfg.ai_provider == "ensemble"
+            )
+            if intent == "tutor" and ask.use_ai and not ensemble:
                 with w.engine.begin() as db:
                     reserve(db, w.user, cfg, rid, w.model)
                 provider = Gemini(cfg.model_copy(update={"gemini_text_model": w.model}))
@@ -250,8 +324,8 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         "Insufficient evidence",
                         delta="No relevant approved source found. Try naming a topic or opening a lesson.",
                     )
-                elif provider:
-                    w.mode = "gemini · " + mode
+                elif provider or ensemble:
+                    w.mode = "gemini · " + mode if provider else "ensemble · " + mode
                     data: dict[str, Any] = {
                         "question": ask.question,
                         "language": LANGUAGES[w.run.language],
@@ -264,7 +338,7 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         if ctx
                         else None,
                         "history": [r.body[:400] for r in reversed(previous)]
-                        if follow
+                        if follow and not ensemble
                         else [],
                         "evidence": [
                             {"id": h.id, "text": h.excerpt}
@@ -286,9 +360,52 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     yield w.emit(
                         "generation.started", "Generating from approved passages"
                     )
-                    yield from generate(
-                        provider, json.dumps(data, ensure_ascii=False), allowed, w
-                    )
+                    if ensemble:
+                        with w.engine.begin() as db:
+                            w.active(db)
+                            reserve(db, w.user, cfg, rid, "ensemble")
+                        w.called = True
+                        if not (
+                            yield from generate_ensemble(
+                                cfg,
+                                json.dumps(data, ensure_ascii=False),
+                                allowed,
+                                w,
+                                ask.advanced,
+                            )
+                        ):
+                            w.mode = "local fallback · " + mode
+                            yield w.emit(
+                                "tool.completed",
+                                "Independent review unavailable or unsupported; using course evidence",
+                            )
+                            evidence = select_evidence(allowed, named)
+                            if evidence:
+                                if len(named) > 1:
+                                    yield w.emit(
+                                        "answer.delta",
+                                        "Course comparison",
+                                        delta=f"Course evidence covers {len(evidence)} of {len(named)} requested topics.",
+                                    )
+                                    w.blocks.append(comparison(evidence))
+                                else:
+                                    yield w.course_excerpt(evidence[0])
+                                w.blocks.append(Passage(sources=evidence))
+                                yield w.emit(
+                                    "citation.validated",
+                                    "Verified course references",
+                                    count=len(evidence),
+                                )
+                            else:
+                                yield w.emit(
+                                    "answer.delta",
+                                    "Insufficient evidence",
+                                    delta="No usable approved passage was found.",
+                                )
+                    elif provider:
+                        yield from generate(
+                            provider, json.dumps(data, ensure_ascii=False), allowed, w
+                        )
                 else:
                     evidence = select_evidence(hits, named)
                     if not evidence:

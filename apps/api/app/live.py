@@ -36,7 +36,7 @@ class LiveSession(BaseModel):
 
 def ready(cfg: Settings) -> bool:
     return bool(
-        cfg.live_enabled and cfg.gemini_live_model and cfg.ai_state == "configured"
+        cfg.live_enabled and cfg.gemini_live_model and cfg.gemini_state == "configured"
     )
 
 

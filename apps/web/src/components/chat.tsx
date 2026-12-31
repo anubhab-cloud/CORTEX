@@ -126,7 +126,7 @@ export function Chat({
       e instanceof ApiError && e.status === 409
         ? "This action is stale or another turn is running. Reload the thread."
         : e instanceof ApiError && e.status === 503
-          ? "Gemini unavailable. Use local course search."
+          ? "AI provider unavailable. Use local course search."
           : message(e),
     );
   }, []);
@@ -435,7 +435,7 @@ export function Chat({
       </details>
       <div className="contextLine">
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
-        <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "advanced" ? "Advanced Gemini" : "Gemini"}</span>
+        <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "advanced" ? "Advanced AI" : "AI tutoring"}</span>
       </div>
       <SpeechRepliesControl voice={voice} />
       {loading && <p role="status">Loading messages…</p>}
@@ -567,10 +567,10 @@ export function Chat({
         <summary>Privacy & provider</summary>
         <p>
           Messages are saved to your account. Inactive conversations expire
-          after {status?.retention_days ?? 30} days on the next chat. Gemini
-          receives your question, relevant course passages, language, style and
-          limited recent Gemini history. Saved notes stay local. Avoid personal
-          data.
+          after {status?.retention_days ?? 30} days on the next chat. AI mode
+          sends your question, relevant approved course passages, language and style
+          to the configured providers. Single-provider Gemini may use limited recent
+          AI history. Private notes stay local. Avoid personal data.
         </p>
         {status && <p>{[status.model, status.retrieval, status.state, typeof status.chunks === "number" ? `${status.chunks} indexed sections` : null].filter(Boolean).join(" · ")}</p>}
         <select
@@ -582,13 +582,13 @@ export function Chat({
         >
           <option value="local">Local tools and search</option>
           <option value="ai" disabled={!available}>
-            Gemini tutoring
+            AI tutoring
           </option>
           <option value="advanced" disabled={!available}>
-            Advanced Gemini
+            Advanced AI
           </option>
         </select>
-        <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external Gemini tutoring is not used." : available ? "Choose Gemini only if you want to send the described course context to the provider." : "Gemini is not connected. Local course search and study tools remain available."}</p>
+        <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external AI is not used." : available ? "Choose AI only if you consent to sending the described course context to the configured providers, including independent review when enabled." : "AI providers are not configured. Local course search and study tools remain available."}</p>
         {error && effectiveMode !== "local" && <button className="link" type="button" onClick={() => {select("local"); fail(""); notify("Local search selected. Review your draft and send again."); field.current?.focus();}}>Switch to local search</button>}
       </details>
       <form

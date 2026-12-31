@@ -32,7 +32,7 @@ class Availability(BaseModel):
 def status(request: Request, db: DB, user: User, probe: bool = False) -> Availability:
     cfg: Settings = request.app.state.settings
     state = cfg.ai_state
-    if probe and state == "configured":
+    if probe and state == "configured" and cfg.ai_provider == "gemini":
         try:
             client = Gemini(cfg)
             try:
@@ -47,14 +47,17 @@ def status(request: Request, db: DB, user: User, probe: bool = False) -> Availab
         {"m": cfg.gemini_embedding_model, "n": cfg.embedding_dimension, "u": user.id},
     ).one()
     hybrid = (
-        cfg.ai_embeddings
+        cfg.ai_provider == "gemini"
+        and cfg.ai_embeddings
         and row.total > 0
         and row.total == row.ready
         and state in {"configured", "reachable"}
     )
     return Availability(
         state=state,
-        model=cfg.gemini_text_model,
+        model=(" + ".join(cfg.ensemble_providers) or "Multi-provider")
+        if cfg.ai_provider == "ensemble"
+        else cfg.gemini_text_model,
         retrieval="hybrid" if hybrid else "lexical",
         chunks=row.total,
         retention_days=cfg.ai_retention_days,
@@ -85,7 +88,9 @@ def prepare(request: Request, user: User, ask: Ask) -> Writer:
         engine,
         user,
         run,
-        cfg.gemini_advanced_model if ask.advanced else cfg.gemini_text_model,
+        "ensemble"
+        if cfg.ai_provider == "ensemble"
+        else (cfg.gemini_advanced_model if ask.advanced else cfg.gemini_text_model),
         digest(request.cookies.get(cookie, "")),
         cfg.chat_webhook_enabled,
     )

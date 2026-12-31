@@ -26,7 +26,7 @@ class Meter:
 
 
 def estimate(model: str, m: Meter) -> float:
-    rates = (0.30, 2.50)
+    rates = (2.0, 10.0) if model == "ensemble" else (0.30, 2.50)
     if model == "gemini-3.6-flash":
         rates = (0.75, 3.75) if datetime.now(UTC).year <= 2026 else (1.50, 7.50)
     return (
@@ -60,10 +60,13 @@ invent examples, citations, marks or facts beyond the sources. Do not show hidde
 
 
 class Gemini:
-    def __init__(self, cfg: Settings) -> None:
-        if cfg.ai_state != "configured" or not cfg.gemini_api_key:
+    def __init__(
+        self, cfg: Settings, *, system: str = SYSTEM, single_attempt: bool = False
+    ) -> None:
+        if cfg.gemini_state != "configured" or not cfg.gemini_api_key:
             raise ValueError("Provider not enabled")
         self.cfg = cfg
+        self.system = system
         self.model = cfg.gemini_text_model
         self.meter = Meter()
         self.client = genai.Client(
@@ -72,7 +75,7 @@ class Gemini:
             http_options=types.HttpOptions(
                 timeout=cfg.ai_request_timeout * 1000,
                 retry_options=types.HttpRetryOptions(
-                    attempts=2,
+                    attempts=1 if single_attempt else 2,
                     initial_delay=0.5,
                     max_delay=2,
                     exp_base=2,
@@ -104,7 +107,7 @@ class Gemini:
 
     def stream(self, prompt: str) -> Iterator[str]:
         config = types.GenerateContentConfig(
-            system_instruction=SYSTEM,
+            system_instruction=self.system,
             response_mime_type="application/json",
             response_json_schema=Answer.model_json_schema(),
             max_output_tokens=self.cfg.ai_max_output_tokens,

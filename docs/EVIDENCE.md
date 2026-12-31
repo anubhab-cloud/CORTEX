@@ -349,3 +349,19 @@ Local synthetic acceptance, 30 December 2026:
 - Chromium production-built entry point: 2 passed (`exam-night-real.spec.ts` with two actual selectable-text PDF uploads and a reviewed notebook transcription; `night-exam.spec.ts` with mocked partial batch failure, faculty selection, print state, and dark-mode mobile checks).
 - The real browser flow caught a retrieval quality edge case: an isolated example displaced its enclosing definition and method. The final ranker preserves the complete matching source window; the real browser test required the actual FIFO queue explanation and source citation.
 - No real prediction accuracy or external model, model-weight fine-tuning, OCR or unseen numeric solution accuracy claimed.
+
+## Multi-provider course-grounded tutoring (31 December 2026)
+
+- Isolated PostgreSQL rev0015, seeded course catalog and 85 retrieval chunks:
+  `pytest -q tests/test_chat.py tests/test_ensemble.py tests/test_live.py tests/test_vision.py`
+  **20 passed**. Fixture calls exercise draft/review provider separation, disagreement
+  fallback, unavailable first provider, advanced routing, no private notes in prompt,
+  no provider calls when budget is exhausted, and existing single-provider regressions.
+- Two HTTP mock-transport cases check Groq and DeepSeek request/response shape and
+  token accounting. No real keys, student material or paid requests transmitted.
+- `ruff check app`, `mypy --strict app`, web lint and production Next.js build
+  passed. The dependency change promotes the already locked httpx version from
+  dev to runtime; offline lock regeneration was unavailable without registry cache.
+- Model agreement is not a factual guarantee; no live hallucination-rate or
+  price/latency benchmark claimed. Enable only with approved credentials and
+  budget; private uploaded documents remain local.

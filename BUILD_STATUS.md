@@ -85,3 +85,12 @@ This is training of a small retrieval-intent model, not a fine-tuned Gemini LLM.
 ## External identity — Google OIDC and email ownership verification
 
 Optional Google sign-in and verified email registration use the existing CORTEX session and account schema. Additive revision 0015, provider configuration, short-lived browser-bound PKCE/nonce flows, single-use email tokens, restricted unverified sessions, resend limits and a mobile-compatible verification flow are implemented. No live provider credentials were available; neither provider was activated. [Setup and rollback](docs/EXTERNAL_AUTH_SETUP.md). Local evidence covers isolated PostgreSQL, actual signed fixture ID-token validation, and Chromium UI; real credentials and inbox receipt remain release gates.
+
+## Multi-provider cited tutoring · 31 December 2026
+
+Opt-in Gemini / Groq / DeepSeek routing, independent evidence review, strict
+citation and schema validation, bounded fallback, conservative token/cost
+reservation and real provider events implemented. Existing local retrieval,
+private-document answers, deterministic tools and auth paths stay intact.
+[Configuration and constraints](docs/AI_PROVIDER_SETUP.md). Provider keys,
+approved budget and live credentialed evaluation remain release gates.

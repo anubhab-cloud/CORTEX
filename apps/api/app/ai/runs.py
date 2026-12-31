@@ -97,6 +97,10 @@ def reserve(
     day = usage(db, user)
     budget = 32000 + cfg.ai_max_output_tokens + 512 + (8000 if cfg.ai_embeddings else 0)
     cost = estimate(model, Meter(32000, cfg.ai_max_output_tokens + 512, 8000))
+    if model == "ensemble":
+        # At most three bounded calls; no embeddings, tool calls or hidden retries.
+        budget = 3 * (30000 + cfg.ai_max_output_tokens)
+        cost = estimate(model, Meter(90000, 3 * cfg.ai_max_output_tokens))
     if (
         day.input_tokens
         + day.output_tokens

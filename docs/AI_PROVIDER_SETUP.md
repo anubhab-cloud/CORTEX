@@ -31,3 +31,44 @@ The [Google Gen AI SDK](https://ai.google.dev/gemini-api/docs/libraries) is lock
 [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) checked for this implementation. Recheck before enabling. Estimates use reported prompt tokens and remaining total tokens including reasoning, plus embedding tokens when available. Failed or uncertain calls can keep their reservation for the UTC day. Provider retries, missing usage, price updates, tier and indexing can cause differences. No account-specific quotas have been verified.
 
 Defaults restrict each student to 12 accepted turns per minute and 100,000 tokens daily. AI_REQUEST_TIMEOUT defaults to 25 seconds per request, two attempts on selected transient statuses. AI_MAX_TOOL_CALLS caps one batch at four. AI_MAX_OUTPUT_TOKENS defaults to 1,600. Reserve 32,000 input, 512 selection, requested output and optionally 8,000 embedding tokens. Limits are conservative estimates. The local usage screen counts local turns too.
+
+## Optional multi-provider tutoring
+
+CORTEX can use Gemini, DeepSeek, and Groq in a bounded independent-review flow.
+Set `AI_PROVIDER=ensemble` only after verifying provider accounts, data terms,
+model access, and spend caps; it requires at least two configured providers.
+Add keys privately to the backend environment (local ignored .env or Vercel env,
+never browser code or GitHub):
+
+- `GEMINI_API_KEY` (existing Gemini text configuration).
+- `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL=deepseek-flash` (or `deepseek-v4-pro`).
+- `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-20b` (or `openai/gpt-oss-120b`).
+
+Keep `AI_ENABLED=false` and `AI_DAILY_COST_LIMIT=0` until approved.
+Set a positive approved token and USD limit; a run reserves up to three calls
+(90,000 input tokens + 3 × AI_MAX_OUTPUT_TOKENS) using a conservative
+$2 input / $10 output per million envelope, not the exact provider invoice.
+Verify actual prices and set provider-side account spending caps before enabling.
+Keep `AI_EMBEDDINGS=false` in ensemble mode. Gemini vision/live remain separate,
+explicitly configured features.
+
+The standard route drafts with Groq, the advanced route with DeepSeek, and Gemini
+reviews where available. If a provider is unavailable the remaining configured
+provider can take its place. Only publish a generated answer after a distinct
+provider supports the cited evidence and server-side schema and citation checks
+pass. If review disagrees or is unavailable, return approved local course
+excerpts, not the draft. The trace shows actual provider events. Independent
+agreement does not guarantee truth. Do not present it as verified factual accuracy.
+Only the current question and approved course context are sent after AI-mode
+selection; no private-subject uploads, saved notes, workspace records, or chat
+history are included in the ensemble prompt. Last-night exam private-document
+answers remain local pending separate consent and evaluation.
+
+Provider contracts checked 31 Dec 2026:
+[DeepSeek JSON Output](https://api-docs.deepseek.com/guides/json_mode/),
+[DeepSeek models/pricing](https://api-docs.deepseek.com/quick_start/pricing/),
+[Groq JSON mode](https://console.groq.com/docs/structured-outputs),
+[Groq models](https://console.groq.com/docs/models).
+The external request contract and review/fallback are fixture-tested; live
+provider responses, hallucination rate, and actual billing need a credentialed
+evaluation. No credentials or provider spend are enabled by this code change.

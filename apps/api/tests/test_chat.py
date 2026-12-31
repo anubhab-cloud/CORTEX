@@ -644,3 +644,90 @@ def test_local_course_answer_revalidates_on_history_and_replay(
     assert "no longer available" in a.get(path).json()["messages"][-1]["body"]
     assert excerpt not in a.get(base + f"/runs/{rid}/events").text
     assert a.get(base + "/sources/" + lead["id"]).status_code == 404
+
+
+def test_ensemble_review_and_local_fallback(
+    students: tuple[TestClient, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from pydantic import SecretStr
+
+    from app.ai.provider import Answer, Meter
+    from app.core import Settings
+
+    a, b = students
+    cid = a.post(base + "/conversations", json={"title": "Ensemble"}).json()["id"]
+    for key, value in {
+        "ai_provider": "ensemble",
+        "ai_enabled": True,
+        "ai_daily_cost_limit": 20.0,
+        "ai_daily_token_limit": 900000,
+        "gemini_api_key": SecretStr("gemini-fixture"),
+        "groq_api_key": SecretStr("groq-fixture"),
+        "groq_model": "openai/gpt-oss-20b",
+        "deepseek_api_key": SecretStr("deepseek-fixture"),
+        "deepseek_model": "deepseek-flash",
+        "ai_embeddings": True,
+    }.items():
+        monkeypatch.setattr(settings, key, value)
+    b.post(base + "/topics/0201/notes", json={"body": "PRIVATE_SENTINEL"})
+    calls: list[tuple[str, str]] = []
+    scenario = "ok"
+    payload = {"conversation_id": cid, "question": "Explain BFS", "use_ai": True}
+
+    def fixture(
+        cfg: Settings, name: str, prompt: str, system: str, meter: Meter
+    ) -> Answer:
+        calls.append((name, prompt))
+        meter.incoming += 20
+        meter.outgoing += 12
+        data = json.loads(prompt)
+        if scenario == "outage" and name == "groq":
+            raise TimeoutError("secret failure")
+        if "candidate" in data:
+            citations = data["candidate"]["citations"]
+            return Answer(
+                citations=[] if scenario == "reject" else citations,
+                paragraphs=["UNSUPPORTED" if scenario == "reject" else "SUPPORTED"],
+            )
+        return Answer(
+            citations=[data["evidence"][0]["id"]], paragraphs=["Reviewed fixture."]
+        )
+
+    monkeypatch.setattr("app.ai.service.request_answer", fixture)
+    status = a.get(base + "/ai/status").json()
+    assert status["state"] == "configured" and status["retrieval"] == "lexical"
+    for scenario in ("ok", "reject", "outage"):
+        calls.clear()
+        events = a.post(base + "/chat", json=payload).json()
+        assert events[-1]["kind"] == "run.completed", events
+        assert len(calls) <= 3 and len({name for name, _ in calls}) == len(calls)
+        assert all("PRIVATE_SENTINEL" not in p for _, p in calls)
+        assert "secret failure" not in str(events)
+        if scenario == "reject":
+            assert "Reviewed fixture." not in str(events)
+            assert "local fallback" in events[-1]["payload"]["mode"]
+        else:
+            expected = (
+                ["groq", "gemini"]
+                if scenario == "ok"
+                else ["groq", "gemini", "deepseek"]
+            )
+            assert [name for name, _ in calls] == expected
+            assert events[-1]["payload"]["mode"].startswith("ensemble")
+            assert next(
+                i
+                for i, e in enumerate(events)
+                if e["summary"].endswith("supported the draft")
+            ) < next(i for i, e in enumerate(events) if e["kind"] == "answer.delta")
+    calls.clear()
+    scenario = "ok"
+    events = a.post(base + "/chat", json={**payload, "advanced": True}).json()
+    assert events[-1]["kind"] == "run.completed"
+    assert [name for name, _ in calls] == ["deepseek", "gemini"]
+    calls.clear()
+    monkeypatch.setattr(settings, "ai_daily_cost_limit", 0.0001)
+    events = a.post(base + "/chat", json=payload).json()
+    assert events[-1]["kind"] == "run.failed"
+    assert not calls

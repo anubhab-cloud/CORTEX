@@ -40,7 +40,13 @@ class Settings(BaseSettings):
     gemini_live_model: (
         Literal["gemini-live-1", "gemini-3.8-live", "gemini-4-live"] | None
     ) = None
-    ai_provider: Literal["gemini"] = "gemini"
+    ai_provider: Literal["gemini", "ensemble"] = "gemini"
+    deepseek_api_key: SecretStr | None = None
+    deepseek_model: Literal["deepseek-flash", "deepseek-v4-pro"] = "deepseek-flash"
+    groq_api_key: SecretStr | None = None
+    groq_model: Literal["openai/gpt-oss-20b", "openai/gpt-oss-120b"] = (
+        "openai/gpt-oss-20b"
+    )
     gemini_api_key: SecretStr | None = None
     gemini_text_model: Literal["gemini-3.5-flash-lite", "gemini-3.6-flash"] = (
         "gemini-3.5-flash-lite"
@@ -210,19 +216,46 @@ class Settings(BaseSettings):
         ]
 
     @property
-    def ai_state(self) -> str:
+    def gemini_state(self) -> str:
         if (
             not self.gemini_api_key
             or not self.gemini_api_key.get_secret_value().strip()
         ):
             return "unconfigured"
-        if (
-            not self.ai_enabled
-            or not self.ai_daily_cost_limit
-            or not self.ai_daily_token_limit
+        return (
+            "configured"
+            if self.ai_enabled
+            and self.ai_daily_cost_limit
+            and self.ai_daily_token_limit
+            else "disabled"
+        )
+
+    @property
+    def ensemble_providers(self) -> list[str]:
+        configured = []
+        if self.gemini_api_key and self.gemini_api_key.get_secret_value().strip():
+            configured.append("gemini")
+        for name, key, model in (
+            ("groq", self.groq_api_key, self.groq_model),
+            ("deepseek", self.deepseek_api_key, self.deepseek_model),
         ):
-            return "disabled"
-        return "configured"
+            if key and key.get_secret_value().strip() and model.strip():
+                configured.append(name)
+        return configured
+
+    @property
+    def ai_state(self) -> str:
+        if self.ai_provider == "gemini":
+            return self.gemini_state
+        if len(self.ensemble_providers) < 2:
+            return "unconfigured"
+        return (
+            "configured"
+            if self.ai_enabled
+            and self.ai_daily_cost_limit
+            and self.ai_daily_token_limit
+            else "disabled"
+        )
 
     cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
