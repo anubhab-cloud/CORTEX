@@ -660,6 +660,7 @@ def test_ensemble_review_and_local_fallback(
     cid = a.post(base + "/conversations", json={"title": "Ensemble"}).json()["id"]
     for key, value in {
         "ai_provider": "ensemble",
+        "deepseek_route": "direct",
         "ai_enabled": True,
         "ai_daily_cost_limit": 20.0,
         "ai_daily_token_limit": 900000,
@@ -726,6 +727,13 @@ def test_ensemble_review_and_local_fallback(
     events = a.post(base + "/chat", json={**payload, "advanced": True}).json()
     assert events[-1]["kind"] == "run.completed"
     assert [name for name, _ in calls] == ["deepseek", "gemini"]
+    calls.clear()
+    monkeypatch.setattr(settings, "deepseek_route", "openrouter-free")
+    monkeypatch.setattr(settings, "openrouter_api_key", SecretStr("router-fixture"))
+    events = a.post(base + "/chat", json={**payload, "advanced": True}).json()
+    assert events[-1]["kind"] == "run.completed"
+    assert [name for name, _ in calls] == ["deepseek-openrouter", "gemini"]
+    assert "deepseek-openrouter" in events[-1]["payload"]["mode"]
     calls.clear()
     monkeypatch.setattr(settings, "ai_daily_cost_limit", 0.0001)
     events = a.post(base + "/chat", json=payload).json()

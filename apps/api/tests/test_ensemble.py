@@ -13,6 +13,7 @@ from app.core import Settings
 def test_provider_request_contract(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     cfg = Settings(
         ai_provider="ensemble",
+        deepseek_route="direct",
         deepseek_api_key=SecretStr("deep"),
         deepseek_model="deepseek-flash",
         groq_api_key=SecretStr("groq"),
@@ -67,7 +68,51 @@ def test_unconfigured_ensemble_keeps_gemini_features_separate() -> None:
     )
     assert cfg.ai_state == "unconfigured"
     assert cfg.gemini_state == "unconfigured"
+    cfg.deepseek_route = "direct"
     cfg.deepseek_api_key = SecretStr("fixture")
     cfg.deepseek_model = "deepseek-flash"
     assert cfg.ai_state == "configured"
     assert cfg.gemini_state == "unconfigured"
+
+
+def test_openrouter_free_route_no_paid_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.ai.ensemble import order
+
+    cfg = Settings(
+        ai_provider="ensemble",
+        ai_enabled=True,
+        ai_daily_cost_limit=1,
+        gemini_api_key=SecretStr("gemini"),
+        openrouter_api_key=SecretStr("router"),
+        deepseek_api_key=SecretStr("paid-key-never-sent"),
+    )
+    assert cfg.ai_state == "configured"
+    assert order(cfg, True) == ["deepseek-openrouter", "gemini"]
+    client = httpx.Client
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.host == "openrouter.ai"
+        assert req.headers["authorization"] == "Bearer router"
+        body = json.loads(req.content)
+        assert body["model"] == "deepseek/deepseek-v4.1-flash-1214:free"
+        assert body["provider"]["max_price"] == {
+            "prompt": 0,
+            "completion": 0,
+            "request": 0,
+        }
+        assert body["provider"]["data_collection"] == "deny"
+        assert body["provider"]["zdr"] is True
+        assert body["provider"]["require_parameters"] is True
+        assert "models" not in body
+        return httpx.Response(429, json={"error": {"message": "quota"}})
+
+    monkeypatch.setattr(
+        "app.ai.ensemble.httpx.Client",
+        lambda **kwargs: client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        request_answer(cfg, "deepseek-openrouter", "{}", SYSTEM, Meter())
+    with pytest.raises(ValueError, match="route not enabled"):
+        request_answer(cfg, "deepseek", "{}", SYSTEM, Meter())

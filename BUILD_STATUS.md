@@ -94,3 +94,9 @@ reservation and real provider events implemented. Existing local retrieval,
 private-document answers, deterministic tools and auth paths stay intact.
 [Configuration and constraints](docs/AI_PROVIDER_SETUP.md). Provider keys,
 approved budget and live credentialed evaluation remain release gates.
+
+### DeepSeek free route · 31 December 2026
+OpenRouter's exact free DeepSeek variant is the default route; direct paid
+inference requires explicit configuration. Zero-price and privacy routing
+guards fail closed to other configured providers or local search. No live
+OpenRouter inference or billing is verified until a key is configured.

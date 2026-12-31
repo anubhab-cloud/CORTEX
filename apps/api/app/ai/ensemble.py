@@ -18,12 +18,16 @@ Do not generate a replacement answer or use outside knowledge."""
 ENDPOINTS = {
     "groq": "https://api.groq.com/openai/v1/chat/completions",
     "deepseek": "https://api.deepseek.com/chat/completions",
+    "deepseek-openrouter": "https://openrouter.ai/api/v1/chat/completions",
 }
 
 
 def order(cfg: Settings, advanced: bool) -> list[str]:
+    deepseek = (
+        "deepseek-openrouter" if cfg.deepseek_route == "openrouter-free" else "deepseek"
+    )
     preferred = (
-        ("deepseek", "gemini", "groq") if advanced else ("groq", "gemini", "deepseek")
+        (deepseek, "gemini", "groq") if advanced else ("groq", "gemini", deepseek)
     )
     return [name for name in preferred if name in cfg.ensemble_providers]
 
@@ -52,11 +56,15 @@ def request_answer(
             meter.outgoing += provider.meter.outgoing
             meter.uncertain |= provider.meter.uncertain
             provider.close()
-    key, model = (
-        (cfg.groq_api_key, cfg.groq_model)
-        if name == "groq"
-        else (cfg.deepseek_api_key, cfg.deepseek_model)
-    )
+    model: str
+    if name == "groq":
+        key, model = cfg.groq_api_key, cfg.groq_model
+    elif name == "deepseek-openrouter" and cfg.deepseek_route == "openrouter-free":
+        key, model = cfg.openrouter_api_key, "deepseek/deepseek-v4.1-flash-1214:free"
+    elif name == "deepseek" and cfg.deepseek_route == "direct":
+        key, model = cfg.deepseek_api_key, cfg.deepseek_model
+    else:
+        raise ValueError("Provider route not enabled")
     if not key or not model:
         raise ValueError("Provider not configured")
     try:
@@ -79,6 +87,14 @@ def request_answer(
         if name == "groq":
             payload["reasoning_effort"] = "low"
             payload["reasoning_format"] = "hidden"
+        elif name == "deepseek-openrouter":
+            # Strict free variant. Never permit paid or different-model fallback.
+            payload["provider"] = {
+                "max_price": {"prompt": 0, "completion": 0, "request": 0},
+                "data_collection": "deny",
+                "zdr": True,
+                "require_parameters": True,
+            }
         else:
             payload["thinking"] = {"type": "disabled"}
         with (

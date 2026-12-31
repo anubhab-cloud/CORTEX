@@ -365,3 +365,11 @@ Local synthetic acceptance, 30 December 2026:
 - Model agreement is not a factual guarantee; no live hallucination-rate or
   price/latency benchmark claimed. Enable only with approved credentials and
   budget; private uploaded documents remain local.
+
+### Free DeepSeek routing
+
+- Backend chat/provider/live/vision regression against isolated PostgreSQL
+  revision 0015: 21 tests passed. OpenRouter transport fixture checks exact
+  free model ID, zero-price and privacy preferences, quota failure, and
+  denial of direct paid route when free routing selected.
+- Ruff and strict mypy passed. No live OpenRouter API request was sent.

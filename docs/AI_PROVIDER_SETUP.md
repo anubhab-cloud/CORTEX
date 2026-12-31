@@ -41,7 +41,7 @@ Add keys privately to the backend environment (local ignored .env or Vercel env,
 never browser code or GitHub):
 
 - `GEMINI_API_KEY` (existing Gemini text configuration).
-- `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL=deepseek-flash` (or `deepseek-v4-pro`).
+- `OPENROUTER_API_KEY` for the default free DeepSeek route; alternatively explicit `DEEPSEEK_ROUTE=direct`, `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL=deepseek-flash` (or `deepseek-v4-pro`) for paid direct inference.
 - `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-20b` (or `openai/gpt-oss-120b`).
 
 Keep `AI_ENABLED=false` and `AI_DAILY_COST_LIMIT=0` until approved.
@@ -72,3 +72,21 @@ Provider contracts checked 31 Dec 2026:
 The external request contract and review/fallback are fixture-tested; live
 provider responses, hallucination rate, and actual billing need a credentialed
 evaluation. No credentials or provider spend are enabled by this code change.
+
+### No-cost DeepSeek route (OpenRouter)
+
+The default DeepSeek route is now `DEEPSEEK_ROUTE=openrouter-free`.
+Set `OPENROUTER_API_KEY` instead of the paid DeepSeek key. The router uses
+only `deepseek/deepseek-v4.1-flash-1214:free`, limits the price to zero,
+requires supported parameters and disallows data collection (ZDR required).
+No paid model or direct DeepSeek API is attempted if the free route returns
+quota, availability or privacy-filter errors. The two-provider Gemini/Groq
+path or local course excerpts remain available. Direct DeepSeek requires an
+explicit `DEEPSEEK_ROUTE=direct` plus its own key and approved usage.
+
+[Free model listing](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214:free),
+[rate limits](https://openrouter.ai/docs/api_reference/limits) and
+[provider routing/privacy](https://openrouter.ai/docs/guides/routing/provider-selection)
+checked 31 December 2026. Listed free account limit is 50 free-model requests
+per day; exact capacity and JSON-mode support depend on available endpoints.
+Do not send private uploads or history. No external request is enabled by this change.

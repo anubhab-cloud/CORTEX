@@ -41,6 +41,8 @@ class Settings(BaseSettings):
         Literal["gemini-live-1", "gemini-3.8-live", "gemini-4-live"] | None
     ) = None
     ai_provider: Literal["gemini", "ensemble"] = "gemini"
+    deepseek_route: Literal["openrouter-free", "direct"] = "openrouter-free"
+    openrouter_api_key: SecretStr | None = None
     deepseek_api_key: SecretStr | None = None
     deepseek_model: Literal["deepseek-flash", "deepseek-v4-pro"] = "deepseek-flash"
     groq_api_key: SecretStr | None = None
@@ -237,7 +239,13 @@ class Settings(BaseSettings):
             configured.append("gemini")
         for name, key, model in (
             ("groq", self.groq_api_key, self.groq_model),
-            ("deepseek", self.deepseek_api_key, self.deepseek_model),
+            (
+                "deepseek-openrouter",
+                self.openrouter_api_key,
+                "deepseek-v4.1-flash-1214:free",
+            )
+            if self.deepseek_route == "openrouter-free"
+            else ("deepseek", self.deepseek_api_key, self.deepseek_model),
         ):
             if key and key.get_secret_value().strip() and model.strip():
                 configured.append(name)
