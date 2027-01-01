@@ -95,3 +95,52 @@ for (const width of [390, 1280]) {
     },
   );
 }
+
+test("public landing demo morphs the original faces with pointer drag and never posts feedback", async ({
+  page,
+}) => {
+  let writes = 0;
+  await page.route("**/ai/feedback", async (route) => {
+    writes++;
+    await route.abort();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Try answer feedback" });
+  const feedback = section.getByRole("group", {
+    name: "How useful was this answer?",
+  });
+  await feedback.scrollIntoViewIfNeeded();
+  await expect(
+    feedback.getByRole("radio", { name: "Not helpful" }),
+  ).toBeChecked();
+  await feedback.screenshot({
+    path: test.info().outputPath("demo-bad.png"),
+    animations: "disabled",
+  });
+  const track = feedback.locator(".answer-rating__drag");
+  const box = (await track.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  await expect(feedback.getByRole("radio", { name: "Unrated" })).toBeChecked();
+  await feedback.screenshot({
+    path: test.info().outputPath("demo-neutral.png"),
+    animations: "disabled",
+  });
+  await feedback.getByRole("radio", { name: "Helpful", exact: true }).click();
+  await expect(
+    feedback.getByRole("radio", { name: "Helpful", exact: true }),
+  ).toBeChecked();
+  await feedback.screenshot({
+    path: test.info().outputPath("demo-good.png"),
+    animations: "disabled",
+  });
+  expect(writes).toBe(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
