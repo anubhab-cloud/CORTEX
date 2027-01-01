@@ -10,13 +10,13 @@ import {
   Search,
   Menu,
   X,
-  UserRound,
   Command,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
 import { sections, ids, Id } from "@/lib/sections";
 import { Brand } from "./brand";
+import { AccountMenu, ProfileAvatar } from "./profile-avatar";
 import { StudyGlyph } from "./study-glyph";
 import { Dashboard, SettingsPage, Results } from "./desk";
 import { Language, useLanguage } from "./language";
@@ -54,7 +54,7 @@ const Rooms = dynamic(() => import("./rooms").then((m) => m.Rooms), {
   loading: routeLoading,
 });
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { run, busy, profile: studentProfile } = useStudent();
+  const { run, busy, profile: studentProfile, account, logout } = useStudent();
   const path = usePathname(),
     { t } = useLanguage();
   const drawer = useRef<HTMLDialogElement>(null);
@@ -161,13 +161,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           save={(locale) => void run("/settings/locale", "PUT", { locale })}
         />
         <ThemeToggle snow/>
-        <Link
-          href="/settings"
-          aria-label="Account settings"
-          className="profile"
-        >
-          <UserRound size={19} />
-        </Link>
+        <AccountMenu key={path} account={account.id} name={studentProfile.name} email={account.email} onLogout={logout} busy={busy} />
       </header>
       <div className="desk">
         <nav
@@ -179,7 +173,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           onFocusCapture={(event) => { if (event.target.matches(":focus-visible")) focusRail(true); }}
           onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) focusRail(false); }}
         >
-          <div className="rail-identity"><span className="rail-initial" aria-hidden="true">{studentProfile.name.trim().slice(0,1).toUpperCase() || "C"}</span><div><strong title={studentProfile.name}>{studentProfile.name}</strong><small>Semester {studentProfile.semester} · Study desk</small></div></div>
+          <div className="rail-identity"><ProfileAvatar className="rail-initial" account={account.id} name={studentProfile.name} /><div><strong title={studentProfile.name}>{studentProfile.name}</strong><small>Semester {studentProfile.semester} · Study desk</small></div></div>
           <div className="rail-section"><span className="rail-label">Study</span>{nav(["workspace", "learn", "knowledge", "exam"])}</div>
           <div className="rail-section"><span className="rail-label">Tools</span>{nav(["live", "lab", "evaluation", "rooms"])}</div>
           <div className="rail-section"><span className="rail-label">Account</span>{nav(["settings"])}</div>

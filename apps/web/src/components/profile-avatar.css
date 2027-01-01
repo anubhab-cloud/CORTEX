@@ -1,0 +1,101 @@
+.profile-menu-wrap {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.profile-avatar-image {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #214c38;
+  color: #f5f7ec;
+  font-size: 13px;
+  font-weight: 750;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  line-height: 1;
+  overflow: hidden;
+}
+.shell .workspace-navbar .profile-menu-trigger {
+  padding: 3px;
+}
+.profile-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(285px, calc(100vw - 20px));
+  z-index: 40;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 36px #12271f36;
+  border-radius: 12px;
+  padding: 9px;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.profile-menu-identity {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 3px;
+  min-width: 0;
+}
+.profile-menu-identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.profile-menu-identity strong,
+.profile-menu-identity small {
+  display: block;
+  line-height: 1.4;
+}
+.profile-menu-identity strong {
+  font-size: 14px;
+}
+.profile-menu-identity small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.profile-menu-identity .profile-avatar-image {
+  width: 42px;
+  height: 42px;
+  font-size: 16px;
+}
+.profile-menu-panel > a,
+.profile-menu-panel > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 9px;
+  min-height: 44px;
+  width: 100%;
+  border-radius: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+}
+.profile-menu-panel > a:hover,
+.profile-menu-panel > button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.profile-menu-panel svg {
+  flex: none;
+  color: var(--accent-strong);
+}
+@media (max-width: 650px) {
+  .profile-menu-trigger .profile-avatar-image {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+}

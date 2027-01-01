@@ -113,7 +113,8 @@ for (const width of [1440, 360, 768])
     await page.getByLabel("Find a page").fill("FIFO");
     await page.getByRole("link", { name: /FIFO queue/ }).click();
     await expect(button("Reopen topic")).toBeVisible();
-    await page.getByLabel("Account settings").click();
+    await page.getByRole("button",{name:"Open account menu"}).click();
+    await page.getByRole("link",{name:"Account settings",exact:true}).click();
     await button("Sign out").click();
     await page.getByText("Get Started").click();
     await button("Sign in").click();
@@ -163,7 +164,8 @@ test("recover with saved code and edit the profile", async ({ page }) => {
   await page.getByLabel("Learning goal").fill("Practice");
   await click("Continue");
   await click("Create workspace");
-  await page.getByLabel("Account settings").click();
+  await page.getByRole("button",{name:"Open account menu"}).click();
+    await page.getByRole("link",{name:"Account settings",exact:true}).click();
   await click("Edit preferences");
   await page.getByLabel("Display name").fill("River");
   await click("Continue");

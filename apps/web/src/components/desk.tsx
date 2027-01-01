@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, CircleCheck } from "lucide-react";
 import { StudyGlyph, type StudyGlyphName } from "./study-glyph";
 import { useStudent } from "./student";
-import { PaymentTrial } from "./payment-trial";
 import { Launcher } from "./assistant";
-import { useLanguage, languages } from "./language";
-import { api, message, Models } from "@/lib/api";
+import { useLanguage } from "./language";
+import { Models } from "@/lib/api";
 import "./academic.css";
 import "./workspace-dashboard.css";
 export const route = (topic: string) =>
@@ -112,80 +111,7 @@ export function Exams() {
     </>
   );
 }
-export function SettingsPage() {
-  const { profile: p, account, logout, edit } = useStudent();
-  return (
-    <div className="content">
-      <div className="eyebrow">{account.role} account</div>
-      <h1>{p.name}</h1>
-      <p>{account.email}</p>
-      <article>
-        <h3>{p.university}</h3>
-        <p>
-          {p.degree} · {p.branch} · Semester {p.semester}
-        </p>
-        <p>
-          {p.subjects.join(", ")} · {p.minutes} min daily
-        </p>
-        <p>
-          Interface · {languages[p.locale]} / Learning · {languages[p.language]}
-        </p>
-        <p>
-          {p.goal} · {p.style}
-        </p>
-        <div className="flex gap-3 flex-wrap mt-6">
-          <button className="btn" onClick={edit}>
-            Edit preferences
-          </button>
-          <button className="btn secondary" onClick={logout}>
-            Sign out
-          </button>
-        </div>
-      </article>
-      <article>
-        <h3>Privacy & recovery</h3>
-        <p>
-          Notes belong to this account. Remove them inside a lesson. Your
-          activity timeline is {p.show_activity ? "visible" : "hidden"} on your
-          dashboard. Hiding it keeps the records. Use your recovery code from
-          the sign-in screen to reset your password.
-        </p>
-        <EmailRecoverySettings account={account} />
-      </article>
-      {account.role === "admin" && <PaymentTrial accountId={account.id} />}
-    </div>
-  );
-}
-function EmailRecoverySettings({ account }: { account: Models["Account"] }) {
-  const [enabled, setEnabled] = useState(false);
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void api<Models["AuthOptions"]>("/auth/options")
-      .then(value => setEnabled(Boolean(value.email_reset)))
-      .catch(() => {});
-  }, []);
-  if (!enabled) return null;
-  if (account.email_verified) return <p>Email ownership verified. Password accounts can request a reset link at sign-in.</p>;
-  return (
-    <>
-      <p>Verify your email now to allow secure password recovery later. This is optional and does not block study tools.</p>
-      <button className="btn secondary" disabled={busy} onClick={async () => {
-        setBusy(true);
-        setStatus("");
-        try {
-          const result = await api<Models["VerificationDelivery"]>("/auth/email/resend", "POST", undefined, account.id);
-          setStatus(result.status === "sent" ? "Verification link sent. Check your inbox."
-            : result.status === "verified" ? "Email verified. Refresh to see the updated status."
-            : result.status === "pending" ? "Please wait before requesting another link."
-            : "Email service unavailable; try again later.");
-        } catch (e) { setStatus(message(e)); }
-        finally { setBusy(false); }
-      }}>Verify email for recovery</button>
-      {status && <p role="status">{status}</p>}
-    </>
-  );
-}
+export { SettingsPage } from "./settings-page";
 
 export function Dashboard() {
   const { profile: p, catalog, dashboard: d, nodes, states, title } = useCourse();

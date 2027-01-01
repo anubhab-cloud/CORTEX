@@ -10,17 +10,32 @@ function subscribe(update: () => void) {
   return () => window.removeEventListener(eventName, update);
 }
 
+export function useSnowBackground() {
+  const snowy = useSyncExternalStore(
+    subscribe,
+    () => document.documentElement.dataset.snow === "on",
+    () => false,
+  );
+  const toggle = () => {
+    const next = document.documentElement.dataset.snow === "on" ? "off" : "on";
+    document.documentElement.dataset.snow = next;
+    try {
+      localStorage.setItem("cortex-snow", next);
+    } catch {
+      /* Keep current tab preference. */
+    }
+    window.dispatchEvent(new Event(eventName));
+  };
+  return { snowy, toggle };
+}
+
 export function ThemeToggle({ snow = false }: { snow?: boolean } = {}) {
   const dark = useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme === "dark",
     () => false,
   );
-  const snowy = useSyncExternalStore(
-    subscribe,
-    () => document.documentElement.dataset.snow === "on",
-    () => false,
-  );
+  const { snowy, toggle: toggleSnow } = useSnowBackground();
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
   const themeButton = (
     <button
@@ -57,17 +72,7 @@ export function ThemeToggle({ snow = false }: { snow?: boolean } = {}) {
         aria-label="Snow background"
         aria-pressed={snowy}
         title={snowy ? "Turn snow background off" : "Turn snow background on"}
-        onClick={() => {
-          const next =
-            document.documentElement.dataset.snow === "on" ? "off" : "on";
-          document.documentElement.dataset.snow = next;
-          try {
-            localStorage.setItem("cortex-snow", next);
-          } catch {
-            /* Keep current tab preference. */
-          }
-          window.dispatchEvent(new Event(eventName));
-        }}
+        onClick={toggleSnow}
       >
         <Snowflake size={18} aria-hidden="true" />
       </button>

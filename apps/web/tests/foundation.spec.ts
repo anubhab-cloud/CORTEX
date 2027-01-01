@@ -213,7 +213,7 @@ test("field desk: preview, rail and message composer", async ({ page }) => {
   await page.mouse.move(900, 220);
   await expect(shell).toHaveAttribute("data-rail", "collapsed");
   await expect.poll(mainWidth).toBe(collapsedWidth);
-  await page.getByLabel("Account settings").focus();
+  await page.getByRole("button",{name:"Open account menu"}).focus();
   await page.keyboard.press("Tab");
   await expect(rail.getByRole("link", { name: "Workspace", exact: true })).toBeFocused();
   await expect(shell).toHaveAttribute("data-rail", "expanded");
