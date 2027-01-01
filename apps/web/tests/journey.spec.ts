@@ -120,7 +120,7 @@ for (const width of [1440, 360, 768])
     await button("Sign in").click();
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
-    await button("Sign in").click();
+    await button("Take my seat").click();
     await expect(page.getByText("Welcome back, Mira")).toBeVisible();
     const completion = page.getByRole("progressbar", { name: "Course completion" });
     await expect(completion).toBeVisible();

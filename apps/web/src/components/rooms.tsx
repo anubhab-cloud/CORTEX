@@ -321,10 +321,7 @@ export function Rooms() {
               invitation.
             </p>
           )}
-          <p className="rooms-note rooms-footnote">
-            Text chat, shared graph cards and two-person audio. No video or
-            translated captions yet.
-          </p>
+          <p className="rooms-note rooms-footnote" aria-hidden="true" />
         </>
       )}
       {id && !room && <p role="status">Loading room…</p>}

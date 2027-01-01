@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowLeft, KeyRound, Eye, EyeOff, Copy, Check, BookOpen, NotebookPen, GraduationCap, ShieldCheck, AlertCircle } from "lucide-react";
+import { ArrowRight, KeyRound, Copy, Check, ShieldCheck, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "./brand";
 import { JourneyGuide } from "./journey-guide";
@@ -79,6 +79,11 @@ export function Account({ expired }: { expired: boolean }) {
       setBusy(false);
     }
   }
+  function selectMode(next: "register" | "login" | "recover") {
+    setError("");
+    reveal(false);
+    switchMode(next);
+  }
   const codeRef = useRef<HTMLElement>(null);
   const titles = {
     register: "Create account",
@@ -123,39 +128,23 @@ export function Account({ expired }: { expired: boolean }) {
   }
   return (
     <main className="entry account-entry">
-      <header className="account-entry-bar">
-        <Brand />
-        <div className="account-entry-actions">
-          <Link href="/" className="account-home"><ArrowLeft size={15} aria-hidden="true" /> Home</Link>
-          <ThemeToggle />
-        </div>
-      </header>
       <div className="account-entry-layout">
         <aside className="account-editorial">
-          <div className="account-editorial-label">
-            <span aria-hidden="true" /> Your personal study desk
-          </div>
+          <Link href="/" className="account-wordmark" aria-label="CORTEX home">CORTEX.</Link>
           <h2>
-            {code ? <>Keep your<br /> desk <em>safe.</em></> : mode === "login" ? <>Your seat’s<br /> still <em>warm.</em></> : mode === "recover" ? <>Back to<br /> <em>studying.</em></> : <>Make room<br /> to <em>learn.</em></>}
+            Your seat’s<br /> still warm.
           </h2>
           <p className="account-editorial-copy">
-            One place for your course notes, guided practice, and the work you want to remember.
+            Your lessons, notes and study history are right where you left them.
           </p>
-          <ul className="account-editorial-tools">
-            <li><BookOpen size={21} aria-hidden="true"/><span>Learn with your own material</span></li>
-            <li><NotebookPen size={21} aria-hidden="true"/><span>Turn notes into a study plan</span></li>
-            <li><GraduationCap size={21} aria-hidden="true"/><span>Prepare for the next exam</span></li>
-          </ul>
           <div className="account-editorial-note">
-            <div className="account-note-heading"><ShieldCheck size={20} aria-hidden="true"/> A little housekeeping.</div>
-            <p>Keep your password unique and save your recovery code somewhere safe.</p>
+            <div className="account-note-heading">Heads up</div>
+            <p>{options && !options.email_verification
+              ? "This is a protected academic preview. Use a test email and a unique test password."
+              : "Use a unique password for your CORTEX account and save your recovery code somewhere safe."}</p>
           </div>
         </aside>
         <section className="entryBox account-box account-ticket" aria-labelledby="account-ticket-heading">
-          <div className="account-ticket-top">
-            <span className="account-ticket-tag">CORTEX / {code ? "Recovery" : mode === "register" ? "New desk" : mode === "recover" ? "Account recovery" : "Student access"}</span>
-            <span aria-hidden="true" className="account-ticket-slot"/>
-          </div>
         {code ? (
           <>
             <KeyRound className="mt-10" />
@@ -189,19 +178,9 @@ export function Account({ expired }: { expired: boolean }) {
         ) : (
           <>
             <h1 id="account-ticket-heading">{titles[mode]}</h1>
-            <p>
-              {expired && mode === "login"
-                ? "Your session ended. Sign in to continue."
-                : mode === "register"
-                  ? !options
-                    ? "Create an account to save your study progress."
-                    : options.email_verification
-                      ? "Verify your email, then choose your study preferences."
-                      : "Create your account, then choose your study preferences."
-                  : mode === "recover"
-                    ? "Use your saved recovery code to reset your password."
-                    : "Return to your lessons, notes and study history."}
-            </p>
+            {mode === "login" && expired && <p role="status">Your session ended. Sign in to continue.</p>}
+            {mode === "register" && <p>{options?.email_verification ? "Verify your email, then choose your study preferences." : "Create your account, then choose your study preferences."}</p>}
+            {mode === "recover" && <p>Use your saved recovery code to reset your password.</p>}
             {options?.email_verification && (
               <p className="account-verification-note"><ShieldCheck size={16} aria-hidden="true"/> We require email ownership verification before you enter your study workspace.</p>
             )}
@@ -213,7 +192,7 @@ export function Account({ expired }: { expired: boolean }) {
                   disabled={busy || !options?.google}
                   onClick={() => void google()}
                 >
-                  <GoogleMark /> Continue with Google
+                  Continue with Google
                 </button>
                 {!options && (
                   <div className="oauth-note" role="status">
@@ -289,7 +268,7 @@ export function Account({ expired }: { expired: boolean }) {
                     maxLength={256}
                     placeholder={
                       mode === "login"
-                        ? "Your account password"
+                        ? undefined
                         : "At least 15 characters"
                     }
                   />
@@ -303,37 +282,34 @@ export function Account({ expired }: { expired: boolean }) {
                     aria-pressed={revealed}
                     onClick={() => reveal((v) => !v)}
                   >
-                    {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {revealed ? "Hide" : "Show"}
                   </button>
                 </span>
               </div>
+              {mode === "login" && (
+                <div className="account-reset-row">
+                  {options?.email_reset && <Link href="/reset-password" className="link">Reset by email</Link>}
+                  <button type="button" disabled={busy} className="link" onClick={() => selectMode("recover")}>Reset password</button>
+                </div>
+              )}
               {error && <p role="alert"><AlertCircle size={16} aria-hidden="true"/>{error}</p>}
               <button className="btn" disabled={busy}>
-                {busy ? "Checking…" : titles[mode]} <ArrowRight size={17} />
+                {busy ? "Checking…" : mode === "login" ? "Take my seat" : titles[mode]}
               </button>
             </form>
-            {options?.email_reset && (
-              <Link href="/reset-password" className="link">
-                Reset by email
-              </Link>
+            {mode !== "login" && options?.email_reset && (
+              <Link href="/reset-password" className="link">Reset by email</Link>
             )}
             <div className="account-ticket-footer">
-              {(["login", "register", "recover"] as const)
-                .filter((k) => k !== mode)
-                .map((k) => (
-                  <button
-                    key={k}
-                    disabled={busy}
-                    className="link"
-                    onClick={() => {
-                      setError("");
-                      reveal(false);
-                      switchMode(k);
-                    }}
-                  >
-                    {titles[k]}
-                  </button>
-                ))}
+              {mode === "login" ? (
+                <span>New here? <button type="button" disabled={busy} className="link" onClick={() => selectMode("register")}>Create account</button></span>
+              ) : (
+                <>
+                  <span>{mode === "register" ? "Already have an account?" : "Remember your password?"} <button type="button" disabled={busy} className="link" onClick={() => selectMode("login")}>Sign in</button></span>
+                  {mode === "register" && <button type="button" className="link account-secondary-link" disabled={busy} onClick={() => selectMode("recover")}>Reset password</button>}
+                  {mode === "recover" && <button type="button" className="link account-secondary-link" disabled={busy} onClick={() => selectMode("register")}>Create account</button>}
+                </>
+              )}
             </div>
           </>
         )}
@@ -341,35 +317,6 @@ export function Account({ expired }: { expired: boolean }) {
       </div>
       <JourneyGuide stage={code ? "recovery-code" : mode} />
     </main>
-  );
-}
-
-function GoogleMark() {
-  return (
-    <svg
-      width="19"
-      height="19"
-      viewBox="0 0 48 48"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        fill="#4285F4"
-        d="M43.6 24.5c0-1.4-.1-2.9-.4-4.3H24v8.1h11a9.4 9.4 0 0 1-4.1 6.2v5.2h6.7c3.9-3.6 6-8.8 6-15.2Z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 44c5.5 0 10.2-1.8 13.6-4.3l-6.7-5.2c-1.9 1.3-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.4A20 20 0 0 0 24 44Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M12.6 28.1a12 12 0 0 1 0-8.2v-5.4H5.7a20 20 0 0 0 0 19l6.9-5.4Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M24 11.5c3 0 5.7 1 7.8 3.1l5.9-5.9A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.5l6.9 5.4A12 12 0 0 1 24 11.5Z"
-      />
-    </svg>
   );
 }
 

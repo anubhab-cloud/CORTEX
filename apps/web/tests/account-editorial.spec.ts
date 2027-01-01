@@ -17,12 +17,12 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("button",{name:"Continue with Google"})).toBeEnabled();
     await page.getByRole("button",{name:"Sign in",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Sign in",exact:true})).toBeVisible();
-    await expect(page.getByText("Protected academic preview.",{exact:false})).toHaveCount(0);
+    await expect(page.getByText("This is a protected academic preview.",{exact:false})).toBeVisible();
     await expect(page.getByRole("link",{name:"Reset by email"})).toHaveCount(0);
     await expect(page.getByLabel("Email",{exact:true})).toHaveAttribute("autocomplete","username");
     await expect(page.getByLabel("Password",{exact:true})).toHaveAttribute("autocomplete","current-password");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const scan = await new AxeBuilder({page}).include(".account-entry-bar").include(".account-entry-layout").withTags(["wcag2a","wcag2aa"]).analyze();
+    const scan = await new AxeBuilder({page}).include(".account-entry-layout").withTags(["wcag2a","wcag2aa"]).analyze();
     expect(scan.violations).toEqual([]);
     await page.screenshot({path:`qa-temp/signin-${width}.png`,fullPage:true,animations:"disabled"});
     await page.getByLabel("Email",{exact:true}).fill("student@example.test");
@@ -31,7 +31,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel("Password",{exact:true})).toHaveAttribute("type","text");
     await page.getByRole("button",{name:"Hide typed characters"}).click();
     await expect(page.getByLabel("Password",{exact:true})).toHaveAttribute("type","password");
-    await page.getByRole("button",{name:"Sign in",exact:true}).click();
+    await page.getByRole("button",{name:"Take my seat",exact:true}).click();
     await expect(page.locator(".account-ticket").getByRole("alert")).toBeVisible();
     expect(submitted).toBeTruthy();
     await page.getByRole("button",{name:"Reset password",exact:true}).click();
