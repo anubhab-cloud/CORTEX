@@ -64,7 +64,7 @@ def test_real_rasterizer_image_pdf_limits() -> None:
 
 def test_worker_bootstrap_preserves_installed_dependency_roots() -> None:
     from pathlib import Path
-    from subprocess import PIPE, run
+    from subprocess import run
     from sys import executable
 
     import PIL
@@ -88,8 +88,7 @@ def test_worker_bootstrap_preserves_installed_dependency_roots() -> None:
             "image/png",
         ],
         input=image_bytes(),
-        stdout=PIPE,
-        stderr=PIPE,
+        capture_output=True,
         env={},
         timeout=14,
         check=False,
