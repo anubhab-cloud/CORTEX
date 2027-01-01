@@ -242,9 +242,6 @@ export function SettingsPage() {
             >
               <Trash2 size={17} aria-hidden="true" /> Delete account
             </button>
-            <span className="settings-footer-note">
-              Account deletion is not available here.
-            </span>
           </div>
           <button
             type="submit"

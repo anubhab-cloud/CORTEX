@@ -98,6 +98,9 @@ for (const width of [390, 1440]) {
       await expect(
         page.getByRole("button", { name: "Delete account (unavailable)" }),
       ).toBeDisabled();
+      await expect(
+        page.getByText("Account deletion is not available here.", { exact: true }),
+      ).toHaveCount(0);
 
       await expect(panel).toHaveCount(0);
       await expect(
