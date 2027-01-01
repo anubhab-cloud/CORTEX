@@ -94,11 +94,49 @@ ROUTES = [
 ]
 
 
-def route(q: str) -> str:
-    return next(
-        (name for name, pattern in ROUTES if re.search(pattern, q, re.IGNORECASE)),
-        "tutor",
-    )
+# In the general-capable assistant, vague keywords such as "how much",
+# "resume", or "revision" are not sufficient to infer a workspace action.
+# Keep the existing local-only classifier and explicit workspace tools intact.
+GENERAL_WORKSPACE_INTENTS = {
+    "bookmarks": r"^(?:show |list |my )?bookmarks?$|\b(?:my|saved) (?:bookmarks?|cards)\b",
+    "revision": r"^(?:show |list |my )?revision(?: queue)?$|\b(?:my|our) (?:revision|difficult topics)\b",
+    "prerequisites": r"\b(?:prerequisites? for|before (?:learning|studying))\b",
+    "graph": r"^(?:show|open|view) (?:the |my )?knowledge (?:map|graph)$",
+    "exams": r"\bmy (?:upcoming |next )?exams?\b",
+    "progress": r"\b(?:my (?:study )?progress|topics? (?:have i|i have) (?:completed|finished)|how much (?:have i|i have) (?:studied|completed))\b|^progress$",
+    "incomplete": r"^(?:show |find |list |my )?(?:incomplete|unfinished|remaining) topics$",
+    "resume": r"^resume(?: learning)?$|\b(?:where i (?:stopped|left)|continue learning)\b",
+    "next_topic": r"\b(?:what should i (?:study|learn) next|next topic)\b",
+    "activity": r"\b(?:my recent activity|recently studied|study timeline)\b|^recent activity$",
+    "subjects": r"\b(?:my subjects|my courses|my enrolled subjects|subjects (?:am i|i am) enrolled)\b",
+    "profile": r"\bmy (?:profile|goals?|name|study target|preferences)\b",
+    "current_topic": r"\b(?:current topic|what am i studying)\b",
+    "topic_details": r"^define this|lesson details",
+    "navigate": r"^(?:open|go to|navigate to|take me to) (?:the )?(?:workspace|learn|knowledge|settings|exam|lab|evaluation|assistant|rooms|live)[.!?]*$",
+    "search": r"^find (?:resources|lessons)\b|^search (?:my |the )?(?:course|lessons|approved sources)\b",
+}
+
+
+def route(q: str, general_ai: bool = False) -> str:
+    for name, pattern in ROUTES:
+        if not re.search(pattern, q, re.IGNORECASE):
+            continue
+        if general_ai:
+            if name == "official" and not re.search(
+                r"\b(?:my|our)\b.*\b(?:official|attendance|exam|grades?|marks?|records?|fees?|faculty)\b|\bfaculty email\b",
+                q,
+                re.IGNORECASE,
+            ):
+                # Public institutional questions deserve helpful general guidance;
+                # the provider is explicitly told not to invent current policies.
+                return "tutor"
+            general_pattern = GENERAL_WORKSPACE_INTENTS.get(name)
+            if general_pattern and not re.search(
+                general_pattern, q.strip(), re.IGNORECASE
+            ):
+                continue
+        return name
+    return "tutor"
 
 
 def explicit(q: str) -> list[str]:

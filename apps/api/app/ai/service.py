@@ -221,7 +221,7 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                 )
                 yield w.finish()
                 return
-        intent = route(ask.question)
+        intent = route(ask.question, general_ai=ask.general_ai)
         named = explicit(
             ask.question.split(":")[0] if intent == "note_action" else ask.question
         )
@@ -372,7 +372,7 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     mode=mode,
                     duration_ms=w.retrieval,
                 )
-                if not hits and ask.general_ai and intent == "tutor":
+                if not hits and ask.general_ai and intent in {"tutor", "search"}:
                     yield from general_answer(w, ask, cfg)
                 elif not hits:
                     yield w.emit(
@@ -470,7 +470,11 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         )
                 else:
                     evidence = select_evidence(hits, named)
-                    if not evidence and ask.general_ai and intent == "tutor":
+                    if (
+                        not evidence
+                        and ask.general_ai
+                        and intent in {"tutor", "search"}
+                    ):
                         yield from general_answer(w, ask, cfg)
                         continue
                     if not evidence:

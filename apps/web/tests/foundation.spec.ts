@@ -66,7 +66,7 @@ for (const width of [1440, 768, 360])
       page.getByText("Practice comparing two routes."),
     ).toBeVisible();
     await page.getByText("Enter Workspace").first().click();
-    await expect(page.getByRole("status")).toContainText("Database connected");
+    await expect(page.locator(".shell .status[role=status]")).toContainText("Database connected");
     await fit();
     await shot("workspace");
     await expect(page.locator(".profile")).toHaveCSS(
@@ -190,7 +190,7 @@ test("field desk: preview, rail and message composer", async ({ page }) => {
     animations: "disabled",
   });
   await page.getByText("Enter Workspace").first().click();
-  await expect(page.getByRole("status")).toContainText("Database connected");
+  await expect(page.locator(".shell .status[role=status]")).toContainText("Database connected");
   await expect(
     page
       .getByRole("navigation", { name: "Workspace navigation" })

@@ -345,3 +345,16 @@ body:has(.topicControls) .journey-guide[data-stage="workspace"] {
   .guide-mode-tabs button { min-height:44px; }
   .guide-study-body .conversation .chat-empty h2 { font-size:24px; }
 }
+
+/* Only the signed-in mode chooser opens initially, not the entire chat. */
+.journey-guide[data-stage="workspace"] .guide-panel--chooser {
+  height: auto;
+  max-height: calc(100dvh - var(--guide-bottom) - 12px);
+}
+.journey-guide[data-stage="workspace"] .guide-panel--chooser .guide-mode-tabs {
+  flex-wrap: wrap;
+  border-bottom: 0;
+}
+.journey-guide[data-stage="workspace"] .guide-panel--chooser .guide-mode-tabs button {
+  min-height: 44px;
+}

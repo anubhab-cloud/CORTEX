@@ -450,10 +450,11 @@ function GuidePanel({
   const [requestedOpen, setOpen] = useState(false);
   const dockOpen = useAssistantDockOpen();
   const open = requestedOpen && !(stage === "workspace" && dockOpen);
-  const [mode, setMode] = useState<"study" | "guide">(
-    stage === "workspace" ? "study" : "guide",
+  const [mode, setMode] = useState<"choose" | "study" | "guide">(
+    stage === "workspace" ? "choose" : "guide",
   );
   const academic = stage === "workspace" && mode === "study";
+  const choosing = stage === "workspace" && mode === "choose";
   const voice = useSpeechReplies(stage + route + step);
   const mute = voice.reset;
   const [draft, setDraft] = useState("");
@@ -521,17 +522,19 @@ function GuidePanel({
       if (event.key !== "Escape") return;
       mute();
       setOpen(false);
+      if (stage === "workspace") setMode("choose");
       requestAnimationFrame(() => launcher.current?.focus());
     };
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [open, mute]);
+  }, [open, mute, stage]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [history, open]);
   function dismiss() {
     mute();
     setOpen(false);
+    if (stage === "workspace") setMode("choose");
     requestAnimationFrame(() => launcher.current?.focus());
   }
   return (
@@ -544,7 +547,11 @@ function GuidePanel({
       {open && (
         <section
           className={
-            academic ? "guide-panel guide-panel--academic" : "guide-panel"
+            academic
+              ? "guide-panel guide-panel--academic"
+              : choosing
+                ? "guide-panel guide-panel--chooser"
+                : "guide-panel"
           }
           id="journey-guide-panel"
           role="region"
@@ -555,7 +562,7 @@ function GuidePanel({
               <strong>Lowkey</strong>
               <small>{academic ? "Study assistant · signed in" : scope}</small>
             </div>
-            {!academic && voice.available && (
+            {!academic && !choosing && voice.available && (
               <SpeechRepliesControl voice={voice} compact />
             )}
             <button
@@ -586,7 +593,7 @@ function GuidePanel({
               </button>
               <button
                 type="button"
-                aria-pressed={!academic}
+                aria-pressed={mode === "guide"}
                 onClick={() => {
                   mute();
                   setMode("guide");
@@ -604,7 +611,7 @@ function GuidePanel({
               </Link>
             </div>
           )}
-          {academic ? (
+          {choosing ? null : academic ? (
             <div className="guide-study-body">
               <Conversation embedded />
             </div>

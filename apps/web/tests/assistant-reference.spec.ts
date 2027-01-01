@@ -46,6 +46,9 @@ for (const width of [390, 1440]) {
     await expect(guide).toHaveCSS("background-color","rgb(37, 54, 47)");
     await expect(guide).toHaveCSS("background-image", "none");
     await expect(guide.getByRole("button",{name:"Ask & learn"})).toBeVisible();
+    await expect(guide.getByLabel("Draft question")).toHaveCount(0);
+    const chooser = await new AxeBuilder({page}).include(".journey-guide .guide-panel").withTags(["wcag2a","wcag2aa"]).analyze();
+    expect(chooser.violations).toEqual([]);
     await guide.getByRole("button",{name:"Workspace help"}).click();
     await guide.getByLabel("Ask Lowkey").fill("How do I upload handwritten notes?");
     await guide.getByRole("button",{name:"Send guide question"}).click();

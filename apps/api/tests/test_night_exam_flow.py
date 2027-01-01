@@ -100,3 +100,39 @@ def test_night_exam_upload_rank_and_answer(
     )
     assert insufficient.status_code == 200
     assert insufficient.json()["status"] == "insufficient"
+
+
+def test_night_exam_question_papers_are_not_answer_evidence(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    owner, _ = students
+    api = "/api/v1"
+    sid = owner.post(
+        api + "/cram/subjects",
+        json={"title": "Question-paper revision", "syllabus": "Data structures"},
+    ).json()["id"]
+    path = f"{api}/cram/subjects/{sid}"
+
+    doc = owner.post(
+        api + "/documents/text",
+        json={
+            "name": "Past questions",
+            "text": "1. Explain breadth-first search (BFS). (10 marks)",
+        },
+    ).json()["id"]
+    assert (
+        owner.post(
+            path + "/sources",
+            json={"document_id": doc, "kind": "pyq", "paper_year": 2025},
+        ).status_code
+        == 204
+    )
+    response = owner.post(
+        path + "/answer", json={"question": "Explain BFS", "mode": "10-mark"}
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["status"] == "insufficient"
+    assert result["sections"][0]["heading"] == "More evidence needed"
+    assert "not a verified answer" in result["sections"][0]["text"]
+    assert any(source["document_id"] == doc for source in result["sources"])

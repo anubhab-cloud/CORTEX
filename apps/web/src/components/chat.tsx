@@ -660,7 +660,7 @@ export function Chat({
           value={draft}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={effectiveMode === "general" ? "Ask a study question, even outside your course…" : "Ask about a topic or your progress…"}
+          placeholder={effectiveMode === "general" ? "Ask a question about anything, even outside your course…" : "Ask about a topic or your progress…"}
           aria-label="Draft question"
           onKeyDown={(e) => {
             if (

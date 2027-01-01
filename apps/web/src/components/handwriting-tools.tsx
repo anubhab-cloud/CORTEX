@@ -223,6 +223,7 @@ export function VisualImport({
     setBusy("scan");
     setConsent(false);
     let completed = 0;
+    let partial = false;
     let current = selectedPages[0];
     const request = async (body: BodyInit, mime: string, pageLimit: number) => {
       const data = await providerRequest<OCRResult>(
@@ -249,6 +250,7 @@ export function VisualImport({
       ) {
         throw new Error("Unexpected draft format");
       }
+      partial ||= data.provider.startsWith("Partial scan:");
       return data;
     };
     try {
@@ -269,7 +271,7 @@ export function VisualImport({
             controller.signal.throwIfAborted();
             received.push({ ...data.pages[0], page: n });
             completed++;
-            setResult({ ...data, pages: [...received] });
+            setResult({ ...data, pages: [...received], provider: partial ? "Partial scan: review flags identify unavailable sources on each page" : data.provider });
             setDrafts(received.map((p) => p.merged_text));
             setTitle(file.name.slice(0, 100));
             current = selectedPages[completed];
@@ -283,7 +285,9 @@ export function VisualImport({
         setTitle(file.name.slice(0, 100));
       }
       setNotice(
-        "Draft ready. Compare with the original and correct anything uncertain.",
+        partial
+          ? "Partial draft ready. Some recognition providers could not read every page. Review the flagged pages against the original before saving."
+          : "Draft ready. Compare with the original and correct anything uncertain.",
       );
     } catch (e) {
       if (!controller.signal.aborted) setNotice("");
@@ -293,7 +297,9 @@ export function VisualImport({
             ? `Stopped at page ${current}. ${completed} of ${selectedPages.length} drafts ready for review. `
             : "") +
             (e instanceof ApiError
-              ? e.message
+              ? e.status === 502
+                ? "Recognition did not return readable content. Try a clear image of one page, select fewer PDF pages, or paste reviewed text below."
+                : e.message
               : e instanceof DOMException && e.name === "TimeoutError"
                 ? "The provider did not finish in time. Retry or paste reviewed text."
                 : "Recognition did not complete. Try later or paste reviewed text."),

@@ -52,8 +52,11 @@ answer its questions, identify people, or invent formulas. Transcribe printed an
 handwritten text into text, preserving order, numbers and symbols as legible.
 Describe diagrams, labels, axes, arrows, table relationships and visible formulas
 in visuals. Mark uncertain readings in uncertainties, and use [illegible] in text.
-Return a JSON object with exactly keys text (string), visuals (string), and
-uncertainties (array of strings). Omit absent content using empty strings/array."""
+Return a JSON object with exactly keys text (string, at most 3000 characters),
+visuals (string, at most 1500 characters), and uncertainties (up to 10 short
+strings). Prioritize readable question text and labels. If the page is dense,
+mark omitted or uncertain material rather than inventing it. Omit absent
+content using empty strings/array."""
 
 
 class OCRStatus(BaseModel):
@@ -109,7 +112,6 @@ def ready(cfg: Settings) -> bool:
 def status(request: Request, user: User) -> OCRStatus:
     cfg: Settings = request.app.state.settings
     return OCRStatus(ready=ready(cfg), dedicated_ocr_ready=dedicated_ready(cfg))
-
 
 
 def worker_dependency_roots() -> list[str]:
@@ -249,9 +251,39 @@ def extract_page(cfg: Settings, row: RasterPage) -> Reading:
         response.raise_for_status()
         body = bounded_response(response)
     choice = loads(body)["choices"][0]
-    if choice["finish_reason"] != "stop":
+    finish = choice["finish_reason"]
+    if finish not in {"stop", "length"}:
         raise ValueError("Incomplete transcription")
-    return Reading.model_validate_json(choice["message"]["content"])
+    # Dense exam papers can exceed the preferred field length even when the
+    # provider returns valid JSON. Keep bounded real text and flag truncation
+    # instead of discarding the entire result due to a schema length check.
+    data = loads(choice["message"]["content"])
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"text", "visuals", "uncertainties"}
+        or not isinstance(data["text"], str)
+        or not isinstance(data["visuals"], str)
+        or not isinstance(data["uncertainties"], list)
+        or not all(isinstance(item, str) for item in data["uncertainties"])
+    ):
+        raise ValueError("Invalid transcription format")
+    flags = data["uncertainties"][:9]
+    if (
+        finish == "length"
+        or len(data["text"]) > 3000
+        or len(data["visuals"]) > 1500
+        or len(data["uncertainties"]) > 9
+    ):
+        flags.append(
+            "Qwen output was shortened; compare the full page with the original."
+        )
+    return Reading.model_validate(
+        {
+            "text": data["text"][:3000],
+            "visuals": data["visuals"][:1500],
+            "uncertainties": flags,
+        }
+    )
 
 
 def extract_text_ocr(cfg: Settings, row: RasterPage) -> str:
@@ -296,11 +328,17 @@ def clean(value: str) -> str:
     return value.replace("\x00", "").replace("\f", "\n").strip()
 
 
-def merge(row: RasterPage, reading: Reading, dedicated: str) -> OCRPage:
+def merge(
+    row: RasterPage,
+    reading: Reading,
+    dedicated: str,
+    provider_warnings: list[str] | None = None,
+) -> OCRPage:
     selectable = clean(row["selectable_text"])[:3000]
     text = clean(reading.text)
     visuals = clean(reading.visuals)
     warnings = [clean(value)[:100] for value in reading.uncertainties if value.strip()]
+    warnings.extend(provider_warnings or [])
     if not selectable and not text and not visuals and not dedicated:
         warnings.append("No legible content detected. Check the original page.")
 
@@ -339,32 +377,80 @@ def merge(row: RasterPage, reading: Reading, dedicated: str) -> OCRPage:
 
 
 def draft(cfg: Settings, rows: list[RasterPage]) -> OCRDraft:
-    pages = []
-    stage = "dedicated OCR"
-    # Both dedicated OCR and Qwen are required for the combined workflow.
-    # Failed provider calls never masquerade as a completed OCR draft.
-    try:
-        for row in rows:
-            stage = "dedicated OCR"
-            dedicated = extract_text_ocr(cfg, row)
-            stage = "Qwen vision"
-            reading = extract_page(cfg, row)
-            pages.append(merge(row, reading, dedicated))
-    except httpx.HTTPStatusError as exc:
-        logger.warning("OCR provider failed: %s HTTP %s", stage, exc.response.status_code)
-        raise HTTPException(429 if exc.response.status_code == 429 else 502) from None
-    except (
-        ValidationError,
-        ValueError,
-        httpx.HTTPError,
-        KeyError,
-        IndexError,
-        TypeError,
-        AttributeError,
-    ):
-        logger.warning("OCR provider response invalid: %s", stage)
-        raise HTTPException(502) from None
-    return OCRDraft(pages=pages)
+    pages: list[OCRPage] = []
+    degraded = False
+    rate_limited = False
+    used_dedicated = False
+    used_vision = False
+    used_selectable = False
+    usable = False
+    # Both calls are covered by the same explicit per-upload consent. Preserve
+    # each successful source when the other provider returns an invalid result.
+    # Never invent missing transcription or diagrams; label partial drafts.
+    for row in rows:
+        warnings: list[str] = []
+        dedicated = ""
+        reading = Reading(text="", visuals="", uncertainties=[])
+        for stage in ("dedicated OCR", "Qwen vision"):
+            try:
+                if stage == "dedicated OCR":
+                    dedicated = extract_text_ocr(cfg, row)
+                    used_dedicated = True
+                else:
+                    reading = extract_page(cfg, row)
+                    used_vision = True
+            except httpx.HTTPStatusError as exc:
+                logger.warning(
+                    "OCR provider failed: %s HTTP %s", stage, exc.response.status_code
+                )
+                rate_limited |= exc.response.status_code == 429
+                warnings.append(
+                    stage + " unavailable. Review this page; that source was not used."
+                )
+            except (
+                ValidationError,
+                ValueError,
+                httpx.HTTPError,
+                KeyError,
+                IndexError,
+                TypeError,
+                AttributeError,
+            ):
+                logger.warning("OCR provider response invalid: %s", stage)
+                warnings.append(
+                    stage
+                    + " did not return a usable result. Compare with the original."
+                )
+        degraded |= bool(warnings)
+        used_selectable |= bool(clean(row["selectable_text"]))
+        usable |= bool(
+            clean(row["selectable_text"])
+            or clean(dedicated)
+            or clean(reading.text)
+            or clean(reading.visuals)
+        )
+        page = merge(row, reading, dedicated, warnings)
+        pages.append(page)
+    if not usable and degraded:
+        raise HTTPException(
+            429 if rate_limited else 502,
+            "No readable draft returned. Try a clear page image or paste reviewed text.",
+        )
+    if not degraded:
+        return OCRDraft(pages=pages)
+    sources = []
+    if used_dedicated:
+        sources.append(OCR_MODEL)
+    if used_vision:
+        sources.append(MODEL)
+    if used_selectable:
+        sources.append("PDF selectable text")
+    return OCRDraft(
+        pages=pages,
+        provider="Partial scan: "
+        + ", ".join(sources)
+        + " (review flags identify unavailable sources)",
+    )
 
 
 @router.post("")

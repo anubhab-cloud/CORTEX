@@ -206,9 +206,18 @@ for (const width of [390, 1280]) {
     const launch = page.getByRole("button", { name: /Open journey guide/ });
     await launch.click();
     const panel = page.getByRole("region", { name: "Chat with Lowkey" });
-    await expect(
-      panel.getByRole("button", { name: "Ask & learn" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    const askMode = panel.getByRole("button", { name: "Ask & learn" });
+    const workspaceMode = panel.getByRole("button", { name: "Workspace help" });
+    await expect(askMode).toHaveAttribute("aria-pressed", "false");
+    await expect(workspaceMode).toHaveAttribute("aria-pressed", "false");
+    await expect(panel.getByRole("textbox", { name: "Draft question" })).toHaveCount(0);
+    await expect(panel.getByLabel("Ask Lowkey")).toHaveCount(0);
+    const chooserBox = await panel.boundingBox();
+    expect(chooserBox).not.toBeNull();
+    expect(chooserBox!.height).toBeLessThan(160);
+    expect(chooserBox!.width).toBeLessThanOrEqual(330);
+    await askMode.click();
+    await expect(askMode).toHaveAttribute("aria-pressed", "true");
     const draft = panel.getByRole("textbox", { name: "Draft question" });
     await draft.fill("Explain BFS");
     await panel
@@ -233,6 +242,12 @@ for (const width of [390, 1280]) {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await draft.fill("My unsent follow-up question");
+    await panel.getByRole("button", { name: "Close journey guide" }).click();
+    await launch.click();
+    await expect(askMode).toHaveAttribute("aria-pressed", "false");
+    await expect(panel.getByLabel("Draft question")).toHaveCount(0);
+    await askMode.click();
+    await expect(draft).toHaveValue("My unsent follow-up question");
     await expect(
       panel.getByRole("button", { name: "Send question" }),
     ).toBeEnabled();

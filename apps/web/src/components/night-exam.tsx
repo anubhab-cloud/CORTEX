@@ -10,8 +10,10 @@ import {
   Moon,
   Printer,
 } from "lucide-react";
-import { api, message } from "@/lib/api";
+import { api, message, type Models } from "@/lib/api";
+import { receive } from "@/lib/stream";
 import { HandwritingPreview } from "./handwriting-tools";
+import { GuideAssistantLink } from "./assistant";
 
 type Citation = {
   document_id: string;
@@ -45,7 +47,8 @@ type AnswerMode = "quick" | "5-mark" | "10-mark" | "revision-notes";
 type ExamAnswer = {
   question: string;
   mode: AnswerMode;
-  status: "grounded" | "insufficient";
+  status: "grounded" | "insufficient" | "assistant";
+  courseSources?: Models["Source"][];
   sections: { heading: string; text: string }[];
   sources: Citation[];
   model_mode: string;
@@ -69,6 +72,7 @@ export function NightExam({
   accountId,
   facultyIds,
   sourceCount,
+  theoryCount,
   paperCount,
   minutes,
   onMinutes,
@@ -80,6 +84,7 @@ export function NightExam({
   accountId: string;
   facultyIds: string[];
   sourceCount: number;
+  theoryCount: number;
   paperCount: number;
   minutes: number;
   onMinutes: (minutes: number) => void;
@@ -95,7 +100,9 @@ export function NightExam({
   const [answers, setAnswers] = useState<ExamAnswer[]>([]);
   const [handwrittenStyle, setHandwrittenStyle] = useState(true);
   const [requested, setRequested] = useState("");
-  const [busy, setBusy] = useState<"rank" | "answer" | "save" | null>(null);
+  const [busy, setBusy] = useState<
+    "rank" | "answer" | "save" | "assistant" | null
+  >(null);
   const [error, fail] = useState("");
   const [status, setStatus] = useState("");
   const answerPanel = useRef<HTMLFormElement>(null);
@@ -151,12 +158,128 @@ export function NightExam({
           result,
           ...old.filter(
             (item) =>
-              item.question !== result.question || item.mode !== result.mode,
+              item.status === "assistant" ||
+              item.question !== result.question ||
+              item.mode !== result.mode,
           ),
         ].slice(0, 12),
       );
-      setStatus("Answer ready. You can print your revision sheet.");
+      setStatus(
+        result.status === "grounded"
+          ? "Answer ready. You can print your revision sheet."
+          : "Not enough matching answer evidence. Add theory notes, or review this question in Study Assistant.",
+      );
     }, "answer");
+  }
+
+  function askCortex() {
+    const clean = question.trim();
+    if (clean.length < 2 || busy) return;
+    setRequested(clean);
+    void run(async () => {
+      // A new, private account-owned conversation carries only this question.
+      // The existing General AI policy checks access and free-provider quotas.
+      const thread = await api<Models["Thread"]>(
+        "/conversations",
+        "POST",
+        { title: "Exam question" },
+        accountId,
+      );
+      const rid = crypto.randomUUID();
+      const format = mode;
+      let body = "";
+      let answerMode = "";
+      let completed = false;
+      let unavailable = false;
+      await receive(
+        {
+          conversation_id: thread.id,
+          request_id: rid,
+          question: clean,
+          language: "auto",
+          page: "assistant",
+          general_ai: true,
+          use_ai: false,
+          advanced: false,
+        },
+        accountId,
+        AbortSignal.timeout(150000),
+        (event) => {
+          if (event.kind === "answer.delta") {
+            body += String(event.payload.delta ?? "");
+            if (
+              /unavailable|limit reached|private content blocked|insufficient evidence/i.test(
+                event.summary,
+              )
+            )
+              unavailable = true;
+          }
+          if (event.status === "completed") {
+            completed = true;
+            answerMode = String(event.payload.mode ?? "");
+          }
+        },
+      );
+      if (
+        !completed || !body.trim() || unavailable ||
+        /^(?:no relevant approved source|no usable approved passage|no matching approved|no course (?:source|passage))/i.test(body.trim())
+      ) {
+        fail(
+          body ||
+            "Cortex could not complete this answer. Try again or attach matching notes.",
+        );
+        return;
+      }
+      const general = answerMode === "General AI — not course verified";
+      let courseSources: Models["Source"][] = [];
+      if (!general) {
+        // Fetch only actual course citations attached to this run. Never invent
+        // citations or confuse course evidence with the student's uploaded notes.
+        const history = await api<Models["History"]>(
+          "/conversations/" + thread.id,
+          "GET",
+          undefined,
+          accountId,
+        );
+        const reply = history.messages.find(
+          (item) => item.run_id === rid && item.role === "assistant",
+        );
+        courseSources =
+          reply?.components.flatMap((block) =>
+            block.type === "sources" ? block.sources : [],
+          ) ?? [];
+      }
+      const label = general
+        ? answerMode
+        : courseSources.length
+          ? "Cortex · course sources"
+          : "Cortex · not course verified";
+      const result: ExamAnswer = {
+        question: clean,
+        mode: format,
+        status: "assistant",
+        sections: [{ heading: "Cortex explanation", text: body }],
+        sources: [],
+        courseSources,
+        model_mode: label,
+        disclaimer:
+          general || !courseSources.length
+            ? "AI explanation, not verified against your course or uploaded notes. Check important facts. Selected mark format is a study target, not a grading guarantee."
+            : "Course evidence shown below. This answer did not use your uploaded notes.",
+      };
+      setAnswers((old) =>
+        [
+          result,
+          ...old.filter(
+            (item) =>
+              item.status !== "assistant" ||
+              item.question !== clean ||
+              item.mode !== format,
+          ),
+        ].slice(0, 12),
+      );
+      setStatus("Cortex explanation ready. You can print your revision sheet.");
+    }, "assistant");
   }
 
   return (
@@ -436,17 +559,46 @@ export function NightExam({
             : "Get exam-ready answer"}{" "}
           <ArrowUpRight size={15} aria-hidden="true" />
         </button>
-        {!sourceCount && (
+        {!theoryCount && (
           <p className="night-help">
-            Attach notes first. Missing evidence must not become an invented
-            answer.
+            {sourceCount
+              ? "Question papers help rank likely questions, but they are not answer sources. Attach theory notes or a reviewed transcription for an evidence-backed answer."
+              : "Attach notes first for an evidence-backed answer."}
+          </p>
+        )}
+        {question.trim().length >= 2 && (
+          <p className="night-help cram-print-control">
+            <button
+              type="button"
+              className="btn secondary"
+              onClick={askCortex}
+              disabled={!!busy}
+            >
+              {busy === "assistant"
+                ? "Asking Cortex…"
+                : "Ask Cortex (course + General AI)"}
+            </button>
+            <span className="block">
+              By clicking Ask Cortex, you allow your current question alone to
+              be sent to Groq if course sources are missing. Do not include
+              personal or confidential information. Uploaded notes are not sent.
+            </span>
+            <GuideAssistantLink
+              text={question}
+              onTransfer={() => {}}
+              className="link"
+              label="Review question in Study Assistant →"
+            />{" "}
+            Opens an editable draft, without attaching your notes or sending the
+            question automatically.
           </p>
         )}
       </form>
       <HandwritingPreview accountId={accountId} />
-      {busy === "answer" && (
+      {(busy === "answer" || busy === "assistant") && (
         <p role="status" className="cram-print-control night-help">
-          Looking up “{requested}” in your material…
+          {busy === "assistant" ? "Asking Cortex about" : "Looking up"} “
+          {requested}”…
         </p>
       )}
       {error && (
@@ -503,7 +655,11 @@ export function NightExam({
           </div>
           {answers.map((answer, index) => (
             <div
-              key={answer.question + answer.mode}
+              key={
+                answer.question +
+                answer.mode +
+                (answer.status === "assistant" ? "-assistant" : "")
+              }
               className="night-note"
               data-format={answer.mode}
             >
@@ -520,7 +676,9 @@ export function NightExam({
                 >
                   {answer.status === "grounded"
                     ? "Sources available"
-                    : "Not enough evidence"}
+                    : answer.status === "assistant"
+                      ? answer.model_mode
+                      : "Not enough evidence"}
                 </span>
                 <button
                   type="button"
@@ -545,6 +703,21 @@ export function NightExam({
               ))}
               <p className="night-help">{answer.disclaimer}</p>
               <CitationList sources={answer.sources} />
+              {!!answer.courseSources?.length && (
+                <div className="night-citations">
+                  <span>Course evidence</span>
+                  <ol>
+                    {answer.courseSources.map((source) => (
+                      <li key={source.id}>
+                        <strong>
+                          {source.title} · {source.section}
+                        </strong>
+                        <p>{source.excerpt}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </div>
           ))}
         </div>

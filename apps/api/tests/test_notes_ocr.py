@@ -162,7 +162,10 @@ def test_worker_bootstrap_preserves_installed_dependency_roots() -> None:
 
 
 def provider_fixture(
-    monkeypatch: pytest.MonkeyPatch, fail_ocr: bool = False
+    monkeypatch: pytest.MonkeyPatch,
+    fail_ocr: bool = False,
+    fail_vision: bool = False,
+    dense_vision: bool = False,
 ) -> list[str]:
     calls = []
     original = httpx.Client
@@ -195,6 +198,8 @@ def provider_fixture(
         calls.append("qwen")
         assert request.url.host == "api.groq.com"
         assert request.headers["authorization"] == "Bearer groq-fixture"
+        if fail_vision:
+            return httpx.Response(502, json={})
         assert "apikey" not in request.headers
         data = json.loads(request.content)
         assert data["model"] == notes_ocr.MODEL
@@ -211,7 +216,9 @@ def provider_fixture(
                         "message": {
                             "content": json.dumps(
                                 {
-                                    "text": "A stack follows L1FO.",
+                                    "text": "Dense text. " * 400
+                                    if dense_vision
+                                    else "A stack follows L1FO.",
                                     "visuals": "Arrow from PUSH to STACK.",
                                     "uncertainties": ["Letter I or digit 1"],
                                 }
@@ -244,15 +251,56 @@ def test_combined_provider_contract_and_merge(monkeypatch: pytest.MonkeyPatch) -
     assert "\f" not in p.merged_text
 
 
-def test_ocr_failure_cannot_be_claimed_as_combined_result(
+def test_ocr_failure_retains_vision_draft_but_not_combined_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls = provider_fixture(monkeypatch, fail_ocr=True)
     rows = notes_ocr.parse(image_bytes(), "image/png")
+    result = notes_ocr.draft(cfg(), rows)
+    assert calls == ["ocr", "qwen"]
+    assert result.provider.startswith("Partial scan:")
+    assert result.pages[0].vision_text == "A stack follows L1FO."
+    assert "dedicated OCR did not return" in result.pages[0].merged_text
+    assert result.review_required
+
+
+def test_dense_qwen_is_bounded_and_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+    provider_fixture(monkeypatch, dense_vision=True)
+    result = notes_ocr.draft(cfg(), notes_ocr.parse(image_bytes(), "image/png"))
+    assert 2900 <= len(result.pages[0].vision_text) <= 3000
+    assert "shortened" in result.pages[0].merged_text
+
+
+def test_vision_failure_preserves_dedicated_ocr(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider_fixture(monkeypatch, fail_vision=True)
+    result = notes_ocr.draft(cfg(), notes_ocr.parse(image_bytes(), "image/png"))
+    assert result.provider.startswith("Partial scan:")
+    assert result.pages[0].dedicated_text == "A stack follows LIFO."
+    assert "Qwen vision unavailable" in result.pages[0].merged_text
+
+
+def test_both_failed_without_local_evidence_return_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider_fixture(monkeypatch, fail_ocr=True, fail_vision=True)
+    rows = notes_ocr.parse(image_bytes(), "image/png")
     with pytest.raises(HTTPException) as err:
         notes_ocr.draft(cfg(), rows)
     assert err.value.status_code == 502
-    assert calls == ["ocr"]  # don't consume a secondary provider call on failure
+
+
+def test_both_failed_selectable_pdf_retains_local_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider_fixture(monkeypatch, fail_ocr=True, fail_vision=True)
+    rows = notes_ocr.parse(image_bytes(), "image/png")
+    rows[0]["selectable_text"] = "Synthetic selectable PDF text."
+    result = notes_ocr.draft(cfg(), rows)
+    assert "PDF selectable text" in result.provider
+    assert result.pages[0].text == "Synthetic selectable PDF text."
+    assert result.pages[0].uncertainties
 
 
 def test_required_config_and_consent_entrypoint(

@@ -13,6 +13,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   let nextId = 0;
   let answerQuestion = "";
   let answerMode = "";
+  let assistantAsk: Record<string, unknown> = {};
   let rankingBody: Record<string, unknown> = {};
   let largePdfText = "";
   const docs: { id: string; name: string }[] = [];
@@ -126,6 +127,54 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
         minutes: 60,
         paper_count: 1,
       };
+    } else if (path === "conversations" && method === "POST") {
+      status = 201;
+      json = { id: "exam-assistant", title: "Exam question" };
+    } else if (path === "chat/stream" && method === "POST") {
+      assistantAsk = route.request().postDataJSON();
+      const run = assistantAsk.request_id;
+      const events = [
+        {
+          seq: 1,
+          kind: "run.started",
+          summary: "Accepted",
+          status: "running",
+          payload: {},
+        },
+        {
+          seq: 2,
+          kind: "answer.delta",
+          summary: "Unverified general explanation",
+          status: "running",
+          payload: {
+            delta: "A deadlock is a circular dependency between processes.",
+          },
+        },
+        {
+          seq: 3,
+          kind: "run.completed",
+          summary: "Response saved",
+          status: "completed",
+          payload: { mode: "General AI — not course verified" },
+        },
+      ];
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: events
+          .map(
+            (event) =>
+              "data:" +
+              JSON.stringify({
+                ...event,
+                run_id: run,
+                created_at: new Date().toISOString(),
+              }) +
+              "\n\n",
+          )
+          .join(""),
+      });
+      return;
     } else if (path === "cram/subjects/night/answer") {
       const body = route.request().postDataJSON();
       answerQuestion = body.question;
@@ -133,7 +182,9 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
       json = {
         question: body.question,
         mode: body.mode,
-        status: "grounded",
+        status: sources.some((source) => source.kind === "theory")
+          ? "grounded"
+          : "insufficient",
         sections: [
           {
             heading: "Key points",
@@ -178,6 +229,47 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   await expect(
     page.getByRole("alert").filter({ hasText: "Scan.pdf" }),
   ).toBeVisible();
+  await page.getByLabel("Question or topic").fill("Explain deadlock");
+  await expect(
+    page.getByText("Question papers help rank likely questions", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Get exam-ready answer" }).click();
+  await expect(
+    page.getByText("Not enough matching answer evidence", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Review question in Study Assistant" }),
+  ).toHaveAttribute("href", "/assistant");
+  await expect(
+    page.getByText("Answer ready. You can print your revision sheet."),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Remove revision answer Explain deadlock" })
+    .click();
+  await page
+    .getByRole("button", { name: "Ask Cortex (course + General AI)" })
+    .click();
+  await expect(
+    page.getByText("A deadlock is a circular dependency between processes."),
+  ).toBeVisible();
+  expect(assistantAsk).toMatchObject({
+    question: "Explain deadlock",
+    page: "assistant",
+    general_ai: true,
+    use_ai: false,
+    advanced: false,
+  });
+  expect(assistantAsk).not.toHaveProperty("personal_subject_id");
+  expect(assistantAsk).not.toHaveProperty("subject");
+  expect(assistantAsk).not.toHaveProperty("topic");
+  await expect(
+    page.getByText("General AI — not course verified", { exact: true }).first(),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Remove revision answer Explain deadlock" })
+    .click();
   await page.getByText("Paste notes / handwritten transcription").click();
   await page.getByLabel("Notes title").fill("Class notes");
   await page

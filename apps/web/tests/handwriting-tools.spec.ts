@@ -84,7 +84,7 @@ test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate
       expect(route.request().postDataBuffer()?.toString()).toContain("%PDF");
       json = {
         review_required: true,
-        provider: "Qwen test transport",
+        provider: "Partial scan: Qwen (review flags identify unavailable sources)",
         pages: [
           {
             page: 1,
@@ -169,6 +169,7 @@ test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate
     page.getByRole("region", { name: "Review recognition draft" }),
   ).toBeVisible();
   await expect(page.getByText("Formula unclear")).toBeVisible();
+  await expect(page.getByText(/Partial draft ready/)).toBeVisible();
   expect(saved).toEqual([]);
   const save = page.getByRole("button", { name: "Save reviewed scan" });
   await expect(save).toBeDisabled();

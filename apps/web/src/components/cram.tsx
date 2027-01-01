@@ -742,6 +742,13 @@ function SubjectWorkspace({
           accountId={accountId}
           facultyIds={selectedFaculty}
           sourceCount={sources.length}
+          theoryCount={
+            sources.filter(
+              (source) =>
+                source.kind === "theory" &&
+                !selectedFaculty.includes(source.document_id),
+            ).length
+          }
           paperCount={
             sources.filter(
               (source) =>

@@ -422,3 +422,9 @@
   .journey-guide[data-stage="workspace"] .guide-study-body .conversation .composer { padding:9px; }
   .journey-guide[data-stage="workspace"] .guide-head { padding:9px 11px; }
 }
+
+
+/* Keep the launcher compact at every viewport, even under the mobile chat rule. */
+.journey-guide[data-stage="workspace"] .guide-panel--chooser {
+  width:min(330px,calc(100vw - 25px));
+}
