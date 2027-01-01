@@ -220,6 +220,9 @@
 .entry .account-ticket code { background:#e1ead9; color:var(--entrance-ink); border:1px solid var(--entrance-line); }
 .entry .account-ticket :is(button,a,input):focus-visible { outline:3px solid #507c43; outline-offset:3px; }
 .account-entry-bar :is(button,a):focus-visible { outline:3px solid var(--entrance-yellow); outline-offset:4px; }
+@media(min-width: 791px) {
+  .entry .account-ticket { transform:rotate(1.15deg); transform-origin:center; }
+}
 @media(max-width: 790px) {
   .entry.account-entry { gap:24px; padding:20px 22px 96px; }
   .account-entry-layout { grid-template-columns:minmax(0,1fr); gap:24px; align-items:start; justify-items:center; }
