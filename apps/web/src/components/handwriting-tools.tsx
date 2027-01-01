@@ -729,6 +729,44 @@ export function VisualImport({
   );
 }
 
+// Entirely local, deterministic handwriting-font rendering. This is not
+// model-generated handwriting, and no user-entered text leaves the browser.
+async function localHandwritingImage(text: string): Promise<string> {
+  const font = '48px "Caveat Notes"';
+  const loaded = await document.fonts.load(font, text);
+  if (!loaded.length || !document.fonts.check(font, text))
+    throw new Error("The handwriting font did not load.");
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas is unavailable.");
+  context.font = font;
+  canvas.width = Math.max(
+    460,
+    Math.ceil(context.measureText(text).width) + 104,
+  );
+  canvas.height = 160;
+  context.fillStyle = "#fffdf7";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = "#dfe6ed";
+  context.lineWidth = 1.5;
+  for (const y of [36, 76, 116, 156]) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(canvas.width, y);
+    context.stroke();
+  }
+  context.strokeStyle = "#d6a1a2";
+  context.beginPath();
+  context.moveTo(36, 0);
+  context.lineTo(36, canvas.height);
+  context.stroke();
+  context.fillStyle = "#193e6b";
+  context.font = font;
+  context.textBaseline = "alphabetic";
+  context.fillText(text, 54, 110);
+  return canvas.toDataURL("image/png");
+}
+
 export function HandwritingPreview({ accountId }: { accountId: string }) {
   const { state: config, retry } = useProviderStatus<HandwritingStatus>(
     "/handwriting/status",
@@ -741,12 +779,34 @@ export function HandwritingPreview({ accountId }: { accountId: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<HandwritingResult>();
   const [error, setError] = useState("");
+  const [localResult, setLocalResult] = useState<{
+    text: string;
+    url: string;
+  }>();
+  const [localError, setLocalError] = useState("");
+  const [localBusy, setLocalBusy] = useState(false);
   const clean = line.trim();
   const valid =
     clean.length >= 1 &&
     clean.length <= MAX_LINE_CHARS &&
     ENGLISH_LINE.test(clean);
   const ready = config?.ready === true;
+
+  async function renderLocally() {
+    if (!valid || localBusy) return;
+    setLocalBusy(true);
+    setLocalResult(undefined);
+    setLocalError("");
+    try {
+      setLocalResult({ text: clean, url: await localHandwritingImage(clean) });
+    } catch {
+      setLocalError(
+        "The local handwriting image could not be rendered. You can still print the revision notes.",
+      );
+    } finally {
+      setLocalBusy(false);
+    }
+  }
 
   async function preview() {
     if (!ready || busy || !consent || !valid) return;
@@ -801,14 +861,17 @@ export function HandwritingPreview({ accountId }: { accountId: string }) {
       </summary>
       <div className="handwriting-tool-body">
         <p className="night-help">
-          Eruku generates one handwritten line using a preset synthetic style.
-          Your normal revision sheet stays selectable, printable text.
+          Render a handwriting-style PNG locally without sending your text.
+          Optional Eruku generates one model-based handwritten line using a
+          preset synthetic style. For full answers, use handwritten-style
+          revision notes and Print notes / Save as PDF.
         </p>
         {!ready && config !== undefined && (
           <div className="handwriting-empty">
             <p className="night-help">
-              The public Hugging Face trial is unavailable or unconfigured. You
-              can still print your usual notes.
+              The public Hugging Face trial is unavailable or unconfigured.
+              Local handwriting-style PNGs and full printable revision notes
+              remain available without an AI key.
             </p>
             <button type="button" className="link" onClick={retry}>
               Check availability
@@ -822,12 +885,14 @@ export function HandwritingPreview({ accountId }: { accountId: string }) {
             className="field"
             maxLength={MAX_LINE_CHARS}
             value={line}
-            disabled={busy}
+            disabled={busy || localBusy}
             onChange={(event) => {
               setLine(event.target.value);
               setConsent(false);
               setResult(undefined);
               setError("");
+              setLocalResult(undefined);
+              setLocalError("");
             }}
           />
         </label>
@@ -841,11 +906,53 @@ export function HandwritingPreview({ accountId }: { accountId: string }) {
             Enter one short line using standard English keyboard characters.
           </p>
         )}
+        <div className="night-buttons">
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={!valid || localBusy || busy}
+            onClick={() => void renderLocally()}
+          >
+            {localBusy
+              ? "Rendering locally…"
+              : "Create local handwriting image"}
+          </button>
+        </div>
+        <p className="night-help">
+          Local rendering uses the included handwriting font, not an AI model.
+          No external consent or provider quota is needed.
+        </p>
+        {localError && (
+          <p role="alert" className="night-warning">
+            {localError}
+          </p>
+        )}
+        {localResult && (
+          <figure className="handwriting-result">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={localResult.url}
+              alt={"Local handwriting-style image of: " + localResult.text}
+            />
+            <figcaption>
+              <strong>Local handwriting-style preview</strong>
+              <br />
+              Font-rendered · No external service
+            </figcaption>
+            <a
+              className="link"
+              href={localResult.url}
+              download="cortex-local-handwriting.png"
+            >
+              Download local PNG
+            </a>
+          </figure>
+        )}
         <label className="handwriting-consent">
           <input
             type="checkbox"
             checked={consent}
-            disabled={busy || !ready}
+            disabled={busy || localBusy || !ready}
             onChange={(event) => setConsent(event.target.checked)}
           />
           <span>
@@ -857,7 +964,7 @@ export function HandwritingPreview({ accountId }: { accountId: string }) {
           <button
             className="btn secondary"
             type="button"
-            disabled={!ready || !consent || !valid || busy}
+            disabled={!ready || !consent || !valid || busy || localBusy}
             onClick={() => void preview()}
           >
             {busy ? "Generating preview…" : "Generate handwriting preview"}

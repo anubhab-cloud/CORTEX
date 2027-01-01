@@ -641,10 +641,14 @@ export function NightExam({
                 />
                 Handwritten-style notes
               </label>
+              <small className="night-help">
+                Local handwriting font · Print notes or save as PDF
+              </small>
               <button
                 className="btn secondary"
                 type="button"
-                onClick={() => {
+                onClick={async () => {
+                  await document.fonts.ready;
                   document.documentElement.dataset.cortexPrint = "answers";
                   try {
                     window.print();

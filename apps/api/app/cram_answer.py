@@ -253,12 +253,28 @@ def theory_candidates(hit: PassageHit, body: str, query: set[str]) -> list[Candi
         paragraph = [anchor]
         words = set(tokens[index])
         heading = len(anchor) < 90 and not re.search(r"[.!?]$", anchor)
-        for nearby in range(index + 1, min(index + 3, len(pieces))):
+        # A named topic heading can introduce the full mechanism rather than
+        # repeat its keyword on every line. Keep a few adjacent lines, still
+        # bounded by a section break and the original 800-character limit.
+        context = 5 if heading and heading_matches(query, anchor) else 2
+        for nearby in range(index + 1, min(index + context + 1, len(pieces))):
+            # A PDF may place a blank line immediately after a section title.
+            if context == 5 and nearby == index + 1 and not pieces[nearby]:
+                continue
             if not clean[nearby] or len("\n".join(paragraph + [pieces[nearby]])) > 800:
                 break
             # Avoid consuming the next separate heading/short topic label.
             next_unit = pieces[nearby]
-            if len(next_unit) < 20 and not STEPS.search(next_unit):
+            if (
+                len(next_unit) < 20
+                and not STEPS.search(next_unit)
+                and not (
+                    context == 5
+                    and re.search(
+                        r"[a-z]\s*\([^)]{1,20}\)\s*=", next_unit, re.IGNORECASE
+                    )
+                )
+            ):
                 break
             if not (
                 heading
@@ -369,24 +385,63 @@ DIRECT_PREDICATE = re.compile(
 )
 
 
+def topic_terms(query: set[str]) -> set[str]:
+    # A* is an established name with or without the word "search".
+    return query - {"search"} if "astar" in query else query
+
+
+def heading_matches(query: set[str], line: str) -> bool:
+    """Match a complete named heading, not a neighbouring topic's mention."""
+    title = re.sub(r"^[^\w]+", "", line).strip()
+    title = re.sub(r"^\d+(?:\.\d+)*(?:[.)])?\s+", "", title)
+    title = title.partition(":")[0]
+    return bool(query and topic_terms(concepts(title)) == topic_terms(query))
+
+
+def focus_topic(question: str, query: set[str]) -> set[str]:
+    # For procedural questions, "how does X choose the next node" requests
+    # the mechanism of X, not arbitrary text about the next node.
+    match = re.match(
+        r"(?i)^how\s+(?:does|do)\s+(.+?)\s+"
+        r"(?:choose|select|expand|work|operate|decide|find|process|search|act)s?\b",
+        question.strip(),
+    )
+    if match:
+        subject = concepts(match.group(1))
+        if subject and len(subject) <= 4 and subject <= query:
+            return subject
+    return query if len(query) <= 4 else set()
+
+
 def foundation_score(query: set[str], excerpt: str) -> float:
-    """Prefer a statement whose grammatical subject is the requested topic."""
+    """Prefer definitions and mechanisms whose subject is the named topic."""
+    query = topic_terms(query)
+    if not query:
+        return 0.0
     best = 0.0
-    for line in sentence_units(excerpt)[:2]:
-        # Remove common printed bullets, but never alter the cited excerpt.
+    units = sentence_units(excerpt)
+    for line in units[:2]:
+        # Remove common printed bullets and section numbering without changing
+        # the quoted evidence. A numerical example is never a definition.
         statement = re.sub(r"^[^\w]+", "", line).strip()
-        if not statement or re.match(r"^\d+(?:[.,]\d+)*[.)]?\s", statement):
+        statement = re.sub(r"^\d+(?:\.\d+)*(?:[.)])?\s+(?=[A-Za-z])", "", statement)
+        if not statement or re.match(r"^\d", statement):
             continue
         verb = DIRECT_PREDICATE.search(statement[:180])
         if not verb:
             continue
-        subject = concepts(statement[: verb.start()])
-        if not subject or len(subject) > len(query) + 3:
+        subject_text = statement[: verb.start()]
+        # "The agent's goal is ..." defines a goal, not the agent. Likewise
+        # "graph-search version of A*" is a variant, not the core concept.
+        # Don't allow extra substantive nouns to sneak through via coverage.
+        if (
+            re.search(r"(?i)\b\w+[’']s\b", subject_text)
+            or re.match(
+                r"(?i)^(?:when|if|while|because|although|for example)\b", subject_text
+            )
+            or topic_terms(concepts(subject_text)) != query
+        ):
             continue
-        if len(subject & query) / len(query) < 0.75:
-            continue
-        # Descriptive predicates ("is a method", "uses a queue") are stronger
-        # than property statements ("is complete", "is optimal").
         tail = statement[verb.start() :].casefold()
         basic = bool(
             re.match(
@@ -396,7 +451,26 @@ def foundation_score(query: set[str], excerpt: str) -> float:
             )
             or not re.match(r"(?:is|are)\b", tail)
         )
-        best = max(best, 1.0 if basic else 0.35)
+        # A direct operational description is better than a short definition
+        # with no explanatory content. Do not reward short incidental density.
+        detail = min(0.2, len(concepts(tail)) / 100)
+        best = max(best, (1.0 + detail) if basic else 0.35)
+
+    # Headings with a neighbouring factual mechanism (e.g. a pronoun-led
+    # procedure or a formula) are legitimate evidence. Bare headings,
+    # optimization-property lists and examples do not get this same bonus.
+    if units and len(units) > 1 and heading_matches(query, units[0]):
+        body = " ".join(units[1:])
+        if re.search(
+            r"(?i)\b(?:this (?:algorithm|method|process|approach)|it|they)\s+"
+            r"(?:works?|starts?|uses?|selects?|expands?|searches?|proceeds?|"
+            r"computes?|represents?|acts?|perceives?|consists?)\b"
+            r"|[a-z]\s*\([^)]{1,20}\)\s*=\s*[a-z]",
+            body,
+        ):
+            best = max(best, 1.25)
+        elif ":" in units[0] and len(concepts(units[0].partition(":")[2])) >= 3:
+            best = max(best, 0.55)
     return best
 
 
@@ -428,9 +502,11 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
         word: math.log1p(len(candidates) / (1 + frequency[word])) for word in query
     }
     total = sum(weights.values()) or 1.0
-    simple_topic = len(query) <= 4 and not (
-        SOLUTION_REQUEST.search(question)
+    focus = (
+        set()
+        if SOLUTION_REQUEST.search(question)
         or re.search(r"(?i)\b(?:compare|difference|vs|versus|between)\b", question)
+        else focus_topic(question, query)
     )
     prepared: list[Candidate] = []
     for candidate in candidates:
@@ -440,8 +516,8 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
         # jointly prevent a very long passage matching one generic word.
         density = len(overlap) / max(1, len(candidate.words))
         score = coverage + 0.35 * math.sqrt(density)
-        if simple_topic:
-            score += 0.9 * foundation_score(query, candidate.hit.excerpt)
+        if focus:
+            score += 1.2 * foundation_score(focus, candidate.hit.excerpt)
         if coverage > 0:
             prepared.append(Candidate(candidate.hit, candidate.words, score))
     prepared.sort(
@@ -582,6 +658,20 @@ def build_answer(
     for candidate in chosen:
         covered |= candidate.words & query
     sufficient = bool(query and chosen and len(covered) / len(query) >= 0.6)
+    if (
+        sufficient
+        and len(query) == 1
+        and re.match(
+            r"(?i)^(?:explain|define|describe|what (?:is|are))\b", data.question.strip()
+        )
+    ):
+        # A possessive-only mention ("the agent's destination") is related
+        # evidence, not an answer to a definition request.
+        plain_mentions = [
+            concepts(re.sub(r"(?i)\b\w+[’']s\b", "", candidate.hit.excerpt)) & query
+            for candidate in chosen
+        ]
+        sufficient = any(plain_mentions)
     if comparison and len(parts) > 1:
         # A complete comparison needs evidence of both topics, not only one.
         sufficient = sufficient and all(

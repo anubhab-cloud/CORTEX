@@ -355,11 +355,31 @@ def test_realistic_notes_prefer_direct_definitions_over_incidental_matches() -> 
             "If h(n) is consistent, values of f(n) are nondecreasing."
         ),
         "A star search is an informed search algorithm that selects a node by f(n) = g(n) + h(n).",
+        "The agent’s destination in this toy example is the final square.",
+        "The agent's goal is the terminal cell.",
+        (
+            "Uniform-cost search expands a node with the smallest cumulative path cost. "
+            "The frontier uses a priority queue."
+        ),
+        "The least-cost node is City Z, so it is expanded next and the path is updated.",
+        "The graph-search version of A* is optimal under certain conditions.",
+        (
+            "9.1 Backward chaining\n\n"
+            "This algorithm works backward from a goal, applying rules until supporting facts are reached."
+            "\nIt stops when all necessary facts are established."
+        ),
+        "Backward chaining is a form of resolution under a particular control strategy.",
     ]
     cases = [
         ("Explain intelligent agents", "perceives", 2),
         ("Explain the working of breadth first search.", "FIFO queue", 4),
         ("Explain A star search.", "informed search", 6),
+        (
+            "How does uniform cost search choose its next node?",
+            "cumulative path cost",
+            9,
+        ),
+        ("Explain backward chaining.", "works backward from a goal", 12),
     ]
     for question, expected, expected_page in cases:
         query = concepts(question)
@@ -384,3 +404,66 @@ def test_realistic_notes_prefer_direct_definitions_over_incidental_matches() -> 
             sections = note_sections(mode, chosen, False)  # type: ignore[arg-type]
             assert expected.casefold() in sections[0].text.casefold()
             assert sections[0].heading in {"Core answer", "Core concepts"}
+
+
+def test_numbered_heading_keeps_formula_and_rejects_variant_distractor() -> None:
+    from uuid import UUID
+
+    from app.cram import PassageHit
+    from app.cram_answer import concepts, rank, theory_candidates
+
+    question = "Explain A* search."
+    pages = [
+        "The graph-search version of A* is optimal when its heuristic is consistent.",
+        (
+            "3.5.2 A* search: Minimizing estimated solution cost\n\n"
+            "The method evaluates every candidate using its current path cost and estimated remaining cost.\n"
+            "f(n) = g(n) + h(n).\n"
+            "The smallest estimated total cost is prioritized."
+        ),
+    ]
+    candidates = [
+        candidate
+        for page, body in enumerate(pages, 1)
+        for candidate in theory_candidates(
+            PassageHit(
+                document_id=UUID(int=1), name="Example notes", page=page, excerpt=""
+            ),
+            body,
+            concepts(question),
+        )
+    ]
+    chosen = rank(question, candidates, 1)
+    assert chosen[0].hit.page == 2
+    assert "f(n) = g(n) + h(n)" in chosen[0].hit.excerpt
+
+
+def test_possessive_only_topic_mention_is_insufficient(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+    from uuid import UUID
+
+    from sqlalchemy import Connection
+
+    from app import cram_answer as answer
+    from app.auth import Account
+    from app.cram import PassageHit
+
+    source = PassageHit(document_id=UUID(int=1), name="Toy problem", page=1, excerpt="")
+    body = "The agent's destination is the green cell."
+
+    def collect(
+        _sid: UUID, question: str, _db: Connection, _user: Account, _faculty: set[UUID]
+    ) -> tuple[list[answer.Candidate], list[PassageHit]]:
+        return answer.theory_candidates(source, body, answer.concepts(question)), []
+
+    monkeypatch.setattr(answer, "collect", collect)
+    result = answer.build_answer(
+        answer.AnswerInput(question="Explain intelligent agents."),
+        UUID(int=2),
+        MagicMock(spec=Connection),
+        MagicMock(spec=Account),
+    )
+    assert result.status == "insufficient"
+    assert result.sources

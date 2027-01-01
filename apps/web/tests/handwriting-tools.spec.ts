@@ -84,7 +84,8 @@ test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate
       expect(route.request().postDataBuffer()?.toString()).toContain("%PDF");
       json = {
         review_required: true,
-        provider: "Partial scan: Qwen (review flags identify unavailable sources)",
+        provider:
+          "Partial scan: Qwen (review flags identify unavailable sources)",
         pages: [
           {
             page: 1,
@@ -265,6 +266,32 @@ test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate
     page.getByText(/Recognition is not available right now/),
   ).toBeVisible();
   await expect(extract).toBeDisabled();
+  await page.getByText("Experimental", { exact: true }).click();
+  await page
+    .getByLabel("Short line to render (English)")
+    .fill("Local style without an AI key");
+  const before = calls.preview;
+  await expect(generate).toBeDisabled();
+  const local = page.getByRole("button", {
+    name: "Create local handwriting image",
+  });
+  await expect(local).toBeEnabled();
+  await local.click();
+  const localImage = page.getByRole("img", {
+    name: "Local handwriting-style image of: Local style without an AI key",
+  });
+  await expect(localImage).toBeVisible();
+  await expect(localImage).toHaveAttribute("src", /^data:image\/png;base64,/);
+  expect(
+    await localImage.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThanOrEqual(460);
+  const download = page.getByRole("link", { name: "Download local PNG" });
+  await expect(download).toHaveAttribute(
+    "download",
+    "cortex-local-handwriting.png",
+  );
+  expect(calls.preview).toBe(before);
+  await expect(generate).toBeDisabled();
 });
 
 test("large scanned PDF sends only consented page images and preserves reviewed original numbers on partial quota", async ({
