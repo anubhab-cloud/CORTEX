@@ -179,12 +179,12 @@ export default function Home() {
             animate={{ y: 0 }}
             transition={{ duration: reducedMotion ? 0 : 0.55 }}
           >
-            <div className="edition-eyeline">Study workspace for engineering students</div>
+            <div className="edition-eyeline"><StudyGlyph name="lesson" size={17}/> Engineering study workspace</div>
             <h1>
               Turn course notes into <em>exam practice.</em>
             </h1>
             <p>
-              Study from lecture notes and past papers. Find questions by topic, test your recall, and see what to revise next.
+              Find past paper questions that match your notes. Practise one topic at a time and build a revision sheet from the questions you missed.
             </p>
             <div className="actions">
               <Link className="btn primary-start" href="/demo/exam">
@@ -195,13 +195,12 @@ export default function Home() {
               </Link>
             </div>
             <div className="hero-footnote">
-              <span><LockKeyhole size={13} aria-hidden="true"/> Try the sample without an account. Sign in to use your own notes and past papers.</span>
+              <span><LockKeyhole size={13} aria-hidden="true"/> Try the demo without an account. Sign in to study your own PDFs.</span>
             </div>
             <JourneyGuide stage="guest" inline />
           </motion.div>
           <div className="hero-product">
-            <div className="product-label"><span><StudyGlyph name="desk" size={17}/> Sample study desk</span><span>Interactive <i aria-hidden="true"/></span></div>
-            <Figure />
+            <Figure onTrace={() => { setExample("Search"); focusAnchor("lab"); }} />
           </div>
         </div>
         <div className="landing-index wrap">
@@ -238,7 +237,7 @@ export default function Home() {
                 {studyPlans.map((option,i) => <button key={option.label} type="button" aria-pressed={planIndex === i} onClick={() => setPlanIndex(i)}><small>0{i+1}</small>{option.label}<ArrowRight size={16} aria-hidden="true"/></button>)}
               </div>
             </div>
-            <article className="plan-sheet" aria-live="polite" aria-atomic="true">
+            <article className="plan-sheet" key={planIndex} aria-live="polite" aria-atomic="true">
               <div className="sheet-caption"><span>Study route</span><span>0{planIndex + 1} / 03</span></div>
               <h3>{plan.title}</h3>
               <ol>{plan.steps.map((step,i)=><li key={step}><span aria-hidden="true">0{i + 1}</span>{step}</li>)}</ol>

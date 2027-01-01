@@ -1,5 +1,9 @@
 # Build status
 
+## Landing and workspace navigation refresh
+
+Green navigation, Lucide icons and an animated lesson link to the search lab passed local verification. `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` and `npm.cmd run test -- landing-edition.spec.ts landing-edge-cases.spec.ts rail-stability.spec.ts` each exited 0 (18 pages generated, 10 browser tests passed). See [navigation evidence](docs/EVIDENCE.md#landing-and-workspace-navigation-refresh).
+
 Last-night exam preparation now includes evidence-ranked PYQ/faculty priorities, time budgeting, private reviewed-text imports and source-grounded exam answer formats. Production build, 226-test backend regression (before final retrieval refinement), 11 final PostgreSQL tests on revision 0014, and two browser workflows passed. See [last-night exam evidence](docs/EVIDENCE.md#last-night-exam-priorities-and-source-grounded-answers). External model/handwriting OCR is not activated.
 
 Landing typography and tool grid correction verified with six responsive browser cases and a production build. See [layout evidence](docs/EVIDENCE.md#tool-directory-layout).

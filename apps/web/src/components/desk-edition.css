@@ -185,3 +185,45 @@
 @media(prefers-reduced-motion:reduce){
  .shell .desk>nav#workspace-rail,.shell .desk>nav#workspace-rail :is(.rail-label,.nav-link-label,.rail-marker,.rail-identity>div,.study-glyph,.assistant-launcher span){transition:none!important;transform:none!important}
 }
+
+/* Workspace navigation keeps the same icon centres in both rail states. */
+.shell .workspace-navbar {
+  background:color-mix(in srgb,var(--surface) 95%,transparent);
+  backdrop-filter:blur(16px);box-shadow:0 4px 20px #062f1d0a;
+}
+.shell .workspace-navbar :is(.rail-toggle,.theme-toggle,.search,.language select) {border-radius:12px}
+.shell .workspace-navbar .search {background:var(--surface-soft);border:1px solid var(--line)}
+.shell .workspace-navbar .search kbd {background:var(--surface);border-radius:6px;box-shadow:0 2px var(--line)}
+.shell .workspace-navbar :is(.rail-toggle,.theme-toggle,.search):is(:hover,:focus-visible,[aria-pressed=true]) {
+  background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong);
+}
+.shell .bottom a[aria-current] {background:var(--accent-soft);color:var(--accent-strong);box-shadow:inset 0 3px var(--accent)}
+@container(min-width:901px) {
+  .shell .desk>nav#workspace-rail {
+    --line:#ffffff26;--ink:#f1fff7;--muted:#c3dcd2;--accent:#93edbf;
+    --accent-strong:#b6f9cf;--surface-soft:#ffffff14;
+    background:linear-gradient(162deg,#163f35,#092b23 62%,#103a2c);
+    color:var(--ink);scrollbar-color:#507367 transparent;
+  }
+  .shell .desk>nav#workspace-rail .rail-initial {background:#275a48;color:var(--ink)}
+  .shell .desk>nav#workspace-rail :is(.rail-label,.rail-identity small) {color:var(--muted)}
+  .shell .desk>nav#workspace-rail a {color:#d7ebe3;border-radius:12px}
+  .shell .desk>nav#workspace-rail a .study-glyph {color:#a7dcca}
+  .shell .desk>nav#workspace-rail a[aria-current] {
+    background:linear-gradient(105deg,#bef8d3,#88e3b8);color:#083528;
+    box-shadow:0 4px 14px #001c1638;
+  }
+  .shell .desk>nav#workspace-rail a[aria-current] :is(.study-glyph,.nav-link-label) {color:#083528}
+  .shell .desk>nav#workspace-rail a[aria-current]::before {display:none}
+  .shell .desk>nav#workspace-rail a[aria-current] .rail-marker {background:#126145}
+  .shell .desk>nav#workspace-rail :focus-visible {outline:2px solid #eefff4;outline-offset:-2px}
+  .shell .desk>nav#workspace-rail .rail-assistant .assistant-launcher,
+  .shell[data-rail=collapsed] .desk>nav#workspace-rail .rail-assistant .assistant-launcher {
+    color:#dcffed;background:#23604b;border:1px solid #73c6a5;border-radius:12px;
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .shell .workspace-navbar :is(.search,.rail-toggle,.theme-toggle),.shell .bottom a {transition:background .2s,border-color .2s,color .2s}
+  .shell .assistant-launcher svg {transition:transform .3s ease}
+  .shell .assistant-launcher:hover svg {transform:rotate(15deg) scale(1.08)}
+}

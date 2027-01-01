@@ -73,7 +73,7 @@ function GraphDemo() {
   );
 }
 
-export function Figure() {
+export function Figure({ onTrace }: { onTrace: () => void }) {
   const [selected, set] = useState(0);
   const reduced = useReducedMotion();
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
@@ -138,9 +138,18 @@ export function Figure() {
                   </p>
                   <span>FIFO queue · Definition</span>
                 </div>
-                <div className="preview-check">
-                  <Check size={17} /> A worked example and practice are ready.
-                </div>
+                <a className="lesson-trace" href="#lab" onClick={onTrace}>
+                  <svg viewBox="0 0 180 64" role="img" aria-label="Search visits A, then B, then C and D">
+                    <path d="M18 32H78L150 13V51L78 32" fill="none" stroke="currentColor" opacity=".45" strokeWidth="2" />
+                    {[[18,32],[78,32],[150,13],[150,51]].map(([x,y],i) => (
+                      <g key={i} transform={`translate(${x} ${y})`}>
+                        <circle r="12" style={{animationDelay: i * 0.42 + "s"}} />
+                        <text y="4" textAnchor="middle">{String.fromCharCode(65+i)}</text>
+                      </g>
+                    ))}
+                  </svg>
+                  <span>Trace the search <ArrowUpRight size={15} /></span>
+                </a>
               </>
             )}
             {selected === 1 && (

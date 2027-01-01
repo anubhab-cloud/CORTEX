@@ -1,5 +1,11 @@
 # Evidence register
 
+## Landing and workspace navigation refresh
+
+- Based on upstream 2f246be. Local FastAPI and Next.js, synthetic accounts only. `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` each exited 0. The final build generated 18 pages.
+- `npm.cmd run test -- landing-edition.spec.ts landing-edge-cases.spec.ts rail-stability.spec.ts` exited 0, 10 passed. Includes 320px keyboard menu, 360/768/1440 light and dark landing checks with axe and reduced motion, and animated rail geometry and destination checks. The rail test disables WebGL, triggering a Three.js context warning and avatar fallback. It does not validate the renderer.
+- Local screenshot review caught a graph width selector enlarging the link arrow. Scoped it to the diagram and added a keyboard regression that checks the arrow width and Search selection after switching to Logic. Additional Chromium captures at 360/768/981/1440 on the landing page and 360/768/1440 in the signed-in workspace matched viewport widths. No production authentication or backend changes tested.
+
 ## Tool directory layout
 
 `npm.cmd run test -- landing-edition.spec.ts` exited 0 with six cases across light and dark mode at 360, 768 and 1440 px. The tests now check for collisions between individual tool row elements and for clipped content. Screenshots are in `test-results/landing-edition-{360,1440}-{light,dark}.png`. `npm.cmd run build` exited 0 with 16 static pages.

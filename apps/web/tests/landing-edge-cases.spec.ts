@@ -46,3 +46,16 @@ test("all public lab examples provide real feedback and preserve their progress"
   await expect(lab.getByRole("status")).toBeEmpty();
   await expect(page.locator("footer").getByRole("link", { name: "AI study assistant" })).toHaveAttribute("href", "/assistant");
 });
+
+test("the lesson trace opens Search from another lab without scaling its icon", async ({page}) => {
+  await page.emulateMedia({reducedMotion: "no-preference"});
+  await page.goto("/");
+  const lab = page.locator("#lab");
+  await lab.getByRole("button", {name: "Logic", exact: true}).click();
+  const trace = page.locator(".lesson-trace");
+  await expect(trace.locator("span svg")).toHaveCSS("width", "15px");
+  await trace.focus();
+  await page.keyboard.press("Enter");
+  await expect(lab).toBeFocused();
+  await expect(lab.getByRole("button", {name: "Search", exact: true})).toHaveAttribute("aria-pressed", "true");
+});
