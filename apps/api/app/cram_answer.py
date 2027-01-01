@@ -19,7 +19,7 @@ router = APIRouter(prefix="/cram")
 
 MODE = Literal["quick", "5-mark", "10-mark", "revision-notes"]
 MODEL_MODE = "local-extractive-rag"
-MAX_PAGES = 300
+MAX_PAGES = 1200
 MAX_PAGE_CHARS = 12_000
 # Generic commands and marks are not subject concepts.
 COMMAND_WORDS = {

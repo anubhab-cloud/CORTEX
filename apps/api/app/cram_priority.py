@@ -21,7 +21,7 @@ from .cram import MARKS, QUESTION, SUBPART, PassageHit, authorize, excerpts
 
 router = APIRouter(prefix="/cram")
 
-MAX_PAGES = 300
+MAX_PAGES = 1200
 MAX_PER_PAGE = 24
 MAX_PER_DOCUMENT = 100
 MAX_PASTED_QUESTIONS = 120

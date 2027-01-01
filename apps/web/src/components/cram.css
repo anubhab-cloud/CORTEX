@@ -804,3 +804,50 @@
     font-size: 19pt;
   }
 }
+
+/* Compact upload queue; keep selection, progress, and errors close together. */
+.cram-drop input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent-strong);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.cram-drop small,
+.cram-upload-queue small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cram-upload-queue,
+.cram-upload-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  overflow-wrap: anywhere;
+}
+.cram-upload-queue {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.cram-upload-queue li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cram-upload-queue li span {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cram-upload-queue li button {
+  font-size: 12px;
+}
+.cram-upload-status {
+  font-size: 13px;
+}

@@ -25,3 +25,6 @@ recordings/
 *.key
 
 apps/api/tuning-export/
+
+# Generated, version-pinned PDF.js browser assets
+apps/web/public/pdfjs/
