@@ -1,62 +1,99 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import "./feedback-slider.css";
 
-// Adapted from ln-dev7's Feedback Slider on 21st.dev. The center clears a vote;
-// it is not a fabricated third rating in the existing run-level feedback store.
+// Original visual direction: ln-dev7's Feedback Slider, 21st.dev.
+// The middle stop clears a rating; it never fabricates a stored neutral vote.
 export type Rating = -1 | 1 | null;
 const marks = [
   {
     value: -1,
-    label: "Not helpful",
-    tone: "coral",
-    mouth: "M8 20 Q15 12 22 20",
-    eyes: 2.8,
+    label: "Bad",
+    accessible: "Not helpful",
+    note: "BAD",
+    background: "#fc7359",
+    ink: "#790b02",
+    track: "#fc5b3e",
+    width: 56,
+    height: 56,
+    radius: 28,
+    rotate: 180,
   },
   {
     value: null,
-    label: "Unrated",
-    tone: "amber",
-    mouth: "M8 18 Q15 18 22 18",
-    eyes: 1.25,
+    label: "Not bad",
+    accessible: "Unrated",
+    note: "NOT BAD",
+    background: "#dfa342",
+    ink: "#482103",
+    track: "#b07615",
+    width: 100,
+    height: 20,
+    radius: 18,
+    rotate: 180,
   },
   {
     value: 1,
-    label: "Helpful",
-    tone: "leaf",
-    mouth: "M8 16 Q15 25 22 16",
-    eyes: 3.15,
+    label: "Good",
+    accessible: "Helpful",
+    note: "GOOD",
+    background: "#9fbe59",
+    ink: "#0b2b03",
+    track: "#698b1b",
+    width: 120,
+    height: 120,
+    radius: 60,
+    rotate: 0,
   },
 ] as const;
+
+function Smile({ color }: { color: string }) {
+  return (
+    <svg viewBox="0 0 100 60" fill="none" aria-hidden="true">
+      <path
+        d="M10 30 Q50 70 90 30"
+        stroke={color}
+        strokeWidth="12"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export function FeedbackSlider({
   value,
   onSave,
+  demo = false,
 }: {
   value: Rating;
   onSave: (value: Rating) => Promise<void>;
+  demo?: boolean;
 }) {
   const id = useId();
-  const reduced = useReducedMotion();
+  const reduce = useReducedMotion();
   const lock = useRef(false);
+  const pointer = useRef<number | null>(null);
   const [draft, setDraft] = useState<{ value: Rating } | null>(null);
+  const [drag, setDrag] = useState<number | null>(null);
   const [notice, announce] = useState("");
   const shown = draft ? draft.value : value;
-  const index = marks.findIndex((item) => item.value === shown);
+  const selected = marks.findIndex((item) => item.value === shown);
+  const index = drag ?? selected;
   const mark = marks[index];
-  const transition = reduced
+  const transition = reduce
     ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 330, damping: 29 };
+    : { type: "spring" as const, stiffness: 300, damping: 30 };
+
   async function select(next: Rating) {
     if (lock.current || next === value) return;
     lock.current = true;
     setDraft({ value: next });
-    announce("Saving…");
+    announce(demo ? "Preview only. Nothing saved." : "Saving…");
     try {
       await onSave(next);
-      announce(next === null ? "Rating cleared." : "Rating saved.");
+      if (!demo) announce(next === null ? "Rating cleared." : "Rating saved.");
     } catch {
       announce("Couldn’t save. Choose again to retry.");
     } finally {
@@ -64,64 +101,180 @@ export function FeedbackSlider({
       lock.current = false;
     }
   }
+  function stopAt(event: PointerEvent<HTMLDivElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    return Math.max(
+      0,
+      Math.min(
+        2,
+        Math.round(((event.clientX - left - 20) / Math.max(1, width - 40)) * 2),
+      ),
+    );
+  }
+
   return (
-    <fieldset className="answer-rating" data-tone={mark.tone}>
+    <motion.fieldset
+      className="answer-rating expressive-rating"
+      initial={false}
+      animate={{ backgroundColor: mark.background, color: mark.ink }}
+      transition={transition}
+    >
       <legend className="sr-only">How useful was this answer?</legend>
-      <div className="answer-rating__header">
-        <span>How useful was this answer?</span>
-        <span className="answer-rating__status" role="status">
-          {notice}
-        </span>
+      <div className="answer-rating__heading">How useful was this answer?</div>
+      <svg
+        className="answer-rating__face"
+        viewBox="0 0 400 192"
+        aria-hidden="true"
+      >
+        {[0, 1].map((i) => (
+          <motion.rect
+            key={i}
+            initial={false}
+            animate={{
+              x: i === 0 ? 184 - mark.width : 216,
+              y: 78 - mark.height / 2,
+              width: mark.width,
+              height: mark.height,
+              rx: mark.radius,
+              fill: mark.ink,
+            }}
+            transition={transition}
+          />
+        ))}
+        <motion.g
+          initial={false}
+          style={{ transformOrigin: "200px 159px" }}
+          animate={{ rotate: mark.rotate }}
+          transition={transition}
+        >
+          <motion.path
+            d="M180 150 Q200 172 220 150"
+            animate={{ stroke: mark.ink }}
+            transition={transition}
+            fill="none"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+        </motion.g>
+      </svg>
+      <div className="answer-rating__verdict" aria-hidden="true">
+        <motion.div
+          className="answer-rating__slides"
+          initial={false}
+          animate={{ x: `${index * -100}%` }}
+          transition={transition}
+        >
+          {marks.map((item) => (
+            <span key={item.note} style={{ color: item.ink }}>
+              {item.note}
+            </span>
+          ))}
+        </motion.div>
       </div>
       <div className="answer-rating__rail">
-        <div className="answer-rating__line" aria-hidden="true">
-          <motion.span
-            className="answer-rating__thumb"
-            initial={false}
-            animate={{ left: index * 50 + "%" }}
-            transition={transition}
-          >
-            <svg viewBox="0 0 30 30" fill="none">
-              {[10, 20].map((x) => (
-                <motion.ellipse
-                  key={x}
-                  cx={x}
-                  cy="10.5"
-                  rx="2.7"
-                  initial={false}
-                  animate={{ ry: mark.eyes }}
-                  transition={transition}
-                  fill="currentColor"
-                />
-              ))}
-              <motion.path
-                initial={false}
-                animate={{ d: mark.mouth }}
-                transition={transition}
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2.4"
-              />
-            </svg>
-          </motion.span>
-        </div>
-        {marks.map((item, i) => (
-          <label key={item.tone} className="answer-rating__option">
-            <input
-              type="radio"
-              name={id}
-              value={item.value ?? "none"}
-              checked={shown === item.value}
-              aria-disabled={!!draft}
-              onChange={() => void select(item.value)}
+        <div
+          className="answer-rating__drag"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            if (lock.current || !event.isPrimary || event.button !== 0) return;
+            pointer.current = event.pointerId;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDrag(stopAt(event));
+          }}
+          onPointerMove={(event) => {
+            if (pointer.current === event.pointerId) setDrag(stopAt(event));
+          }}
+          onPointerUp={(event) => {
+            if (pointer.current !== event.pointerId) return;
+            pointer.current = null;
+            setDrag(null);
+            void select(marks[stopAt(event)].value);
+          }}
+          onPointerCancel={() => {
+            pointer.current = null;
+            setDrag(null);
+          }}
+          onLostPointerCapture={() => {
+            pointer.current = null;
+            setDrag(null);
+          }}
+        >
+          <div className="answer-rating__line">
+            <motion.div
+              className="answer-rating__track"
+              initial={false}
+              animate={{ backgroundColor: mark.track }}
+              transition={transition}
             />
-            <span className="answer-rating__dot" aria-hidden="true" />
-            <span className="answer-rating__label" data-active={i === index}>
-              {item.label}
-            </span>
-          </label>
-        ))}
+            {marks.map((item, i) => (
+              <motion.span
+                key={item.note}
+                className="answer-rating__dot"
+                initial={false}
+                style={{ left: `${i * 50}%` }}
+                animate={{ backgroundColor: mark.track, borderColor: mark.ink }}
+                transition={transition}
+              />
+            ))}
+            <motion.span
+              className="answer-rating__thumb"
+              initial={false}
+              animate={{ left: `${index * 50}%`, backgroundColor: mark.ink }}
+              transition={transition}
+            >
+              <motion.span
+                initial={false}
+                animate={{ rotate: mark.rotate }}
+                transition={transition}
+              >
+                <Smile color={mark.background} />
+              </motion.span>
+            </motion.span>
+          </div>
+        </div>
+        <div className="answer-rating__choices">
+          {marks.map((item) => (
+            <label
+              className="answer-rating__option"
+              key={item.note}
+              data-active={shown === item.value}
+            >
+              <input
+                type="radio"
+                name={id}
+                value={item.value ?? "none"}
+                checked={shown === item.value}
+                aria-label={item.accessible}
+                aria-disabled={!!draft}
+                onChange={() => void select(item.value)}
+              />
+              <span>{item.label}</span>
+              {item.value === null && (
+                <small>{demo ? "Preview" : "Clear rating"}</small>
+              )}
+            </label>
+          ))}
+        </div>
       </div>
-    </fieldset>
+      <span className="answer-rating__status" role="status">
+        {notice ||
+          (demo
+            ? "Interactive demo · nothing saved"
+            : value === null
+              ? "No rating recorded."
+              : "Your rating is saved.")}
+      </span>
+    </motion.fieldset>
+  );
+}
+
+export function FeedbackSliderDemo() {
+  const [value, setValue] = useState<Rating>(-1);
+  return (
+    <FeedbackSlider
+      value={value}
+      onSave={async (next) => setValue(next)}
+      demo
+    />
   );
 }

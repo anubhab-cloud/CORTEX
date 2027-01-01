@@ -473,3 +473,7 @@
 @media(prefers-reduced-motion:reduce){
  .edition-three a .field-glyph-accent,.edition-three button .field-glyph-accent,.edition-three #platform .pillars a .pillar-arrow,.edition-three .preview-open .preview-link-note>svg:last-child{transition:none;transform:none!important}
 }
+
+#feedback-preview { border-top:1px solid var(--line); }
+.feedback-preview .expressive-rating {justify-self:center; margin:0; box-shadow:0 16px 38px #27352a18;}
+.feedback-preview .sheet-action {display:inline-flex; gap:10px; align-items:center; margin-top:20px;}

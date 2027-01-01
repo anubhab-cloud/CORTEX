@@ -14,6 +14,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Brand } from "@/components/brand";
 import { Figure } from "@/components/figure";
 import { LandingLab } from "@/components/landing-lab";
+import { FeedbackSliderDemo } from "@/components/ui/feedback-slider";
 import { JourneyGuide } from "@/components/journey-guide";
 import { StudyGlyph } from "@/components/public-study-glyphs";
 import "./landing.css";
@@ -264,6 +265,17 @@ export default function Home() {
               <div id="example-Logic" hidden={example !== "Logic"}><MiniQuestion topic="Logic" /></div>
               <div id="example-Planning" hidden={example !== "Planning"}><MiniQuestion topic="Planning" /></div>
             </article>
+          </div>
+        </section>
+        <section id="feedback-preview" aria-label="Try answer feedback">
+          <div className="wrap split feedback-preview">
+            <div>
+              <div className="eyebrow">04 / Answer feedback</div>
+              <h2>Make every answer <em>count.</em></h2>
+              <p>Tell CORTEX which explanations are useful. Try dragging the smile or selecting a rating. This is an interactive preview; ratings here are never saved.</p>
+              <Link className="sheet-action" href="/assistant">Try the assistant <ArrowRight size={17} aria-hidden="true"/></Link>
+            </div>
+            <FeedbackSliderDemo />
           </div>
         </section>
         <section>
