@@ -1,6 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowRight, KeyRound, Eye, EyeOff, Copy, Check } from "lucide-react";
+import { ArrowRight, ArrowLeft, KeyRound, Eye, EyeOff, Copy, Check, BookOpen, NotebookPen, GraduationCap, ShieldCheck, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "./brand";
 import { JourneyGuide } from "./journey-guide";
@@ -122,16 +122,44 @@ export function Account({ expired }: { expired: boolean }) {
     }
   }
   return (
-    <main className="entry">
-      <div className="entryBox account-box">
-        <div className="flex items-center justify-between gap-2">
-          <Brand />
+    <main className="entry account-entry">
+      <header className="account-entry-bar">
+        <Brand />
+        <div className="account-entry-actions">
+          <Link href="/" className="account-home"><ArrowLeft size={15} aria-hidden="true" /> Home</Link>
           <ThemeToggle />
         </div>
+      </header>
+      <div className="account-entry-layout">
+        <aside className="account-editorial">
+          <div className="account-editorial-label">
+            <span aria-hidden="true" /> Your personal study desk
+          </div>
+          <h2>
+            {code ? <>Keep your<br /> desk <em>safe.</em></> : mode === "login" ? <>Your seat’s<br /> still <em>warm.</em></> : mode === "recover" ? <>Back to<br /> <em>studying.</em></> : <>Make room<br /> to <em>learn.</em></>}
+          </h2>
+          <p className="account-editorial-copy">
+            One place for your course notes, guided practice, and the work you want to remember.
+          </p>
+          <ul className="account-editorial-tools">
+            <li><BookOpen size={21} aria-hidden="true"/><span>Learn with your own material</span></li>
+            <li><NotebookPen size={21} aria-hidden="true"/><span>Turn notes into a study plan</span></li>
+            <li><GraduationCap size={21} aria-hidden="true"/><span>Prepare for the next exam</span></li>
+          </ul>
+          <div className="account-editorial-note">
+            <div className="account-note-heading"><ShieldCheck size={20} aria-hidden="true"/> A little housekeeping.</div>
+            <p>Keep your password unique and save your recovery code somewhere safe.</p>
+          </div>
+        </aside>
+        <section className="entryBox account-box account-ticket" aria-labelledby="account-ticket-heading">
+          <div className="account-ticket-top">
+            <span className="account-ticket-tag">CORTEX / {code ? "Recovery" : mode === "register" ? "New desk" : mode === "recover" ? "Account recovery" : "Student access"}</span>
+            <span aria-hidden="true" className="account-ticket-slot"/>
+          </div>
         {code ? (
           <>
             <KeyRound className="mt-10" />
-            <h1>Save your recovery code</h1>
+            <h1 id="account-ticket-heading">Save your recovery code</h1>
             <p>
               Keep this single-use code in your password manager. You’ll need it
               to reset your password. It won’t appear again.
@@ -160,14 +188,7 @@ export function Account({ expired }: { expired: boolean }) {
           </>
         ) : (
           <>
-            <div className="account-kicker">
-              {mode === "register"
-                ? "01 / Create your desk"
-                : mode === "login"
-                  ? "Welcome back"
-                  : "Account recovery"}
-            </div>
-            <h1>{mode === "register" ? "Start learning." : titles[mode]}</h1>
+            <h1 id="account-ticket-heading">{titles[mode]}</h1>
             <p>
               {expired && mode === "login"
                 ? "Your session ended. Sign in to continue."
@@ -176,18 +197,14 @@ export function Account({ expired }: { expired: boolean }) {
                     ? "Create an account to save your study progress."
                     : options.email_verification
                       ? "Verify your email, then choose your study preferences."
-                      : "Start with a test account, then choose your study preferences."
+                      : "Create your account, then choose your study preferences."
                   : mode === "recover"
                     ? "Use your saved recovery code to reset your password."
                     : "Return to your lessons, notes and study history."}
             </p>
-            <p className="account-notice">
-              {!options
-                ? "Use a unique password for your CORTEX account."
-                : options.email_verification
-                  ? "We require email ownership verification before you enter your study workspace."
-                  : "Protected academic preview. Use a synthetic email and a unique test password."}
-            </p>
+            {options?.email_verification && (
+              <p className="account-verification-note"><ShieldCheck size={16} aria-hidden="true"/> We require email ownership verification before you enter your study workspace.</p>
+            )}
             {mode !== "recover" && (
               <div className="oauth-entry">
                 <button
@@ -224,7 +241,7 @@ export function Account({ expired }: { expired: boolean }) {
                     Google sign-in is not configured on this deployment.
                   </p>
                 )}
-                {providerError && <p role="alert">{providerError}</p>}
+                {providerError && <p role="alert"><AlertCircle size={16} aria-hidden="true"/>{providerError}</p>}
                 <div className="oauth-divider">
                   <span>or use your email</span>
                 </div>
@@ -239,6 +256,7 @@ export function Account({ expired }: { expired: boolean }) {
                   autoComplete="username"
                   required
                   maxLength={254}
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -289,7 +307,7 @@ export function Account({ expired }: { expired: boolean }) {
                   </button>
                 </span>
               </div>
-              {error && <p role="alert">{error}</p>}
+              {error && <p role="alert"><AlertCircle size={16} aria-hidden="true"/>{error}</p>}
               <button className="btn" disabled={busy}>
                 {busy ? "Checking…" : titles[mode]} <ArrowRight size={17} />
               </button>
@@ -299,7 +317,7 @@ export function Account({ expired }: { expired: boolean }) {
                 Reset by email
               </Link>
             )}
-            <div className="flex justify-between gap-4 flex-wrap">
+            <div className="account-ticket-footer">
               {(["login", "register", "recover"] as const)
                 .filter((k) => k !== mode)
                 .map((k) => (
@@ -319,6 +337,7 @@ export function Account({ expired }: { expired: boolean }) {
             </div>
           </>
         )}
+        </section>
       </div>
       <JourneyGuide stage={code ? "recovery-code" : mode} />
     </main>
