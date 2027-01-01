@@ -7,6 +7,7 @@ import { api, message, Models } from "@/lib/api";
 import { CramWorkspace } from "./cram";
 import { Exams } from "./desk";
 import { useStudent } from "./student";
+import "./exam-live-board.css";
 
 type Plan = Models["Plan"];
 type Grade = Models["Grade"];

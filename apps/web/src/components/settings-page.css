@@ -755,3 +755,18 @@
   font-size: 13px;
   margin-top: 12px;
 }
+
+/* Same full-route dotted backdrop as the other boards. Keep the reference
+   student ID, paper arrangement, copy, controls and exact settings palette. */
+.shell .desk>main:has(.settings-desk) {
+  background-color: #133c2e;
+  background-image: radial-gradient(#3b6456 1.4px, transparent 1.85px);
+  background-size: 30px 30px;
+}
+.settings-desk :is(button, input, select, summary):focus-visible {
+  outline: 3px solid #214c38;
+  outline-offset: 3px;
+}
+.settings-desk .settings-sheet-footer :is(button):focus-visible {
+  outline-color: #f3d25e;
+}

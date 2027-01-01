@@ -9,6 +9,7 @@ import { Models, Topic } from "@/lib/api";
 import { route, useCourse } from "./desk";
 import { Launcher } from "./assistant";
 import "./learn.css";
+import "./lesson-detail.css";
 
 function Save({ resource }: { resource: string }) {
   const { dashboard, run, busy } = useCourse();
@@ -34,7 +35,7 @@ export function Learn() {
     return topic ? (
       <Studio key={id} topic={topic} />
     ) : (
-      <div className="academic">
+      <div className="academic lesson-board lesson-loading">
         Topic unavailable.{" "}
         <Link className="link" href="/learn">
           View subjects
@@ -237,7 +238,7 @@ function Studio({ topic }: { topic: Topic }) {
   }, [id, run, loadAttempt]);
   if (!lesson)
     return (
-      <div className="academic">
+      <div className="academic lesson-board lesson-loading">
         <WorkspaceHeading icon={HeadingIcon} section="Study / Lesson" title={topic.title} />
         {loadFailed ? (
           <div className="panel lesson-empty">
@@ -249,13 +250,13 @@ function Studio({ topic }: { topic: Topic }) {
       </div>
     );
   const concept = (
-    <section>
+    <section className="lesson-definition">
       <h3>Definition</h3>
       <p>{lesson.definition}</p>
     </section>
   );
   const example = (
-    <section>
+    <section className="lesson-example">
       <h3>Worked example</h3>
       <p>{lesson.example}</p>
       <div className="diagram">
@@ -266,8 +267,8 @@ function Studio({ topic }: { topic: Topic }) {
     </section>
   );
   return (
-    <div className="academic lesson">
-      <div className="row mb-5">
+    <div className="academic lesson lesson-board">
+      <div className="row lesson-breadcrumb">
         <Link href={"/learn?subject=" + topic.subject_id} className="link">
           ← {topic.subject_id} / {active.title}
         </Link>
@@ -276,7 +277,8 @@ function Studio({ topic }: { topic: Topic }) {
         </small>
       </div>
       <div className="reader">
-        <aside className="outlineNav">
+        <aside className="outlineNav lesson-paper" aria-label="Lesson outline">
+          <h2 className="lesson-card-heading">Lesson outline</h2>
           {modules.map((m) => (
             <details key={m.id} open={m.id === active.id}>
               <summary>{m.title}</summary>
@@ -296,11 +298,11 @@ function Studio({ topic }: { topic: Topic }) {
             </details>
           ))}
         </aside>
-        <div className="panel">
+        <div className="panel lesson-notebook lesson-paper">
           <div className="eyebrow">Key term · {lesson.term}</div>
           <h1>{topic.title}</h1>
           <Link
-            className="link"
+            className="link lesson-lab-link"
             href={
               "/lab/" +
               (id.startsWith("01")
@@ -356,7 +358,7 @@ function Studio({ topic }: { topic: Topic }) {
             <p role="status">{feedback}</p>
           </section>
           <button
-            className="btn mt-5"
+            className="btn lesson-complete mt-5"
             disabled={busy}
             onClick={() =>
               run("/progress/" + id, "PUT", { completed: !state.completed })
@@ -366,7 +368,7 @@ function Studio({ topic }: { topic: Topic }) {
             {state.completed ? "Reopen topic" : "Mark complete"}
           </button>
         </div>
-        <aside className="studyTools">
+        <aside className="studyTools lesson-paper" aria-label="Lesson study tools">
           <Launcher />
           <details open>
             <summary>Study tools</summary>

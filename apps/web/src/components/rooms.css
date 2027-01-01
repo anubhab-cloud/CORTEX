@@ -1027,3 +1027,57 @@
   white-space: pre-wrap;
   color: inherit;
 }
+
+/* Align the existing reference room design with the new full study board,
+   retaining its invitation layout, graph, message rail and collaboration UI. */
+.shell .desk > main:has(.rooms-studio) {
+  background-color: #133c2e;
+  background-image: radial-gradient(#77978966 1.2px, transparent 1.4px);
+  background-size: 27px 27px;
+}
+.shell .rooms-studio,
+:root[data-theme="dark"] .shell .rooms-studio {
+  --chalk: #133c2e;
+  --chalk-ink: #f3f6ed;
+  --chalk-dot: #77978966;
+  --chalk-line: #547761;
+  --table-paper: #f3f6ed;
+  --ticket: #f3d25e;
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: clamp(24px,4.3cqw,60px) clamp(17px,4.8cqw,65px) 42px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.rooms-studio .rooms-card { box-shadow: 6px 7px 0 #0a251c; }
+.rooms-studio .rooms-panel:not(.rooms-board) { box-shadow: 4px 5px 0 #0a251c; }
+.rooms-studio .rooms-board {
+  background: #11372b radial-gradient(var(--chalk-dot) 1.2px, transparent 1.4px);
+  background-size: 27px 27px;
+  border: 1px solid var(--chalk-line);
+}
+.rooms-studio .room-sticky-card { background: var(--table-paper); }
+.rooms-studio .room-sticky-card:nth-child(3n) { background: #c9e6a4; }
+.rooms-studio .rooms-status-row { color: #d2dfd2; }
+@media (max-width:640px) {
+  .shell .rooms-studio,
+  :root[data-theme="dark"] .shell .rooms-studio { padding: 22px 16px 36px; }
+}
+/* Chalk sticky notes and paper recap are intentionally light in both themes. */
+:root[data-theme="dark"] .rooms-studio article.room-sticky-card {
+  background: var(--table-paper);
+  color: var(--table-ink);
+}
+:root[data-theme="dark"] .rooms-studio article.room-sticky-card:nth-child(3n + 1) {
+  background: var(--ticket);
+}
+:root[data-theme="dark"] .rooms-studio article.room-sticky-card:nth-child(3n) {
+  background: #c9e6a4;
+}
+:root[data-theme="dark"] .rooms-studio .rooms-panel:not(.rooms-board) article {
+  background: var(--table-paper);
+  color: var(--table-ink);
+}

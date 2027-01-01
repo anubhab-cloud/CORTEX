@@ -43,6 +43,7 @@ for (const width of [1440, 360, 768])
     await button("Continue").click();
     await button("Create workspace").click();
     await expect(page.getByText("Welcome, Mira")).toBeVisible();
+    await page.getByText("Your study records", { exact: true }).click();
     const subject = page.getByRole("link", { name: /^Artificial Intelligence\b/ });
     await expect(subject).toHaveAttribute("href", "/learn?subject=AI101");
     await subject.click();
@@ -126,8 +127,10 @@ for (const width of [1440, 360, 768])
     await expect(completion).toBeVisible();
     await expect(completion).toHaveAttribute("value", "1");
     await expect(completion).toHaveAttribute("max", "17");
-    await expect(page.getByText("1 of 17 topics complete · 6%", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^1 of 17 topics complete\./)).toBeVisible();
+    await page.getByText("Your study records", { exact: true }).click();
     await expect(page.getByText(/BFS\) · Difficult/)).toBeVisible();
+    await page.getByText("Your study records", { exact: true }).click();
     await shot("dashboard");
     await page.getByText("Resume lesson").click();
     await expect(page.getByLabel("Personal note")).toHaveValue(

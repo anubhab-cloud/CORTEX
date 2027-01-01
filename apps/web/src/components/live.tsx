@@ -11,6 +11,7 @@ import { useStudent } from "./student";
 import { VoiceMound, GlyphField } from "./voice-mound";
 import { StudyArt } from "./study-art";
 import { BrowserDictation } from "./browser-dictation";
+import "./exam-live-board.css";
 type Language = Models["Consent"]["language"];
 type LiveMessage = {
   setupComplete?: object;
@@ -316,7 +317,7 @@ export function LiveStudio() {
     );
   }
   return (
-    <div className="content live-center">
+    <div className="content live-center live-studio-board">
       <WorkspaceHeading icon={HeadingIcon} section="Tools / Media" title="Live studio" description="Dictate a study question, review private PDFs and explore media tools."/>
       <article className="live-speech-stack">
         <section className="voice-mound browser-voice-panel" aria-label="Browser dictation">

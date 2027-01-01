@@ -1,0 +1,319 @@
+/* Exam and Live Studio follow the Workspace/Learn noticeboard. Scoped to the
+   two route roots; no global theme, provider, document, or print overrides. */
+@font-face {
+  font-family: "Exam media handwriting";
+  src: url("/fonts/caveat/Caveat_700Bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@media screen {
+  .content:is(.exam-center,.live-studio-board) {
+    --board: #133c2e;
+    --chalk: #f3f6ed;
+    --card: #f3f6ed;
+    --yellow: #f3d25e;
+    --lime: #c9e6a4;
+    --coral: #fe9a7a;
+    --ink: #16231c;
+    --muted: #485a4c;
+    --paper: #f3f6ed;
+    --surface: #fffefb;
+    --surface-soft: #e5ebdd;
+    --accent: #3b694b;
+    --accent-strong: #214b37;
+    --accent-soft: #c9e6a4;
+    --accent-button: #16231c;
+    --teal: #214b37;
+    --line: #899d8d;
+    --dark: #0a251c;
+    --shadow: 6px 7px 0 #0a251c;
+    --error-bg: #fed8cf;
+    --error-border: #a54b3b;
+    --error-text: #8b2519;
+    --board-script: "Exam media handwriting", "Segoe Print", cursive;
+    color: var(--ink);
+    color-scheme: light;
+    background-color: var(--board);
+    background-image: radial-gradient(#769e8a71 1.1px, transparent 1.4px);
+    background-size: 27px 27px;
+    max-width: none;
+    width: 100%;
+    min-height: calc(100dvh - 100px);
+    margin: 0;
+    padding: clamp(24px,3.4cqw,48px) clamp(18px,3.4cqw,48px) 44px;
+    overflow-wrap: anywhere;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) > * {
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .workspace-heading {
+    align-items: flex-start;
+    gap: 17px;
+    border: 0;
+    padding: 0;
+    margin-bottom: 29px;
+    color: var(--chalk);
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .workspace-heading-icon {
+    background: var(--yellow);
+    color: var(--ink);
+    box-shadow: 4px 5px 0 var(--dark);
+    border: 0;
+    border-radius: 10px;
+    width: 53px;
+    height: 53px;
+    transform: rotate(-2deg);
+    margin-top: 13px;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .workspace-heading .eyebrow {
+    color: var(--chalk);
+    font: 600 13px/1.5 "DM Sans Variable", system-ui, sans-serif;
+    letter-spacing: .04em;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .workspace-heading h1 {
+    font: 700 clamp(42px,5.5cqw,76px)/1.07 var(--board-script);
+    letter-spacing: 0;
+    color: var(--chalk);
+    margin: 3px 0 7px;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .workspace-heading p {
+    color: var(--chalk);
+    font-size: 16px;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) > section,
+  .shell .live-studio-board .live-speech-stack > .browser-voice-panel,
+  .shell .live-studio-board .live-speech-stack > .live-provider {
+    border: 0;
+    border-radius: 0;
+    padding: clamp(17px,2.6cqw,29px);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 8px 9px 0 var(--dark);
+    margin-block: 26px;
+    min-width: 0;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) > section:first-of-type {margin-top: 0;}
+  .shell .content:is(.exam-center,.live-studio-board) h2 {
+    font: 700 clamp(31px,3.5cqw,44px)/1.1 var(--board-script);
+    letter-spacing: 0;
+    margin: 0 0 12px;
+    color: var(--ink);
+  }
+  .shell .content:is(.exam-center,.live-studio-board) > section > h3 {
+    margin: 15px 0 12px;
+    color: var(--ink);
+  }
+  .shell .content:is(.exam-center,.live-studio-board) :is(p,label,small,summary) {
+    overflow-wrap: anywhere;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) :is(.field,input[type="file"],textarea,select) {
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #fffefb;
+    color: var(--ink);
+    max-width: 100%;
+    min-height: 44px;
+    box-shadow: none;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .field::placeholder {color:#626963}
+  .shell .content:is(.exam-center,.live-studio-board) .btn,
+  :root[data-theme="dark"] .shell .content:is(.exam-center,.live-studio-board) .btn:not(.secondary) {
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    color: white;
+    border-radius: 999px;
+    min-height: 44px;
+    font-size: 15px;
+    box-shadow: none;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .btn.secondary,
+  :root[data-theme="dark"] .shell .content:is(.exam-center,.live-studio-board) .btn.secondary {
+    background: #fdfae9;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .btn:not(:disabled):hover {
+    background: #315546;
+    border-color: #315546;
+    color: #fff;
+    box-shadow: 3px 4px 0 #0a251c;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) .btn:disabled {opacity:.62}
+  .shell .content:is(.exam-center,.live-studio-board) :focus-visible {
+    outline: 3px solid #2852a4;
+    outline-offset: 3px;
+  }
+  .shell .content:is(.exam-center,.live-studio-board) > :is(p,div)[role="alert"],
+  .shell .content:is(.exam-center,.live-studio-board) [role="alert"] {
+    background: #fed8cf;
+    color: #8b2519;
+    border: 1px solid #a54b3b;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .shell .exam-center .cram-workspace {
+    padding: clamp(14px,2.5cqw,27px);
+  }
+  .shell .exam-center .cram-workspace .cram-intro {
+    background: var(--yellow);
+    padding: clamp(15px,2.3cqw,24px);
+    border: 0;
+    border-radius: 0;
+    box-shadow: 5px 6px 0 var(--dark);
+    gap: 15px;
+    margin-bottom: 24px;
+  }
+  .shell .exam-center .cram-workspace .cram-intro h2 {
+    font: 700 clamp(32px,4cqw,52px)/1.05 var(--board-script);
+    color: var(--ink);
+    letter-spacing: 0;
+    margin: 5px 0 7px;
+  }
+  .shell .exam-center .cram-workspace .cram-intro p,
+  .shell .exam-center .cram-workspace .cram-eyebrow,
+  .shell .exam-center .cram-workspace .cram-steps {color: var(--ink)}
+  .shell .exam-center .cram-workspace .cram-steps {
+    padding: 10px 13px;
+    border-left: 2px dashed #685a24;
+    font-size: 13px;
+  }
+  .shell .exam-center .cram-workspace .cram-steps b {color:var(--ink)}
+  .shell .exam-center .cram-workspace .cram-subject-form {
+    padding: 17px;
+    background: var(--lime);
+    border: 1px solid var(--ink);
+    margin-bottom: 17px;
+  }
+  .shell .exam-center .cram-workspace .cram-materials {background:#fffefb;border:1px solid var(--ink);border-radius:0;padding:17px}
+  .shell .exam-center .cram-workspace .cram-materials > summary {
+    font-weight:700;border-bottom:2px dashed var(--line);padding-bottom:10px;
+  }
+  .shell .exam-center .cram-workspace .cram-materials:not([open])>summary {border-bottom:0;padding-bottom:0}
+  .shell .exam-center .cram-workspace .cram-drop {
+    background: var(--paper);border:2px dashed var(--accent-strong);border-radius:6px;
+  }
+  .shell .exam-center .cram-workspace .cram-source-list >li {
+    border:1px solid var(--line);border-radius:5px;background:var(--paper);
+  }
+  .shell .exam-center .cram-workspace #personal-revision-sheet > h3 {
+    font:700 clamp(29px,3.2cqw,38px)/1.1 var(--board-script);
+    letter-spacing:0;color:var(--ink);margin:25px 0 10px;
+  }
+  .shell .exam-center .night-status-row {
+    background: var(--lime); color:var(--ink);border:1px solid var(--ink);border-radius:5px;
+  }
+  .shell .exam-center :is(.night-plan-form,.night-answer-form,.night-ranking,.night-notebook) {
+    background:var(--card);border:1px solid var(--ink);border-radius:0;padding:clamp(12px,2cqw,20px);
+    box-shadow:4px 5px 0 #0a251c35;
+  }
+  .shell .exam-center .night-plan-form {background: #e5ebdd}
+  .shell .exam-center .night-answer-form {background: #fffefb}
+  .shell .exam-center :is(.night-ranking,.night-notebook) {background:#fffefb}
+  .shell .exam-center .night-badge[data-priority="high"] {
+    background: var(--yellow);border-color:var(--ink);color:var(--ink)
+  }
+  .shell .exam-center .night-time {
+    border:1px solid var(--ink);border-radius:999px;
+    min-height:44px;color:var(--ink);background:#fffefb;
+  }
+  .shell .exam-center .night-time[aria-pressed="true"] {
+    border:2px solid var(--ink);background:var(--yellow);color:var(--ink);
+  }
+  .shell .exam-center .night-rank-number {color:var(--ink)}
+  .shell .exam-center .night-ranked-list > li {border-top:2px dashed var(--line)}
+  .shell .exam-center .night-note {background:var(--paper);border-color:var(--line)}
+  .shell .exam-center fieldset > label {
+    background: #fffefb;
+    border:1px solid var(--line);
+    border-radius:6px;
+  }
+  .shell .exam-center fieldset > label:has(input:checked) {
+    border-color:var(--ink);background:var(--lime);
+  }
+  .shell .exam-center > section:not(.cram-workspace) > :is(h2,h3):first-child {
+    border-bottom:2px dashed var(--line);padding-bottom:9px;
+  }
+  .shell .exam-center > section:has(> h3 > .study-glyph) {
+    background:var(--lime);border-radius:12px;
+  }
+
+  /* Live studio captures/reviews in one real form, without changing consent. */
+  .shell .live-studio-board .live-speech-stack {
+    background:transparent;
+    padding:0;
+    box-shadow:none;
+    display:grid;
+    gap:22px;
+    margin-block:0;
+  }
+  .shell .live-studio-board .live-speech-stack > .browser-voice-panel {margin:0}
+  .shell .live-studio-board .live-speech-stack > .live-provider {margin:0;background:var(--lime);padding:0 clamp(15px,2.6cqw,25px)}
+  .shell .live-studio-board .browser-voice-panel .browser-voice-header {
+    background:var(--yellow);
+    border:0;
+    padding:14px 16px;
+    margin:0 0 3px;
+    box-shadow:4px 5px 0 var(--dark);
+  }
+  .shell .live-studio-board .voice-heading-art {background:var(--paper);border:1px solid var(--ink);border-radius:9px;}
+  .shell .live-studio-board .browser-voice-panel .voice-heading-title strong {
+    font:700 clamp(30px,3.3cqw,41px)/1.12 var(--board-script);
+    letter-spacing:0;
+  }
+  .shell .live-studio-board .browser-voice-header .voice-mound-state {
+    border:1px solid var(--ink);background:#fdfae9;color:var(--ink)
+  }
+  .shell .live-studio-board .browser-draft-glyph {
+    background:var(--lime);border:1px solid var(--ink);border-radius:6px
+  }
+  .shell .live-studio-board .browser-draft-field textarea {background:#fffefb}
+  .shell .live-studio-board .browser-voice-actions {
+    border-top:2px dashed var(--line)
+  }
+  .shell .live-studio-board .browser-voice-actions>a {
+    border-radius:999px;background:var(--ink);color:white!important;box-shadow:none;margin:0;
+  }
+  .shell .live-studio-board .live-provider > summary {
+    color:var(--ink);font-weight:700;font-size:16px;min-height:62px;
+  }
+  .shell .live-studio-board .live-provider-state {
+    background:#fdfae9;padding:4px 9px;border:1px solid var(--ink);border-radius:999px;color:var(--ink)
+  }
+  .shell .live-studio-board .live-provider-body {border-top:2px dashed var(--line)}
+  .shell .live-studio-board .voice-mound {border:1px solid var(--ink);border-radius:6px}
+  .shell .live-studio-board .browser-voice-panel .dictation-studio.browser-dictation .dictation-start:enabled {
+    background:var(--ink);border-color:var(--ink);color:white;box-shadow:none;border-radius:14px;
+  }
+  .shell .live-studio-board > section > h2 {border-bottom:2px dashed var(--line);padding-bottom:9px}
+  .shell .live-studio-board > section#documents {
+    background:var(--card);border-radius:0;
+  }
+  .shell .live-studio-board #documents form {
+    background:var(--lime);padding:16px;border:1px solid var(--ink);
+  }
+  .shell .live-studio-board #documents article {
+    background:#fffefb;border:1px solid var(--line);border-radius:0;box-shadow:4px 5px 0 #0a251c35;
+  }
+
+  @container (max-width: 650px) {
+    .content:is(.exam-center,.live-studio-board) {padding:23px 16px 30px}
+    .shell .content:is(.exam-center,.live-studio-board) > section,
+    .shell .live-studio-board .live-speech-stack > .browser-voice-panel {
+      margin-block: 20px;
+      padding: 15px;
+      box-shadow:5px 6px 0 var(--dark);
+    }
+    .shell .content:is(.exam-center,.live-studio-board) .workspace-heading {gap:11px;margin-bottom:24px}
+    .shell .content:is(.exam-center,.live-studio-board) .workspace-heading h1 {font-size:clamp(39px,9.5vw,50px)}
+    .shell .content:is(.exam-center,.live-studio-board) .workspace-heading p {font-size:14px}
+    .shell .content:is(.exam-center,.live-studio-board) .workspace-heading-icon {width:43px;height:43px;box-shadow:3px 4px 0 var(--dark)}
+    .shell .exam-center .cram-workspace {padding:13px}
+    .shell .exam-center .cram-workspace .cram-subject-form {padding:13px}
+    .shell .exam-center .cram-workspace .cram-materials {padding:11px}
+    .shell .exam-center .cram-workspace .cram-steps {border-left:0;border-top:2px dashed #685a24;padding:9px 0 0}
+    .shell .live-studio-board .live-speech-stack > .live-provider {box-shadow:5px 6px 0 var(--dark)}
+    .shell .live-studio-board .browser-voice-panel .browser-voice-header {padding:11px}
+  }
+}

@@ -13,6 +13,7 @@ import {
 import dynamic from "next/dynamic";
 import { ids } from "@/lib/sections";
 import "./assistant.css";
+import "./assistant-reference.css";
 
 const Session = createContext({
   draft: "",

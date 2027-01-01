@@ -1,0 +1,401 @@
+@font-face {
+  font-family: "Evaluation chalk";
+  src: url("/fonts/caveat/Caveat_700Bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+/* Same scoped study-board surface as the new Learn and Workspace pages. */
+.shell .desk > main:has(.evaluation-board) {
+  background-color: #133c2e;
+  background-image: radial-gradient(#77978966 1.2px, transparent 1.4px);
+  background-size: 27px 27px;
+}
+.evaluation-board {
+  --eval-forest: #133c2e;
+  --eval-ink: #17271e;
+  --eval-cream: #f3f6ed;
+  --eval-yellow: #f3d25e;
+  --eval-lime: #c9e6a4;
+  --eval-coral: #f6cbc0;
+  --eval-shadow: #0a251c;
+  --eval-line: #bdcabc;
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: clamp(25px, 4.3cqw, 60px) clamp(18px, 4.8cqw, 65px) 45px;
+  color: var(--eval-cream);
+  overflow-wrap: anywhere;
+}
+.evaluation-board .evaluation-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 18px;
+  margin: 0 0 clamp(24px, 3.2cqw, 40px);
+}
+.evaluation-heading .evaluation-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eval-cream);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0 0 7px;
+}
+.evaluation-heading h1 {
+  font:
+    700 clamp(46px, 6.7cqw, 90px)/1.02 "Evaluation chalk",
+    cursive;
+  margin: 0;
+  color: var(--eval-cream);
+}
+.evaluation-heading .evaluation-description {
+  color: var(--eval-cream);
+  line-height: 1.5;
+  margin: 5px 0 0;
+  font-size: clamp(15px, 1.5cqw, 20px);
+  max-width: 680px;
+}
+.evaluation-provider {
+  padding: 13px 16px;
+  border: 1.5px solid var(--eval-cream);
+  border-radius: 10px;
+  display: grid;
+  gap: 2px;
+  min-width: min(100%, 155px);
+}
+.evaluation-provider small {
+  font-size: 10px;
+  color: var(--eval-cream);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.evaluation-provider strong {
+  font-size: 21px;
+  color: var(--eval-yellow);
+  text-transform: capitalize;
+}
+.evaluation-provider span {
+  font-size: 12px;
+}
+.evaluation-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.evaluation-board article.evaluation-card {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(16px, 2.2cqw, 27px);
+  border: 1px solid #d9e2d1;
+  background: var(--eval-cream);
+  color: var(--eval-ink);
+  border-radius: 12px;
+  box-shadow: 5px 6px 0 var(--eval-shadow);
+}
+.evaluation-card p,
+.evaluation-card li,
+.evaluation-card dt,
+.evaluation-card dd {
+  color: var(--eval-ink);
+}
+.evaluation-card .evaluation-card-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.evaluation-card-heading > div {
+  min-width: 0;
+}
+.evaluation-card h2 {
+  margin: 0;
+  font:
+    700 clamp(28px, 3.4cqw, 40px)/1.05 "Evaluation chalk",
+    cursive;
+  color: var(--eval-ink);
+}
+.evaluation-label {
+  font:
+    700 10px/1.3 ui-monospace,
+    SFMono-Regular,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #415448;
+}
+.evaluation-icon {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  border: 1.5px solid var(--eval-ink);
+  border-radius: 9px;
+  color: var(--eval-ink);
+  box-shadow: 2px 2px 0 var(--eval-ink);
+}
+.evaluation-yellow {
+  background: var(--eval-yellow);
+}
+.evaluation-lime {
+  background: var(--eval-lime);
+}
+.evaluation-coral {
+  background: var(--eval-coral);
+}
+.evaluation-board .btn.evaluation-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--eval-ink);
+  background: var(--eval-yellow);
+  border: 1.5px solid var(--eval-ink);
+  border-radius: 8px;
+  font-weight: 750;
+  box-shadow: 3px 3px 0 var(--eval-ink);
+  margin: 8px 0;
+}
+.evaluation-board .btn.evaluation-run:hover:not(:disabled) {
+  background: #ffe18b;
+  color: var(--eval-ink);
+}
+.evaluation-board .btn.evaluation-run:disabled {
+  opacity: 0.75;
+  box-shadow: none;
+}
+.evaluation-board .evaluation-card .link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #215438;
+  font-weight: 650;
+  margin: 5px 0;
+}
+.evaluation-result-totals {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  border-top: 1px solid var(--eval-line);
+  padding: 12px 0 0;
+  margin: 12px 0;
+}
+.evaluation-result-totals > span {
+  flex: 1 1 0;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  background: #e5ece0;
+  color: var(--eval-ink);
+  padding: 8px;
+  border: 1px solid #c8d5c4;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.evaluation-result-totals b {
+  font-size: clamp(20px, 2.9cqw, 32px);
+  line-height: 1.2;
+}
+.evaluation-result-totals .evaluation-result-pass {
+  background: var(--eval-lime);
+}
+.evaluation-result-totals .evaluation-result-fail {
+  background: var(--eval-coral);
+}
+.evaluation-card details {
+  border: 1px solid var(--eval-line);
+  background: #fafcf7;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.evaluation-card details summary {
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--eval-ink);
+  font-weight: 650;
+}
+.evaluation-card details summary::before {
+  content: "›";
+  font-size: 20px;
+  line-height: 1;
+}
+.evaluation-card details[open] summary::before {
+  transform: rotate(90deg);
+}
+.evaluation-card details summary span {
+  margin-left: auto;
+  color: #415448;
+  font-size: 12px;
+  font-weight: 500;
+}
+.evaluation-card details ul {
+  padding: 0 12px 12px;
+}
+.evaluation-card details li {
+  list-style: none;
+  border-top: 1px solid var(--eval-line);
+  padding: 8px 0 0;
+}
+.evaluation-card details li p {
+  margin: 0.22rem 0;
+  font-size: 13px;
+}
+.evaluation-card .evaluation-case-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #e1e9dc;
+  font-weight: 700;
+}
+.evaluation-card .evaluation-case-status[data-result="pass"] {
+  background: var(--eval-lime);
+}
+.evaluation-card .evaluation-case-status[data-result="fail"] {
+  background: var(--eval-coral);
+}
+.evaluation-benchmark-time {
+  display: grid;
+  gap: 3px;
+  margin: 15px 0;
+  padding: 14px;
+  background: var(--eval-lime);
+  border: 1.5px solid var(--eval-ink);
+  border-radius: 9px;
+}
+.evaluation-benchmark-time strong {
+  font-size: clamp(28px, 4cqw, 43px);
+  line-height: 1.1;
+}
+.evaluation-benchmark-time span {
+  font-size: 13px;
+}
+.evaluation-benchmark-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.evaluation-benchmark-list p {
+  padding: 8px 10px;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--eval-line);
+}
+.evaluation-metric-title {
+  font-weight: 750;
+  font-size: clamp(18px, 2cqw, 25px);
+  margin: 15px 0 6px;
+}
+.evaluation-language-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0 0;
+}
+.evaluation-language-chips span {
+  background: #e3ebdc;
+  color: var(--eval-ink);
+  padding: 6px 10px;
+  border: 1px solid var(--eval-line);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.evaluation-metrics {
+  margin: 10px 0;
+}
+.evaluation-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 7px 0;
+  gap: 8px;
+  border-bottom: 1px solid var(--eval-line);
+  font-size: 13px;
+}
+.evaluation-metric dd {
+  font-weight: 650;
+  text-align: right;
+}
+.evaluation-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--eval-cream);
+  margin: 25px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #a1b5a5;
+  font-size: 13px;
+}
+.evaluation-board .evaluation-status {
+  color: var(--eval-cream);
+}
+.evaluation-status svg {
+  flex: none;
+}
+.evaluation-board :focus-visible {
+  outline: 3px solid var(--eval-yellow);
+  outline-offset: 3px;
+}
+.evaluation-card :focus-visible {
+  outline-color: #2b5b3f;
+}
+.evaluation-card [role="alert"] {
+  color: #812c21;
+}
+@container (max-width:850px) {
+  .evaluation-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .evaluation-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .evaluation-board {
+    padding: 22px 16px 36px;
+  }
+  .evaluation-card .evaluation-card-heading {
+    gap: 9px;
+  }
+  .evaluation-card .evaluation-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .evaluation-provider {
+    width: 100%;
+  }
+}
+
+/* The outer application header is sticky; this board's heading is not. */
+.shell .evaluation-board .evaluation-heading,
+:root[data-theme="dark"] .shell .evaluation-board .evaluation-heading {
+  position: static;
+  z-index: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+:root[data-theme="dark"] .evaluation-board article.evaluation-card {
+  background: var(--eval-cream);
+  color: var(--eval-ink);
+}
