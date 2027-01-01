@@ -268,15 +268,7 @@ export default function Home() {
           </div>
         </section>
         <section id="feedback-preview" aria-label="Try answer feedback">
-          <div className="wrap split feedback-preview">
-            <div>
-              <div className="eyebrow">04 / Answer feedback</div>
-              <h2>Make every answer <em>count.</em></h2>
-              <p>Tell CORTEX which explanations are useful. Try dragging the smile or selecting a rating. This is an interactive preview; ratings here are never saved.</p>
-              <Link className="sheet-action" href="/assistant">Try the assistant <ArrowRight size={17} aria-hidden="true"/></Link>
-            </div>
-            <FeedbackSliderDemo />
-          </div>
+          <FeedbackSliderDemo />
         </section>
         <section>
           <div className="wrap split ready-section">

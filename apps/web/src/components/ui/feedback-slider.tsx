@@ -15,6 +15,7 @@ const marks = [
     note: "BAD",
     background: "#fc7359",
     ink: "#790b02",
+    noteColor: "#e33719",
     track: "#fc5b3e",
     width: 56,
     height: 56,
@@ -28,6 +29,7 @@ const marks = [
     note: "NOT BAD",
     background: "#dfa342",
     ink: "#482103",
+    noteColor: "#b37716",
     track: "#b07615",
     width: 100,
     height: 20,
@@ -41,6 +43,7 @@ const marks = [
     note: "GOOD",
     background: "#9fbe59",
     ink: "#0b2b03",
+    noteColor: "#6e901d",
     track: "#698b1b",
     width: 120,
     height: 120,
@@ -114,146 +117,140 @@ export function FeedbackSlider({
 
   return (
     <motion.fieldset
-      className="answer-rating expressive-rating"
+      className={`answer-rating expressive-rating${demo ? " answer-rating--demo" : ""}`}
       initial={false}
       animate={{ backgroundColor: mark.background, color: mark.ink }}
       transition={transition}
     >
       <legend className="sr-only">How useful was this answer?</legend>
-      <div className="answer-rating__heading">How useful was this answer?</div>
-      <svg
-        className="answer-rating__face"
-        viewBox="0 0 400 192"
-        aria-hidden="true"
-      >
-        {[0, 1].map((i) => (
-          <motion.rect
-            key={i}
-            initial={false}
-            animate={{
-              x: i === 0 ? 184 - mark.width : 216,
-              y: 78 - mark.height / 2,
-              width: mark.width,
-              height: mark.height,
-              rx: mark.radius,
-              fill: mark.ink,
-            }}
-            transition={transition}
-          />
-        ))}
-        <motion.g
-          initial={false}
-          style={{ transformOrigin: "200px 159px" }}
-          animate={{ rotate: mark.rotate }}
-          transition={transition}
-        >
-          <motion.path
-            d="M180 150 Q200 172 220 150"
-            animate={{ stroke: mark.ink }}
-            transition={transition}
-            fill="none"
-            strokeWidth="6"
-            strokeLinecap="round"
-          />
-        </motion.g>
-      </svg>
-      <div className="answer-rating__verdict" aria-hidden="true">
-        <motion.div
-          className="answer-rating__slides"
-          initial={false}
-          animate={{ x: `${index * -100}%` }}
-          transition={transition}
-        >
-          {marks.map((item) => (
-            <span key={item.note} style={{ color: item.ink }}>
-              {item.note}
-            </span>
-          ))}
-        </motion.div>
-      </div>
-      <div className="answer-rating__rail">
-        <div
-          className="answer-rating__drag"
-          aria-hidden="true"
-          onPointerDown={(event) => {
-            if (lock.current || !event.isPrimary || event.button !== 0) return;
-            pointer.current = event.pointerId;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setDrag(stopAt(event));
-          }}
-          onPointerMove={(event) => {
-            if (pointer.current === event.pointerId) setDrag(stopAt(event));
-          }}
-          onPointerUp={(event) => {
-            if (pointer.current !== event.pointerId) return;
-            pointer.current = null;
-            setDrag(null);
-            void select(marks[stopAt(event)].value);
-          }}
-          onPointerCancel={() => {
-            pointer.current = null;
-            setDrag(null);
-          }}
-          onLostPointerCapture={() => {
-            pointer.current = null;
-            setDrag(null);
-          }}
-        >
-          <div className="answer-rating__line">
-            <motion.div
-              className="answer-rating__track"
-              initial={false}
-              animate={{ backgroundColor: mark.track }}
-              transition={transition}
-            />
-            {marks.map((item, i) => (
-              <motion.span
-                key={item.note}
-                className="answer-rating__dot"
+      <div className="answer-rating__stack">
+        <div className="answer-rating__heading">
+          How useful was
+          <br />
+          this answer?
+        </div>
+        <div className="answer-rating__face" aria-hidden="true">
+          <div className="answer-rating__eyes">
+            {[0, 1].map((i) => (
+              <motion.div
+                key={i}
                 initial={false}
-                style={{ left: `${i * 50}%` }}
-                animate={{ backgroundColor: mark.track, borderColor: mark.ink }}
+                animate={{
+                  width: mark.width,
+                  height: mark.height,
+                  borderRadius: mark.radius,
+                  backgroundColor: mark.ink,
+                }}
                 transition={transition}
               />
             ))}
-            <motion.span
-              className="answer-rating__thumb"
-              initial={false}
-              animate={{ left: `${index * 50}%`, backgroundColor: mark.ink }}
-              transition={transition}
-            >
-              <motion.span
+          </div>
+          <motion.div
+            className="answer-rating__mouth"
+            initial={false}
+            animate={{ rotate: mark.rotate }}
+            transition={transition}
+          >
+            <Smile color={mark.ink} />
+          </motion.div>
+        </div>
+        <div className="answer-rating__verdict" aria-hidden="true">
+          <motion.div
+            className="answer-rating__slides"
+            initial={false}
+            animate={{ x: `${index * -100}%` }}
+            transition={transition}
+          >
+            {marks.map((item) => (
+              <span key={item.note} style={{ color: item.noteColor }}>
+                {item.note}
+              </span>
+            ))}
+          </motion.div>
+        </div>
+        <div className="answer-rating__rail">
+          <div
+            className="answer-rating__drag"
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              if (lock.current || !event.isPrimary || event.button !== 0)
+                return;
+              pointer.current = event.pointerId;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setDrag(stopAt(event));
+            }}
+            onPointerMove={(event) => {
+              if (pointer.current === event.pointerId) setDrag(stopAt(event));
+            }}
+            onPointerUp={(event) => {
+              if (pointer.current !== event.pointerId) return;
+              pointer.current = null;
+              setDrag(null);
+              void select(marks[stopAt(event)].value);
+            }}
+            onPointerCancel={() => {
+              pointer.current = null;
+              setDrag(null);
+            }}
+            onLostPointerCapture={() => {
+              pointer.current = null;
+              setDrag(null);
+            }}
+          >
+            <div className="answer-rating__line">
+              <motion.div
+                className="answer-rating__track"
                 initial={false}
-                animate={{ rotate: mark.rotate }}
+                animate={{ backgroundColor: mark.track }}
+                transition={transition}
+              />
+              {marks.map((item, i) => (
+                <motion.span
+                  key={item.note}
+                  className="answer-rating__dot"
+                  initial={false}
+                  style={{ left: `${i * 50}%` }}
+                  animate={{ backgroundColor: mark.track }}
+                  transition={transition}
+                />
+              ))}
+              <motion.span
+                className="answer-rating__thumb"
+                initial={false}
+                animate={{ left: `${index * 50}%`, backgroundColor: mark.ink }}
                 transition={transition}
               >
-                <Smile color={mark.background} />
+                <motion.span
+                  initial={false}
+                  animate={{ rotate: mark.rotate }}
+                  transition={transition}
+                >
+                  <Smile color={mark.background} />
+                </motion.span>
               </motion.span>
-            </motion.span>
+            </div>
           </div>
-        </div>
-        <div className="answer-rating__choices">
-          {marks.map((item) => (
-            <label
-              className="answer-rating__option"
-              key={item.note}
-              data-active={shown === item.value}
-            >
-              <input
-                type="radio"
-                name={id}
-                value={item.value ?? "none"}
-                checked={shown === item.value}
-                aria-label={item.accessible}
-                aria-disabled={!!draft}
-                onChange={() => void select(item.value)}
-              />
-              <span>{item.label}</span>
-              {item.value === null && (
-                <small>{demo ? "Preview" : "Clear rating"}</small>
-              )}
-            </label>
-          ))}
+          <div className="answer-rating__choices">
+            {marks.map((item) => (
+              <label
+                className="answer-rating__option"
+                key={item.note}
+                data-active={shown === item.value}
+              >
+                <input
+                  type="radio"
+                  name={id}
+                  value={item.value ?? "none"}
+                  checked={shown === item.value}
+                  aria-label={item.accessible}
+                  aria-disabled={!!draft}
+                  onChange={() => void select(item.value)}
+                />
+                <span>{item.label}</span>
+                {item.value === null && !demo && <small>Clear rating</small>}
+              </label>
+            ))}
+          </div>
         </div>
       </div>
       <span className="answer-rating__status" role="status">

@@ -111,6 +111,17 @@ test("public landing demo morphs the original faces with pointer drag and never 
     name: "How useful was this answer?",
   });
   await feedback.scrollIntoViewIfNeeded();
+  const panel = (await feedback.boundingBox())!;
+  const centered = (await feedback
+    .locator(".answer-rating__stack")
+    .boundingBox())!;
+  expect(centered.x + centered.width / 2).toBeCloseTo(
+    panel.x + panel.width / 2,
+    0,
+  );
+  expect(centered.x + centered.width).toBeLessThanOrEqual(
+    panel.x + panel.width,
+  );
   await expect(
     feedback.getByRole("radio", { name: "Not helpful" }),
   ).toBeChecked();
@@ -143,4 +154,43 @@ test("public landing demo morphs the original faces with pointer drag and never 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+test("feedback preview matches the original full-width 700px canvas and centered stack", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Try answer feedback" });
+  const feedback = section.getByRole("group", {
+    name: "How useful was this answer?",
+  });
+  await feedback.scrollIntoViewIfNeeded();
+  const canvas = (await feedback.boundingBox())!;
+  const viewport = await page.evaluate(
+    () => document.documentElement.clientWidth,
+  );
+  expect(canvas.x).toBeCloseTo(0, 0);
+  expect(canvas.width).toBeCloseTo(viewport, 0);
+  expect(canvas.height).toBeGreaterThanOrEqual(700);
+  const stack = (await feedback
+    .locator(".answer-rating__stack")
+    .boundingBox())!;
+  expect(stack.width).toBeCloseTo(400, 0);
+  expect(stack.x + stack.width / 2).toBeCloseTo(canvas.x + canvas.width / 2, 0);
+  await expect(feedback).toHaveCSS("background-color", "rgb(252, 115, 89)");
+  await expect(
+    feedback.locator(".answer-rating__eyes > div").first(),
+  ).toHaveCSS("width", "56px");
+  await expect(
+    feedback.locator(".answer-rating__slides > span").first(),
+  ).toHaveCSS("font-size", "72px");
+  await expect(
+    feedback.locator(".answer-rating__slides > span").first(),
+  ).toHaveCSS("color", "rgb(227, 55, 25)");
+  await feedback.screenshot({
+    path: test.info().outputPath("demo-fullwidth-bad.png"),
+    animations: "disabled",
+  });
 });

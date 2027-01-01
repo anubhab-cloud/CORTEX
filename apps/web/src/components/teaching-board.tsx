@@ -62,16 +62,30 @@ export function TeachingBoard({
     }
   }
   return (
-    <section className="space-y-4">
-      <h2>Teaching board</h2>
-      <p>
+    <section className="space-y-4 room-board-content">
+      <div className="room-board-heading">
+        <h2>Teaching board</h2>
+        <span>{items.length} cards</span>
+      </div>
+      <p className="room-board-caption">
         Arrange discussion notes and verified graph inputs. Graph traces come
         from the lab engine.
       </p>
       {error && <p role="alert">{error}</p>}
-      <div className="grid gap-3">
+      <div className="room-board-cards" data-empty={items.length === 0}>
         {items.map((item, index) => (
-          <article key={item.id} className="rounded-xl border p-4 break-words">
+          <article key={item.id} className="room-sticky-card break-words">
+            <div className="room-sticky-index">
+              <span>
+                {String(index + 1).padStart(2, "0")} /{" "}
+                {item.card.type === "note"
+                  ? "Note"
+                  : item.card.type === "graph"
+                    ? "Graph"
+                    : "Practice"}
+              </span>
+              <span aria-hidden="true">✳</span>
+            </div>
             {item.card.type === "note" ? (
               editing?.id === item.id ? (
                 <form
@@ -226,7 +240,11 @@ export function TeachingBoard({
           </article>
         ))}
       </div>
-      {items.length === 0 && <p>The board is empty.</p>}
+      {items.length === 0 && (
+        <p className="room-empty-board">
+          The board is empty. Pin your first note below.
+        </p>
+      )}
       {host && (
         <form
           className="grid gap-2"
@@ -335,12 +353,13 @@ export function TeachingBoard({
         </button>
       )}
       <form
-        className="grid gap-2"
+        className="grid gap-2 room-note-form"
         onSubmit={(e) => {
           e.preventDefault();
           void add({ type: "note", content: note });
         }}
       >
+        <h3>Add a card</h3>
         <label>
           Teaching note
           <textarea
