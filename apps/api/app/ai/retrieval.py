@@ -257,6 +257,61 @@ def normalized_terms(value: str) -> set[str]:
     }
 
 
+def relevant_concept_hits(query: str, hits: list[Source]) -> list[Source]:
+    """Abstain when lexical retrieval only matched a generic part of a concept.
+
+    Do not change rank scores or named-topic retrieval. For an unpinned English
+    concept, consider substantive query vocabulary across each candidate topic,
+    not incidental matches such as "search" in "binary search tree".
+    """
+    if not query.isascii():
+        return hits
+    conversational = {
+        "make",
+        "useful",
+        "two",
+        "different",
+        "help",
+        "tell",
+        "detail",
+        "detailed",
+        "good",
+        "better",
+        "understand",
+        "learning",
+        "learn",
+        "about",
+        "explain",
+        "step",
+        "step-by-step",
+        "study",
+        "quick",
+        "quickly",
+        "short",
+        "brief",
+        "basic",
+        "basics",
+        "simply",
+        "ai",
+        "concept",
+        "concepts",
+        "mean",
+        "meanings",
+        "really",
+        "exactly",
+    }
+    wanted = normalized_terms(query) - conversational
+    if len(wanted) < 2:
+        return hits
+    coverage: dict[str, set[str]] = {}
+    for hit in hits:
+        coverage.setdefault(hit.topic_id, set()).update(
+            wanted & normalized_terms(hit.title + " " + hit.excerpt)
+        )
+    required = max(2, math.ceil(len(wanted) / 2))
+    return [hit for hit in hits if len(coverage[hit.topic_id]) >= required]
+
+
 def section_preference(query: str) -> str | None:
     if re.search(r"\bexamples?\b|उदाहरण|উদাহরণ|ಉದಾಹರಣೆ", query, re.IGNORECASE):
         return "Example"

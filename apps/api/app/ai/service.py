@@ -18,7 +18,7 @@ from .course_answer import comparison, select_evidence
 from .ensemble import REVIEW_SYSTEM, order, request_answer
 from .general_tutor import general_answer
 from .provider import SYSTEM, Answer, Gemini, Provider
-from .retrieval import Source, retrieve
+from .retrieval import Source, relevant_concept_hits, retrieve
 from .runs import Stopped, Writer, cancel, reserve
 from .tools import LANGUAGES, READS, execute, explicit, route
 
@@ -195,6 +195,32 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
             )
             yield w.finish()
             return
+        if ask.page == "assistant":
+            normalized = ask.question.strip().casefold().rstrip(".!?")
+            if re.fullmatch(
+                r"(?:hi+|he+y+|hello+|namaste|namaskar|good (?:morning|afternoon|evening)|how are you|hola|kaise ho|kya haal|नमस्ते|हाय|कैसे हो)(?:[ ,]+(?:cortex|bro|there|bhai))?",
+                normalized,
+            ):
+                w.mode = "workspace"
+                yield w.emit(
+                    "answer.delta",
+                    "Greeting",
+                    delta="Hi! I'm your study assistant. Ask me a specific topic, request a worked example, or ask what to study next. I’ll check your course first; general AI is optional.",
+                )
+                yield w.finish()
+                return
+            if re.fullmatch(
+                r"(?:thanks?|thank you|okay|ok|got it|great|yes|cool|nice|hello assistant)",
+                normalized,
+            ):
+                w.mode = "workspace"
+                yield w.emit(
+                    "answer.delta",
+                    "Conversation",
+                    delta="You're welcome. What would you like to learn next?",
+                )
+                yield w.finish()
+                return
         intent = route(ask.question)
         named = explicit(
             ask.question.split(":")[0] if intent == "note_action" else ask.question
@@ -301,6 +327,21 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     if len(named) == 1 or (not named and follow and not ask.general_ai)
                     else None
                 )
+                if (
+                    ask.page == "assistant"
+                    and (ask.general_ai or not topic)
+                    and re.fullmatch(
+                        r"(?:explain|tell me|show me|help me|help|explain more|tell me more|explain it|give an example|more details|simplify it|make it simpler)[.!?]*",
+                        ask.question.strip(),
+                        re.IGNORECASE,
+                    )
+                ):
+                    yield w.emit(
+                        "answer.delta",
+                        "Clarification",
+                        delta="Which topic should I explain? Include its name and whether you want a simple definition, example, or exam-style answer.",
+                    )
+                    continue
                 yield w.emit("retrieval.started", "Searching approved lessons")
                 start = w.elapsed()
                 with w.engine.connect() as db:
@@ -314,6 +355,14 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         provider,
                         requested_topics=named,
                     )
+                if (
+                    ask.page == "assistant"
+                    and mode == "lexical"
+                    and not named
+                    and not focus
+                    and not ask.topic
+                ):
+                    hits = relevant_concept_hits(ask.question, hits)
                 w.retrieval = w.elapsed() - start
                 w.mode = mode
                 yield w.emit(
@@ -329,7 +378,13 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     yield w.emit(
                         "answer.delta",
                         "Insufficient evidence",
-                        delta="No relevant approved source found. Try naming a topic or opening a lesson.",
+                        delta=(
+                            "No relevant approved source found for this question. Your course library may not cover it. I haven’t sent your question to an AI provider; you can choose general AI for a broader explanation, or name a course topic."
+                            if ask.page == "assistant"
+                            and cfg.general_ai_ready
+                            and not ask.use_ai
+                            else "No relevant approved source found for this question. Try naming a topic in your course or opening a lesson."
+                        ),
                     )
                 elif provider or ensemble:
                     w.mode = "gemini · " + mode if provider else "ensemble · " + mode
@@ -422,7 +477,7 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         yield w.emit(
                             "answer.delta",
                             "Insufficient evidence",
-                            delta="No usable passage was found for the requested topic.",
+                            delta="No usable approved passage was found for the requested topic. Try a more specific course concept, or choose general AI when available.",
                         )
                         continue
                     if len(named) > 1:

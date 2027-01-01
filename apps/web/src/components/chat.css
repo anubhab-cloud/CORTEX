@@ -323,3 +323,13 @@
 .chat-answer-mode__choices>button:focus-visible,.chat-general-retry:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
 .chat-answer-mode>p{font-size:.75rem;color:var(--muted);line-height:1.5;margin:0;max-width:68ch}
 .chat-general-retry{display:inline-flex;gap:6px;align-items:center;color:var(--accent-strong);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px;margin:8px 0;font-weight:650;font-size:.78rem}
+
+.chat-general-offer {
+  margin-block: .8rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.chat-general-offer p { margin: 0 0 .65rem; font-size: .86rem; }
+.chat-general-offer .link { display: block; margin-top: .65rem; }

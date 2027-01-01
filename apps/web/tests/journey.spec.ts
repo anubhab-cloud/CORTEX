@@ -43,9 +43,9 @@ for (const width of [1440, 360, 768])
     await button("Continue").click();
     await button("Create workspace").click();
     await expect(page.getByText("Welcome, Mira")).toBeVisible();
-    await page
-      .getByRole("link", { name: "Artificial Intelligence", exact: true })
-      .click();
+    const subject = page.getByRole("link", { name: /^Artificial Intelligence\b/ });
+    await expect(subject).toHaveAttribute("href", "/learn?subject=AI101");
+    await subject.click();
     await expect(
       page.getByRole("heading", { name: "Artificial Intelligence", exact: true }),
     ).toBeVisible();

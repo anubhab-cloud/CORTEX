@@ -1,5 +1,4 @@
 import { Gate } from "@/components/student";
-import { AssistantHost } from "@/components/assistant";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif";
 import "./base.css";
@@ -40,9 +39,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <LanguageProvider>
-          <Gate>
-            <AssistantHost>{children}</AssistantHost>
-          </Gate>
+          <Gate>{children}</Gate>
         </LanguageProvider>
       </body>
     </html>

@@ -14,6 +14,7 @@ import { Preferences } from "./preferences";
 import { Account, PendingEmail } from "./account";
 import { useLanguage } from "./language";
 import "./entry.css";
+import { AssistantHost } from "./assistant";
 import { JourneyGuide } from "./journey-guide";
 
 type Student = Snapshot & {
@@ -217,8 +218,10 @@ function Protected({ children }: { children: React.ReactNode }) {
           {error} <button onClick={() => fail("")}>Dismiss</button>
         </div>
       )}
-      {children}
-      <JourneyGuide key={snapshot.account.id} stage="workspace" study={guideStudy} />
+      <AssistantHost key={snapshot.account.id}>
+        {children}
+        <JourneyGuide key={snapshot.account.id} stage="workspace" study={guideStudy} />
+      </AssistantHost>
     </Context.Provider>
   );
 }

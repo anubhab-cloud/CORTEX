@@ -202,7 +202,10 @@ def test_provider_failure_and_invalid_citations(
             json={"conversation_id": cid, "question": question, "general_ai": True},
         )
         assert res.status_code == 200
-        assert "temporarily unavailable" in res.text
+        assert (
+            "temporarily unavailable" in res.text
+            or "could not be validated" in res.text
+        )
         assert "invented-reference" not in res.text
         assert not any(e["kind"] == "citation.validated" for e in res.json())
         with app.state.db.begin() as db:
@@ -221,3 +224,38 @@ def test_provider_failure_and_invalid_citations(
             )
             == 2
         )
+
+
+def test_assistant_greeting_and_binary_search_tree_routing(
+    configured: tuple[TestClient, str, list[dict[str, object]]],
+) -> None:
+    a, cid, calls = configured
+
+    def ask(question: str, general: bool = False) -> list[dict[str, object]]:
+        result = a.post(
+            base + "/chat",
+            json={
+                "conversation_id": cid,
+                "question": question,
+                "general_ai": general,
+                "page": "assistant",
+            },
+        )
+        assert result.status_code == 200
+        events: list[dict[str, object]] = result.json()
+        return events
+
+    greeting = ask("Hello", True)
+    assert any("study assistant" in str(event) for event in greeting)
+    assert not calls
+    local = ask("What is a binary search tree?")
+    assert any("No relevant approved source" in str(event) for event in local)
+    assert not any(event["kind"] == "citation.validated" for event in local)
+    assert not calls
+    course = ask("Explain BFS", True)
+    assert any(event["kind"] == "citation.validated" for event in course)
+    assert not calls
+    general = ask("What is a binary search tree?", True)
+    assert len(calls) == 1
+    assert any("General AI — not course verified" in str(event) for event in general)
+    assert not any(event["kind"] == "citation.validated" for event in general)

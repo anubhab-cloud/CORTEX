@@ -4,9 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ArrowUp, X } from "lucide-react";
+import { GuideAssistantLink } from "./assistant";
 import { NovaAvatar } from "./nova-avatar";
 import { BrowserDictation } from "./browser-dictation";
-import { ReadAloud, useSpeechReplies, SpeechRepliesControl } from "./read-aloud";
+import {
+  ReadAloud,
+  useSpeechReplies,
+  SpeechRepliesControl,
+} from "./read-aloud";
 import "./journey-guide.css";
 
 type Stage =
@@ -17,7 +22,7 @@ type Stage =
   | "recovery-code"
   | "onboarding"
   | "workspace";
-type Reply = { text: string; link?: [string, string] };
+type Reply = { text: string; link?: [string, string]; assistantDraft?: string };
 type StudyContext = {
   completed: number;
   total: number;
@@ -101,6 +106,116 @@ const accountHelp: Record<
     "Save your single-use recovery code somewhere secure, then select I saved my code. Don't paste it into this guide or share it.",
 };
 
+// Feature-specific, honest help. These are product instructions, not
+// generated academic answers or claims that a provider is online.
+type Help = {
+  match: RegExp;
+  text: string;
+  path: string;
+  label: string;
+  publicText: string;
+};
+const featureHelp: Help[] = [
+  {
+    match:
+      /\b(pyqs?|past papers?|previous.year|important questions?|predict|exam prep|revise|revision|exam|quiz|practice|test|cram)\b/i,
+    text: "Open Exam prep. Select a subject, upload past-year papers, faculty-important questions and class notes, then rank likely questions. Start with the highest evidence-based priorities and practise the answers. Rankings are study priorities, not guaranteed exam predictions.",
+    path: "/exam",
+    label: "Open exam prep",
+    publicText:
+      "Exam prep combines past papers, faculty questions and notes into a prioritised revision plan. It can explain what evidence supports a priority, but cannot guarantee the actual exam questions.",
+  },
+  {
+    match: /\b(ocr|handwriting|handwritten|scan|pdf|upload|document|notes?)\b/i,
+    text: "In Exam prep, choose a private subject and source type, then add PDFs. Use Scan handwritten notes / diagrams for images; review the extracted text before saving. For a new answer, use the private subject in Study assistant or exam answer tools. Private-subject search stays local.",
+    path: "/exam",
+    label: "Open notes and exam tools",
+    publicText:
+      "CORTEX supports course and personal notes, including selectable-text PDFs and configured OCR for handwritten scans. Review extracted text before saving it. Private materials and personalised question answering require a signed-in workspace.",
+  },
+  {
+    match:
+      /\b(room|rooms|collaborate|group study|invite|ticket|study partner|study table)\b/i,
+    text: "Open Study rooms. Create a table, choose a title and generate a single-use invite ticket. Your partner joins with that code. Add shared cards and use Table talk; direct two-person audio is available when the browser/network supports it.",
+    path: "/rooms",
+    label: "Open study rooms",
+    publicText:
+      "Study rooms are invitation-only tables: members can share teaching cards, send messages and use direct two-person audio where supported. Create or join a table after signing in.",
+  },
+  {
+    match:
+      /\b(voice|audio|microphone|dictation|speak|listen|speech|live studio)\b/i,
+    text: "Open Live studio to dictate a question using the browser microphone or use text if permission is unavailable. Realtime provider voice and vision require configuration. Review the transcript before transferring it to Study assistant.",
+    path: "/live",
+    label: "Open live studio",
+    publicText:
+      "Live studio supports browser dictation and configured voice or vision providers. Microphone permission is required; text remains an alternative. Personal study tools require an account.",
+  },
+  {
+    match:
+      /\b(lab|laboratory|algorithm|visuali[sz]ation|replay|graph trace)\b/i,
+    text: "Open AI laboratory, choose an experiment, enter its inputs and Run. Use the replay timeline to inspect each step and compare outputs. The result comes from the experiment engine, not a simulated chat animation.",
+    path: "/lab",
+    label: "Open AI laboratory",
+    publicText:
+      "The AI laboratory lets you visualise executable search and logic experiments. The public sample on the landing page demonstrates a search walkthrough; the full workspace requires an account.",
+  },
+  {
+    match:
+      /\b(knowledge map|mind map|prerequisites|topic relationships|graph map)\b/i,
+    text: "Open the Knowledge map. Select a course topic to inspect its links and prerequisite relationships; follow a prerequisite into its lesson before tackling the next topic.",
+    path: "/knowledge",
+    label: "Open knowledge map",
+    publicText:
+      "The Knowledge map helps you see how course topics relate and which prerequisites to study first. Your enrolled-course map unlocks after sign-in.",
+  },
+  {
+    match: /\b(assistant|chatbot|tutor|citation|citations|source|sources)\b/i,
+    text: "Open Study assistant and type your course question. Local search matches course sources by default. If you choose a private subject, it retrieves your own passages without external AI. Open source references to inspect the material.",
+    path: "/assistant",
+    label: "Open Study assistant",
+    publicText:
+      "Study assistant uses course sources and supported tools to explain concepts and compare ideas. Personal tutoring, course history and source-based answers unlock after sign-in.",
+  },
+  {
+    match:
+      /\b(settings|preferences|language|theme|dark mode|light mode|snow background|account settings)\b/i,
+    text: "Open Settings to edit learning preferences, languages, subjects and account details. The sun/moon control changes appearance; Snow background can be toggled independently in the signed-in workspace.",
+    path: "/settings",
+    label: "Open settings",
+    publicText:
+      "After signing in, Settings lets you edit your preferred language, subjects, goals and study preferences. The appearance control switches light and dark themes.",
+  },
+  {
+    match:
+      /\b(evaluation|performance checks?|latency|response time|routing)\b/i,
+    text: "Open Evaluation to see routing, response times and the configured tools used by your requests. It measures system behavior, not your university marks.",
+    path: "/evaluation",
+    label: "Open evaluation",
+    publicText:
+      "Evaluation shows how the assistant and configured tools are performing; personal request history is available only after sign-in.",
+  },
+  {
+    match:
+      /\b(lesson|lessons|learn|course list|subject|subjects|bookmark|saved cards)\b/i,
+    text: "Open Lessons, choose an enrolled subject and topic, and work through the explanation and recall question. You can mark completion, bookmark a recall card or queue a difficult topic for revision.",
+    path: "/learn",
+    label: "Open lessons",
+    publicText:
+      "CORTEX organises lessons around enrolled subjects. The signed-in tools track your completion and offer recall questions, bookmarks and revision flags.",
+  },
+];
+function handoff(question: string): Reply {
+  return {
+    text: "I can carry that exact question to your Study assistant. Review the draft there, choose the relevant subject if needed, and press Send yourself. Your question stays in this browser's session until you send it.",
+    assistantDraft: question,
+  };
+}
+function isNavigation(q: string) {
+  return /\b(open|navigate|where|find|go to|how (?:do|can|to|does|will)|show me (?:the|my)|help (?:me use|with)|use|upload|join|create|start|change|enable|disable)\b/i.test(
+    q,
+  );
+}
 function respond(
   stage: Stage,
   route: string,
@@ -133,10 +248,30 @@ function respond(
         text: "You can explore the sample exam workspace without an account. It uses demonstration material, not your personal study history.",
         link: ["Open exam demo", "/demo/exam"],
       };
-    if (/\b(login|register|account|sign.?up|sign.?in|start|join)\b/.test(q))
+    if (/\b(login|register|account|sign.?up|sign.?in)\b/.test(q))
       return {
         text: "Open the workspace to register or sign in. After choosing your study preferences, your personal desk will be ready.",
         link: ["Get started", "/workspace"],
+      };
+    const feature = featureHelp.find((item) => item.match.test(q));
+    if (
+      feature &&
+      (isNavigation(q) ||
+        /\b(cortex|feature|support|offer|can you|can it)\b/.test(q))
+    )
+      return {
+        text: feature.publicText + " Sign in to use it with your own material.",
+        link: ["Sign in or create account", "/workspace"],
+      };
+    if (/\b(start|join)\b/.test(q))
+      return {
+        text: "Open the workspace to register or sign in. After choosing your study preferences, your personal desk will be ready.",
+        link: ["Get started", "/workspace"],
+      };
+    if (/\b(price|pricing|cost|free|subscription|paid)\b/.test(q))
+      return {
+        text: "You can try the public demonstration without signing in. The availability of signed-in tools and configured model providers may vary. I won't guess at a price or promise unlimited access.",
+        link: ["Open exam demo", "/demo/exam"],
       };
     if (/\b(what|features|platform|cortex|tool|work|offer|use)\b/.test(q))
       return {
@@ -185,61 +320,88 @@ function respond(
       };
     return { text: accountHelp[stage] };
   }
-  const current = tools[route] ?? tools.workspace;
-  if (study && /\b(progress|track|completed)\b/.test(q))
+  if (/^(hi|hey|hello|thanks|thank you|okay|ok)[!. ]*$/i.test(q)) {
     return {
-      text:
-        "You've completed " +
-        study.completed +
-        " of " +
-        study.total +
-        " topics in your current workspace. Your daily target is " +
-        study.minutes +
-        " minutes.",
-      link: ["Review your desk", "/workspace"],
+      text: "I'm here to help you navigate. Ask where to upload notes, how to plan revision, how to join a room, or type a course question and I'll prepare it for Study assistant.",
     };
+  }
   if (
-    study?.next &&
-    /\b(start|next|recommend)\b/.test(q) &&
-    ["workspace", "learn", "exam"].includes(route)
-  )
-    return {
-      text:
-        "For your next study session, try " +
-        study.next.title +
-        ". Set aside " +
-        study.minutes +
-        " minutes for a lesson and practice.",
-      link: [
-        "Open next lesson",
-        "/learn?topic=" + encodeURIComponent(study.next.id),
-      ],
-    };
-  if (
-    /\b(explain|my results|my grades|my marks|personalized|tutor|compare|solve|sources|ask a question)\b/.test(
+    study &&
+    /\b(my progress|track progress|topics completed|completed topics|how much (?:have i|did i)|how many topics|study progress)\b/.test(
       q,
     )
+  ) {
+    return {
+      text: `You've completed ${study.completed} of ${study.total} topics in your current workspace. Your daily target is ${study.minutes} minutes.${study.next ? " Your next incomplete topic is " + study.next.title + "." : study.total ? " All current topics are complete; you can revisit them in Exam prep." : " Choose an enrolled subject to get started."}`,
+      link: ["Review your desk", "/workspace"],
+    };
+  }
+  if (
+    /\b(where should i start|what should i (?:study|learn)|next (?:lesson|topic|study session)|recommend (?:a lesson|a topic|what to study)|study next)\b/.test(
+      q,
+    )
+  ) {
+    return study?.next
+      ? {
+          text: `Start with ${study.next.title}, your next incomplete course topic. Use ${study.minutes} minutes for reading and recall; then add it to revision if you find it difficult.`,
+          link: [
+            "Open next lesson",
+            "/learn?topic=" + encodeURIComponent(study.next.id),
+          ],
+        }
+      : {
+          text: study?.total
+            ? "Your current topics are complete. Review difficult topics or try the exam planner."
+            : "Choose an enrolled subject and open your first lesson.",
+          link: study?.total
+            ? ["Plan revision", "/exam"]
+            : ["Open lessons", "/learn"],
+        };
+  }
+  if (/\b(my results|my grades|my marks|my exam score)\b/.test(q))
+    return {
+      text: "Open Exam prep to review your saved practice results. Your exact exam marks aren't available in this guide, so I won't invent them.",
+      link: ["Open exam prep", "/exam"],
+    };
+  // Explicit academic tutoring requests take precedence over product keywords.
+  // A product question must include navigation/tool language. Unknown questions
+  // are carried forward, never answered with an irrelevant canned route hint.
+  if (
+    /^(explain|compare|solve|define|derive|prove|summari[sz]e|calculate|teach me|answer)\b/i.test(
+      q,
+    ) &&
+    !/\b(how (?:to|i|does)|feature|cortex|workspace)\b/.test(q)
   )
+    return handoff(question);
+  const feature =
+    /\b(upload|scan|extract|read)\b.*\b(pdf|notes?|handwriting|diagram|documents?)\b/.test(
+      q,
+    )
+      ? featureHelp[1]
+      : featureHelp.find((item) => item.match.test(q));
+  if (
+    feature &&
+    (isNavigation(q) ||
+      /^(?:exam prep|study rooms|ai laboratory|knowledge map|live studio|settings|learn|lessons|assistant)$/i.test(
+        q.trim(),
+      ))
+  )
+    return { text: feature.text, link: [feature.label, feature.path] };
+  if (
+    /\b(how do i continue|what happens next|how does this work|help me navigate|where am i)\b/.test(
+      q,
+    )
+  ) {
+    const current = tools[route] ?? tools.workspace;
     return {
-      text: "Your signed-in Study assistant can use course sources and supported tools to answer that. Open it and ask your question; this little guide helps you navigate the workspace.",
-      link: ["Open Study assistant", "/assistant"],
+      text: current.hint,
+      link: [
+        "Open " + current.label,
+        "/" + (tools[route] ? route : "workspace"),
+      ],
     };
-  if (/\b(where|start|next|recommend)\b/.test(q) && route === "workspace")
-    return { text: current.hint, link: ["Open lessons", "/learn"] };
-  if (/\b(progress|track)\b/.test(q))
-    return {
-      text: "The workspace dashboard is where you can review your study activity. I don't expose private records in this navigation guide.",
-      link: ["Open desk", "/workspace"],
-    };
-  const destination = Object.keys(tools).find(
-    (key) => key !== route && new RegExp("\\b" + key + "\\b").test(q),
-  );
-  if (destination)
-    return {
-      text: tools[destination].hint,
-      link: ["Open " + tools[destination].label, "/" + destination],
-    };
-  return { text: current.hint };
+  }
+  return handoff(question);
 }
 
 export function JourneyGuide({
@@ -302,7 +464,11 @@ function GuidePanel({
     stage === "guest"
       ? "Hi, I'm Lowkey. I can show you around CORTEX. Want to try a demo or see how to get started?"
       : stage === "workspace"
-        ? "Welcome to " + current.label + ". " + current.hint
+        ? "Welcome to " +
+          current.label +
+          ". " +
+          current.hint +
+          " Ask how to use a feature, or type a course question and I’ll prepare it for Study assistant."
         : stage === "onboarding"
           ? onboarding[step]
           : accountHelp[stage];
@@ -314,16 +480,22 @@ function GuidePanel({
         : stage === "onboarding"
           ? ["What should I fill in?", "What happens next?"]
           : ["How do I continue?", "How do I recover my account?"];
+  const limit = stage === "workspace" ? 1000 : 240;
   function ask(question: string) {
-    const clean = question.trim().slice(0, 240);
+    const clean = question.trim().slice(0, limit);
     if (!clean) return;
     // Don't retain sensitive-looking input in the conversation.
     const sensitive =
-      /\b(password|recovery code|otp|token|secret)\s*[:=]/i.test(clean) ||
-      /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(clean);
+      /\b(password|recovery code|otp|token|secret|api key)\s*(?:[:=]|is\b)/i.test(
+        clean,
+      ) ||
+      /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/.test(clean) ||
+      /\b(?:gsk_|sk-|hf_)[A-Za-z0-9_-]{12,}/.test(clean);
     const ticket = voice.begin();
     const answer: Reply = sensitive
-      ? { text: "Please use the account form, not this guide, for private credentials." }
+      ? {
+          text: "Please use the account form, not this guide, for private credentials.",
+        }
       : respond(stage, route, step, clean, study);
     setHistory((old) => [
       ...old.slice(-11),
@@ -396,6 +568,12 @@ function GuidePanel({
                 <div className="guide-reply">
                   {entry.answer.text}
                   <ReadAloud text={entry.answer.text} compact />
+                  {entry.answer.assistantDraft && stage === "workspace" && (
+                    <GuideAssistantLink
+                      text={entry.answer.assistantDraft}
+                      onTransfer={dismiss}
+                    />
+                  )}
                   {entry.answer.link && (
                     <Link
                       href={entry.answer.link[1]}
@@ -410,7 +588,10 @@ function GuidePanel({
             ))}
           </div>
           {history.length === 0 && (
-            <div className="guide-suggestions" aria-label="Suggested guide questions">
+            <div
+              className="guide-suggestions"
+              aria-label="Suggested guide questions"
+            >
               {suggestions.map((q) => (
                 <button type="button" key={q} onClick={() => ask(q)}>
                   {q}
@@ -431,16 +612,20 @@ function GuidePanel({
                   [previous.trimEnd(), text]
                     .filter(Boolean)
                     .join(" ")
-                    .slice(0, 240),
+                    .slice(0, limit),
                 )
               }
             />
             <div className="guide-input-row">
               <input
                 aria-label="Ask Lowkey"
-                placeholder="Ask about this stage…"
+                placeholder={
+                  stage === "workspace"
+                    ? "Ask for help or a course question…"
+                    : "Ask about this stage…"
+                }
                 value={draft}
-                maxLength={240}
+                maxLength={limit}
                 onChange={(e) => setDraft(e.target.value)}
                 autoComplete="off"
               />
@@ -466,12 +651,15 @@ function GuidePanel({
         ref={launcher}
         onClick={() => (open ? dismiss() : setOpen(true))}
       >
-        {!open ? <NovaAvatar preview /> : <span className="guide-launch-placeholder" aria-hidden="true" />}
+        {!open ? (
+          <NovaAvatar preview />
+        ) : (
+          <span className="guide-launch-placeholder" aria-hidden="true" />
+        )}
         <span>
           <small>Need a hand?</small>
           <strong>Ask Lowkey</strong>
         </span>
-
       </button>
     </aside>
   );

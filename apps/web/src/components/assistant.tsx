@@ -2,7 +2,7 @@
 import { createContext, useState, useContext, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { Maximize2, X } from "lucide-react";
+import { ArrowUpRight, Maximize2, X } from "lucide-react";
 import { StudyGlyph } from "./study-glyph";
 import {
   MotionConfig,
@@ -67,6 +67,21 @@ export function AssistantDraftLink({ text }: { text: string }) {
       Review transcript in assistant →
     </Link>
   );
+}
+
+/** Explicit handoff from Lowkey. Never submit or put the question in a URL.
+ * This provider is mounted only for the authenticated account. */
+export function GuideAssistantLink({text,onTransfer}:{text:string;onTransfer:()=>void}) {
+  const {draft,setDraft}=useContext(Session);
+  return <Link href="/assistant" className="guide-action" onClick={event=>{
+    const next=text.trim().slice(0,2000);
+    if(!next){event.preventDefault();return;}
+    if(draft.trim() && draft!==next && !window.confirm("Replace your existing unsent assistant draft with this question?")){
+      event.preventDefault();return;
+    }
+    setDraft(next);
+    onTransfer();
+  }}>Open Study assistant <ArrowUpRight size={14} aria-hidden="true"/></Link>;
 }
 
 export function AssistantHost({ children }: { children: React.ReactNode }) {

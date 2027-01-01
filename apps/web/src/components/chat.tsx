@@ -56,6 +56,9 @@ export function Chat({
   const voice = useSpeechReplies(account.id + path);
   const [status, configure] = useState<Models["Availability"] & { general_ai_ready?: boolean }>();
   const [mode, select] = useState("local");
+  const [statusChecking, setStatusChecking] = useState(true);
+  const [statusUnavailable, setStatusUnavailable] = useState(false);
+  const [historyNeedsRefresh, setHistoryNeedsRefresh] = useState(false);
   const [privateSubjects, setPrivateSubjects] = useState<
     { id: string; title: string }[]
   >([]);
@@ -132,32 +135,46 @@ export function Chat({
   const refresh = useCallback(
     async (id: string, offset = 0) => {
       const token = ++revision.current;
-      if (!id) return;
+      if (!id) return false;
       load(true);
       try {
         const h = await access<Models["History"]>(
           "/conversations/" + id + "?offset=" + offset,
         );
-        if (token !== revision.current) return;
+        if (token !== revision.current) return false;
         display((old) => (offset ? [...h.messages, ...old] : h.messages));
         showMore(h.messages.length === 40);
         const latest = h.messages.at(-1);
         if (!offset && latest) {
-          const run = await access<Models["Run"]>("/runs/" + latest.run_id);
-          if (token === revision.current) focusTopic(run.topic_id);
+          // Conversation history is the durable answer; topic metadata is optional.
+          void access<Models["Run"]>("/runs/" + latest.run_id).then(run => { if (token === revision.current) focusTopic(run.topic_id); }).catch(() => {});
         }
+        return true;
       } catch (e) {
         report(e);
+        return false;
       } finally {
         if (token === revision.current) load(false);
       }
     },
     [access, report],
   );
+  const checkStatus = useCallback(async () => {
+    setStatusChecking(true);
+    setStatusUnavailable(false);
+    try {
+      configure(await access<Models["Availability"]>("/ai/status"));
+    } catch {
+      configure(undefined);
+      setStatusUnavailable(true);
+    } finally {
+      setStatusChecking(false);
+    }
+  }, [access]);
   useEffect(() => {
-    access<Models["Availability"]>("/ai/status").then(configure).catch(report);
-    return () => controller.current?.abort();
-  }, [access, report]);
+    const timer = setTimeout(() => void checkStatus(), 0);
+    return () => { clearTimeout(timer); controller.current?.abort(); };
+  }, [checkStatus]);
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -181,6 +198,8 @@ export function Chat({
   }, [thread, refresh]);
   function choose(id: string) {
     voice.reset();
+    select("local");
+    setHistoryNeedsRefresh(false);
     revision.current++;
     inspection.current++;
     focusTopic(null);
@@ -214,9 +233,10 @@ export function Chat({
       report(e);
     }
   }
-  async function send(question: string) {
-    if (!question.trim() || loading || running || controller.current) return;
-    const general = effectiveMode === "general";
+  async function send(question: string, explicitGeneral = false) {
+    if (!question.trim() || loading || running || controller.current || historyNeedsRefresh) return;
+    if (explicitGeneral && !generalAvailable) return;
+    const general = explicitGeneral || effectiveMode === "general";
     const speechTicket = voice.begin();
     let spokenAnswer = "";
     let completed = false;
@@ -226,7 +246,8 @@ export function Chat({
     trace([]);
     start(true);
     ask(question);
-    setDraft("");
+    // A consent retry on a previous response must not erase an unrelated draft.
+    if (!explicitGeneral || draft.trim() === question.trim()) setDraft("");
     stopping.current = false;
     runId.current = crypto.randomUUID();
     const abort = new AbortController();
@@ -274,8 +295,8 @@ export function Chat({
           subject: general || privateSubject ? null : params.get("subject"),
           personal_subject_id: privateSubject || null,
           general_ai: general,
-          use_ai: effectiveMode === "ai" || effectiveMode === "advanced",
-          advanced: effectiveMode === "advanced",
+          use_ai: !general && (effectiveMode === "ai" || effectiveMode === "advanced"),
+          advanced: !general && effectiveMode === "advanced",
         },
         account.id,
         AbortSignal.any([abort.signal, AbortSignal.timeout(150000)]),
@@ -283,6 +304,10 @@ export function Chat({
           runId.current = event.run_id;
           if (event.kind === "answer.delta") spokenAnswer += event.payload.delta;
           if (event.status === "completed") completed = true;
+          if (event.status === "failed") {
+            recoverDraft();
+            notify("The answer was not completed. Review your draft and retry when ready.");
+          }
           if (event.status === "cancelled" && !stopping.current) {
             notify(recoverDraft() ? "Connection interrupted. Your question is ready to retry." : "Connection interrupted. Your new draft was kept.");
           }
@@ -307,9 +332,12 @@ export function Chat({
     } finally {
       flushEvents();
       controller.current = null;
+      // Do not erase already-received output until durable history loads.
+      // The user can reload the thread, without reposting the question.
+      const synced = id ? await refresh(id) : true;
+      if (synced) ask("");
+      setHistoryNeedsRefresh(!synced);
       start(false);
-      ask("");
-      if (id) await refresh(id);
     }
   }
   async function stop() {
@@ -435,13 +463,14 @@ export function Chat({
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
         <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "general" ? "Course + general AI" : effectiveMode === "advanced" ? "Advanced AI" : "AI tutoring"}</span>
       </div>
-      {generalAvailable && (
+      {path === "/assistant" && !privateSubject && (
         <div className="chat-answer-mode" role="group" aria-label="Study assistant answer mode">
           <div className="chat-answer-mode__choices">
             <button type="button" aria-pressed={effectiveMode !== "general"} disabled={running} onClick={() => select("local")}>Course sources</button>
-            <button type="button" aria-pressed={effectiveMode === "general"} disabled={running} onClick={() => select("general")}>Course + general AI</button>
+            <button type="button" aria-pressed={effectiveMode === "general"} disabled={running || !generalAvailable} onClick={() => select("general")}>Course + general AI</button>
           </div>
-          <p>{effectiveMode === "general" ? "Course sources first. If none match, only your current question is sent to Groq (not course verified). Don't include private information." : "Need help beyond your course? Choose general AI to allow your current question to be sent to Groq. Private notes stay local."}</p>
+          <p>{statusChecking ? "Checking general AI availability. Course search still works." : generalAvailable ? effectiveMode === "general" ? "Course sources first. If none match, only your current question is sent to Groq (not course verified). Don't include private information." : "Need help beyond your course? Choose general AI to allow your current question to be sent to Groq, or search your course first and choose it for one question." : "General AI is currently unavailable. Course search and your private sources still work."}</p>
+          {!statusChecking && (!generalAvailable || statusUnavailable) && <button type="button" className="link" onClick={() => void checkStatus()}>Check general AI availability</button>}
         </div>
       )}
       <SpeechRepliesControl voice={voice} />
@@ -488,7 +517,11 @@ export function Chat({
             <div className="response-meta"><span className="response-mark"><CortexMark size={21}/></span><strong>Cortex</strong><small>{m.mode} <span className="response-divider" aria-hidden="true">/</span> {m.status} <span className="response-divider" aria-hidden="true">/</span> {m.language}</small></div>
             <div className="answer-reading"><Rich text={m.body} /></div>
             {generalAvailable && !running && m.status === "completed" && !m.components.length && messages[i - 1]?.role === "user" && /(?:no relevant approved source|no usable approved passage|no course (?:source|passage)|no matching approved)/i.test(m.body) && (
-              <button type="button" className="chat-general-retry" onClick={() => { select("general"); setDraft(messages[i - 1].body); field.current?.focus(); notify("General AI selected. Review your question before sending to Groq."); }}>Ask general AI instead <ArrowUpRight size={14} aria-hidden="true" /></button>
+              <div className="chat-general-offer">
+                <p>Try a general explanation? Only this question will be sent to Groq, and the answer won’t be course verified. Do not send private information.</p>
+                <button type="button" className="chat-general-retry" disabled={loading || historyNeedsRefresh} onClick={() => void send(messages[i - 1].body, true)}>Send this question to Groq <ArrowUpRight size={14} aria-hidden="true" /></button>
+                <button type="button" className="link" onClick={() => { select("general"); setDraft(messages[i - 1].body); field.current?.focus(); notify("General AI selected. Review your question before sending to Groq."); }}>Ask general AI instead (edit question)</button>
+              </div>
             )}
             {m.components.map((b, j) => (
               <Card
@@ -514,10 +547,10 @@ export function Chat({
               >
                 <Copy size={15} />
               </button>
-              {m.status === "failed" && (
+              {(m.status === "failed" || (m.mode.startsWith("General AI") && /temporarily unavailable|provider timed out|could not be validated|could not complete/i.test(m.body))) && (
                 <button
                   disabled={running}
-                  onClick={() => send(messages[i - 1]?.body ?? "")}
+                  onClick={() => { setDraft(messages[i - 1]?.body ?? ""); field.current?.focus(); notify("Review your question and response mode before retrying."); }}
                 >
                   Retry
                 </button>
@@ -541,7 +574,7 @@ export function Chat({
         <>
           <p ref={activeQuestion} className="question">{pending}</p>
           <div className="streaming-response">
-            <RunTrail events={events} live />
+            <RunTrail events={events} live={running} />
             {partialAnswer && <div className="answer-reading"><Rich text={partialAnswer}/></div>}
             {!!events.length && <span className="sr-only" role="status">{events.filter(e => e.kind !== "answer.delta").at(-1)?.summary}</span>}
           </div>
@@ -558,6 +591,7 @@ export function Chat({
           Explore prerequisites →
         </button>
       )}
+      {historyNeedsRefresh && <div className="chat-alert" role="status">The connection interrupted history loading. Your received answer is retained above. <button type="button" className="link" disabled={loading || running} onClick={async () => { if (await refresh(thread)) { ask(""); setHistoryNeedsRefresh(false); fail(""); } }}>Reload conversation</button></div>}
       {error && <p className="chat-alert" role="alert"><strong>Couldn’t finish</strong> {error}</p>}
       {notice && <p role="status">{notice}</p>}
       <details>
@@ -569,7 +603,7 @@ export function Chat({
           to the configured providers. Single-provider Gemini may use limited recent
           AI history. General AI sends only the current question to Groq when no relevant course passage is found. Private notes stay local. Avoid personal data.
         </p>
-        {status && <p>{[status.model, status.retrieval, status.state, typeof status.chunks === "number" ? `${status.chunks} indexed sections` : null].filter(Boolean).join(" · ")}</p>}
+        {status && <p>{[status.general_ai_ready ? "General AI: ready (Groq)" : "General AI: not available", "Advanced AI: " + status.state, status.retrieval, typeof status.chunks === "number" ? `${status.chunks} indexed sections` : null].filter(Boolean).join(" · ")}</p>}
         <select
           className="field"
           aria-label="Response mode"
@@ -603,7 +637,7 @@ export function Chat({
               className="field max-w-full"
               disabled={running}
               value={privateSubject}
-              onChange={(e) => choosePrivateSubject(e.target.value)}
+              onChange={(e) => { choosePrivateSubject(e.target.value); select("local"); }}
             >
               <option value="">Course and workspace</option>
               {privateSubjects.map((item) => (
@@ -664,7 +698,7 @@ export function Chat({
           ) : (
             <button
               className="send"
-              disabled={!draft.trim() || loading}
+              disabled={!draft.trim() || loading || historyNeedsRefresh}
               aria-label="Send question"
             >
               <ArrowUp size={20} />

@@ -4,7 +4,7 @@ from uuid import uuid4
 from sqlalchemy import Connection
 
 from app.ai.provider import Provider
-from app.ai.retrieval import Source, rank_sources, retrieve
+from app.ai.retrieval import Source, rank_sources, relevant_concept_hits, retrieve
 from app.ai.retrieval_evaluate import corpus, run
 from app.ai.tools import explicit
 from app.auth import Account
@@ -88,3 +88,24 @@ def test_retrieve_ranked_hybrid_with_authorized_candidates() -> None:
     # The database query still scopes rows by user and approved resource.
     sql = str(db.execute.call_args.args[0])
     assert "e.owner_id=:u" in sql and "r.approved" in sql
+
+
+def test_unnamed_concepts_require_coverage() -> None:
+    candidates = [(s, 0.0) for s in corpus()]
+    for query in (
+        "What is a binary search tree?",
+        "Explain binary search",
+        "Explain hash tables",
+    ):
+        assert not relevant_concept_hits(
+            query, rank_sources(query, candidates, Settings())
+        )
+    for query, expected in (
+        ("What makes a heuristic useful?", "0204"),
+        ("How do sensors and actuators work?", "0102"),
+        ("How is graph path length calculated?", "0602"),
+    ):
+        filtered = relevant_concept_hits(
+            query, rank_sources(query, candidates, Settings())
+        )
+        assert filtered and filtered[0].topic_id == expected

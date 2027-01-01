@@ -35,3 +35,45 @@ test("general tutoring is visible and explicitly opt-in after a missing course s
   await expect(draft).toHaveValue(question);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("one-question consent works and transient history failure preserves the answer", async ({ page }) => {
+  const post = (path: string, data: unknown) => page.request.post(api + path, { headers: { "X-Cortex": "web" }, data });
+  expect((await post("/auth/register", { email: randomUUID() + "@example.test", password: randomUUID() })).status()).toBe(201);
+  expect((await post("/onboarding", { name: "Taylor", university: "Synthetic", branch: "Computing", degree: "BEng", semester: 4, subjects: ["AI101"], locale: "en", language: "en", minutes: 30, goal: "Review search", style: "Concepts first", exams: [], show_activity: true })).ok()).toBeTruthy();
+  await page.route("**/ai/status", async route => {
+    const actual = await route.fetch();
+    await route.fulfill({ response: actual, json: { ...await actual.json(), general_ai_ready: true } });
+  });
+  await page.goto("/assistant");
+  const draft = page.getByRole("textbox", { name: "Draft question" });
+  const send = page.getByRole("button", { name: "Send question" });
+  await draft.fill("Hello");
+  await send.click();
+  await expect(page.getByText(/Hi! I'm your study assistant/)).toBeVisible({ timeout: 20000 });
+  await draft.fill("What is a binary search tree?");
+  await send.click();
+  const retry = page.getByRole("button", { name: "Send this question to Groq" });
+  await expect(retry).toBeVisible({ timeout: 20000 });
+  await draft.fill("Keep my new draft");
+  await page.route("**/chat/stream", async route => {
+    const ask = route.request().postDataJSON();
+    expect(ask).toMatchObject({ question: "What is a binary search tree?", general_ai: true, use_ai: false });
+    // Simulate this particular provider response failure, no external call.
+    await route.fulfill({ status: 503, json: { detail: "Synthetic unavailable response" } });
+  }, { times: 1 });
+  await retry.click();
+  await expect(page.getByRole("alert").filter({ hasText: "AI provider unavailable" })).toBeVisible();
+  await expect(draft).toHaveValue("Keep my new draft");
+  await expect(page.getByRole("group", { name: "Study assistant answer mode" }).getByRole("button", { name: "Course sources", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  // Real backend serves a grounded response and commits the run, but its GET
+  // history is deliberately interrupted once at the browser boundary.
+  await page.route("**/conversations/*?offset=0", route => route.fulfill({ status: 503, json: { detail: "Synthetic history unavailable" } }), { times: 1 });
+  await draft.fill("Explain BFS");
+  await send.click();
+  await expect(page.getByRole("button", { name: "Reload conversation" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/Breadth-first search \(BFS\) · Key term|Breadth-first search \(BFS\) · Definition/).last()).toBeVisible();
+  await page.getByRole("button", { name: "Reload conversation" }).click();
+  await expect(page.getByRole("button", { name: "Reload conversation" })).toHaveCount(0);
+  await expect(page.getByText("Breadth-first search (BFS)", { exact: false }).last()).toBeVisible();
+});
