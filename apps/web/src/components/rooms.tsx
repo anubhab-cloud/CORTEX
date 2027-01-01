@@ -3,13 +3,10 @@ import {
   Check,
   Copy,
   KeyRound,
-  MessageSquare,
   Plus,
   Send,
   Sparkles,
-  UsersRound as HeadingIcon,
 } from "lucide-react";
-import { WorkspaceHeading } from "./workspace-heading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, ApiError, message, Models } from "@/lib/api";
@@ -178,228 +175,242 @@ export function Rooms() {
   ).slice(0, 1200);
   const selfAlias = room?.members.find((m) => m.id === room.self_id)?.alias;
   return (
-    <div className="content live-center rooms-studio">
-      <WorkspaceHeading
-        icon={HeadingIcon}
-        section="Tools / Collaboration"
-        title="Study rooms"
-        description="Invite your study partners and work through problems together."
-      />
-      <p className="rooms-note">
-        Host an invitation-only study space with shared graph cards, text
-        discussion, and optional direct audio between two members.
-      </p>
-      {error && (
-        <p className="rooms-alert" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="rooms-lobby">
-        <form
-          className="rooms-card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act(async () => {
-              const r = await call<Models["RoomItem"]>("", "POST", {
-                title,
-                alias,
-              });
-              open(r.id);
-              await refresh();
-            });
-          }}
-        >
-          <div className="rooms-card-head">
-            <span className="rooms-card-icon" aria-hidden="true">
-              <Plus size={18} />
-            </span>
-            <div>
-              <h3>Start a room</h3>
-              <p>Create a private board and invite peers.</p>
+    <div className="content live-center">
+      <div className="rooms-studio">
+        <header>
+          <p className="rooms-studio-brand">CORTEX.</p>
+          {!room ? (
+            <h1 className="rooms-hero-title">Pull up a chair.</h1>
+          ) : (
+            <p className="rooms-note">Study table · invite-only workspace</p>
+          )}
+        </header>
+        {error && (
+          <p className="rooms-alert" role="alert">
+            {error}
+          </p>
+        )}
+        {!room && (
+          <>
+            <div className="rooms-lobby">
+              <form
+                className="rooms-sticky-yellow"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act(async () => {
+                    const r = await call<Models["RoomItem"]>("", "POST", {
+                      title,
+                      alias,
+                    });
+                    open(r.id);
+                    await refresh();
+                  });
+                }}
+              >
+                <h2 className="rooms-hand-h2">Start a study table</h2>
+                <label>
+                  What are we cracking today?
+                  <input
+                    className="field"
+                    aria-label="Room title"
+                    value={title}
+                    maxLength={70}
+                    required
+                    placeholder="e.g. Dijkstra before the internals"
+                    onChange={(e) => name(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Your name
+                  <input
+                    className="field"
+                    aria-label="Display alias"
+                    value={alias}
+                    maxLength={30}
+                    required
+                    onChange={(e) => nick(e.target.value)}
+                  />
+                </label>
+                <button className="btn rooms-btn-dark" disabled={busy}>
+                  <Plus size={16} />
+                  Create room
+                </button>
+              </form>
+              <form
+                className="rooms-ticket-cream"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act(async () => {
+                    const r = await call<Models["RoomItem"]>("/join", "POST", {
+                      code: code.trim(),
+                      alias,
+                    });
+                    inviteCode("");
+                    open(r.id);
+                    await refresh();
+                  });
+                }}
+              >
+                <h2 className="rooms-hand-h2">Got a ticket?</h2>
+                <label>
+                  Invitation code
+                  <input
+                    className="field"
+                    value={code}
+                    onChange={(e) => inviteCode(e.target.value)}
+                    maxLength={64}
+                    placeholder="Paste your code"
+                    required
+                  />
+                </label>
+                <hr className="rooms-ticket-divider" />
+                <button
+                  className="btn rooms-btn-green"
+                  aria-label="Join private room"
+                  disabled={busy || !alias.trim()}
+                >
+                  <KeyRound size={16} />
+                  Join room
+                </button>
+              </form>
             </div>
-          </div>
-          <label>
-            Room title
-            <input
-              className="field"
-              value={title}
-              maxLength={70}
-              required
-              placeholder="e.g. A* & Graph Search Sprint"
-              onChange={(e) => name(e.target.value)}
-            />
-          </label>
-          <label>
-            Display alias
-            <input
-              className="field"
-              value={alias}
-              maxLength={30}
-              required
-              onChange={(e) => nick(e.target.value)}
-            />
-          </label>
-          <button className="btn" disabled={busy}>
-            Create room
-          </button>
-        </form>
-        <form
-          className="rooms-card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act(async () => {
-              const r = await call<Models["RoomItem"]>("/join", "POST", {
-                code: code.trim(),
-                alias,
-              });
-              inviteCode("");
-              open(r.id);
-              await refresh();
-            });
-          }}
-        >
-          <div className="rooms-card-head">
-            <span className="rooms-card-icon" aria-hidden="true">
-              <KeyRound size={18} />
-            </span>
-            <div>
-              <h3>Join with code</h3>
-              <p>Enter a single-use code shared by a host.</p>
-            </div>
-          </div>
-          <label>
-            Invitation code
-            <input
-              className="field"
-              value={code}
-              onChange={(e) => inviteCode(e.target.value)}
-              maxLength={64}
-              placeholder="Paste invitation code"
-              required
-            />
-          </label>
-          <button className="btn secondary" disabled={busy || !alias.trim()}>
-            Join private room
-          </button>
-        </form>
-      </div>
-      {list.length > 0 && (
-        <div className="rooms-switcher" aria-label="Your study rooms">
-          <span className="rooms-switcher-label">Your rooms</span>
-          {list.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="rooms-tab"
-              aria-pressed={id === r.id}
-              disabled={busy}
-              onClick={() => open(r.id)}
-            >
-              {r.title}
-              <span className="rooms-tab-badge">
-                {r.host ? "Host" : "Member"}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {id && !room && <p role="status">Loading room…</p>}
-      {room && (
-        <div className="rooms-active">
-          <header className="rooms-banner">
-            <div className="rooms-banner-meta">
-              <h2>{room.title}</h2>
-              <div className="rooms-status-row">
+            {list.length > 0 && (
+              <section
+                className="rooms-open-section"
+                aria-label="Tables you left open"
+              >
+                <h2 className="rooms-open-heading">Tables you left open</h2>
+                <div className="rooms-switcher">
+                  {list.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className="rooms-table-chip"
+                      aria-pressed={id === r.id}
+                      disabled={busy}
+                      onClick={() => open(r.id)}
+                    >
+                      <strong>{r.title}</strong>
+                      <small>Rejoin · {r.host ? "Host" : "Member"}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            <p className="rooms-note">
+              Text chat, shared graph cards and two-person audio. No video or
+              translated captions yet.
+            </p>
+          </>
+        )}
+        {id && !room && <p role="status">Loading room…</p>}
+        {room && (
+          <div className="rooms-active">
+            <header className="rooms-banner">
+              <div className="rooms-banner-meta">
+                <h2>{room.title}</h2>
                 <span className="rooms-pill" data-online={online} role="status">
                   <span className="rooms-dot" aria-hidden="true" />
                   {online ? "Room synchronized" : "Trying to reconnect…"}
                 </span>
-                <span>{room.members.length} members</span>
               </div>
-            </div>
-            <div className="rooms-actions">
-              {room.host ? (
-                <>
+              <div className="rooms-actions">
+                {list.length > 1 && (
                   <button
-                    className="btn"
-                    disabled={busy}
-                    onClick={() =>
-                      act(async () => {
-                        setCopied(false);
-                        invited(
-                          await call<Models["Invite"]>(
-                            path() + "/invites",
-                            "POST",
-                          ),
-                        );
-                      })
-                    }
+                    type="button"
+                    className="rooms-pill-dashed"
+                    onClick={() => open("")}
                   >
-                    Create single-use invitation
+                    Switch table
                   </button>
+                )}
+                {room.host ? (
+                  <>
+                    <button
+                      type="button"
+                      className="rooms-pill-dashed"
+                      aria-label="Create single-use invitation"
+                      disabled={busy}
+                      onClick={() =>
+                        act(async () => {
+                          setCopied(false);
+                          invited(
+                            await call<Models["Invite"]>(
+                              path() + "/invites",
+                              "POST",
+                            ),
+                          );
+                        })
+                      }
+                    >
+                      <Copy size={15} />
+                      Copy invite ticket
+                    </button>
+                    <button
+                      type="button"
+                      className="rooms-pill-blush"
+                      disabled={busy}
+                      onClick={() =>
+                        act(async () => {
+                          if (
+                            !confirm(
+                              "Close this room and delete its board and discussion?",
+                            )
+                          )
+                            return;
+                          await call(path(), "DELETE");
+                          open("");
+                          await refresh();
+                        })
+                      }
+                    >
+                      Close room
+                    </button>
+                  </>
+                ) : (
                   <button
-                    className="btn secondary"
+                    type="button"
+                    className="rooms-pill-blush"
                     disabled={busy}
                     onClick={() =>
                       act(async () => {
-                        if (
-                          !confirm(
-                            "Close this room and delete its board and discussion?",
-                          )
-                        )
-                          return;
-                        await call(path(), "DELETE");
+                        await call(path() + "/leave", "POST");
                         open("");
                         await refresh();
                       })
                     }
                   >
-                    Close room
+                    Leave room
                   </button>
-                </>
-              ) : (
+                )}
+              </div>
+            </header>
+            {invite && (
+              <div className="rooms-invite">
+                <div>
+                  <strong>Single-use invite ticket</strong> · expires{" "}
+                  {new Date(invite.expires_at).toLocaleTimeString()}
+                  <div className="mt-2">
+                    <code>{invite.code}</code>
+                  </div>
+                </div>
                 <button
-                  className="btn secondary"
-                  disabled={busy}
+                  type="button"
+                  className="btn rooms-btn-dark"
                   onClick={() =>
-                    act(async () => {
-                      await call(path() + "/leave", "POST");
-                      open("");
-                      await refresh();
-                    })
+                    void navigator.clipboard
+                      .writeText(invite.code)
+                      .then(() => setCopied(true))
+                      .catch((e) => fail(message(e)))
                   }
                 >
-                  Leave room
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? "Copied" : "Copy code"}
                 </button>
-              )}
-            </div>
-          </header>
-          {invite && (
-            <div className="rooms-invite">
-              <div>
-                <strong>Single-use invitation</strong> · expires{" "}
-                {new Date(invite.expires_at).toLocaleTimeString()}
-                <div className="mt-2">
-                  <code>{invite.code}</code>
-                </div>
               </div>
-              <button
-                className="btn secondary"
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(invite.code)
-                    .then(() => setCopied(true))
-                    .catch((e) => fail(message(e)))
-                }
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-                {copied ? "Copied" : "Copy code"}
-              </button>
-            </div>
-          )}
-          <div className="rooms-workspace">
-            <div className="rooms-stage">
-              <div className="rooms-panel">
+            )}
+            <div className="rooms-workspace">
+              <div className="rooms-chalk-canvas">
                 <TeachingBoard
                   key={room.id}
                   items={room.board.elements}
@@ -425,14 +436,13 @@ export function Rooms() {
                     return recorded;
                   }}
                 />
-              </div>
-              <div className="rooms-panel rooms-recap">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="rooms-chalk-footer">
                   <button
-                    className="btn secondary"
+                    type="button"
+                    className="rooms-pill-dashed"
                     onClick={() => preview(!recap)}
                   >
-                    <Sparkles size={16} />
+                    <Sparkles size={15} />
                     {recap ? "Hide recap" : "Review room recap"}
                   </button>
                   <Link className="link" href="/exam">
@@ -440,11 +450,12 @@ export function Rooms() {
                   </Link>
                 </div>
                 {recap && (
-                  <article className="space-y-3">
+                  <article className="rooms-recap-card">
                     <h3>Room recap preview</h3>
                     <p className="rooms-recap-box">{recapText}</p>
                     <button
-                      className="btn"
+                      type="button"
+                      className="btn rooms-btn-dark"
                       disabled={busy || !online}
                       onClick={() =>
                         act(async () => {
@@ -469,10 +480,14 @@ export function Rooms() {
                   </article>
                 )}
               </div>
-            </div>
-            <aside className="rooms-rail" aria-label="Room collaboration">
-              <section className="rooms-panel">
-                <details open>
+              <aside className="rooms-talk-panel" aria-label="Table talk">
+                <div className="rooms-talk-head">
+                  <h2>Table talk</h2>
+                  <span className="rooms-talk-count">
+                    {room.members.length} at table
+                  </span>
+                </div>
+                <details className="rooms-subpanel" open>
                   <summary>Members · {room.members.length}</summary>
                   <ul className="rooms-members">
                     {room.members.map((m) => (
@@ -488,6 +503,7 @@ export function Rooms() {
                         </span>
                         {room.host && !m.host && (
                           <button
+                            type="button"
                             className="link"
                             disabled={busy}
                             onClick={() =>
@@ -508,32 +524,18 @@ export function Rooms() {
                     ))}
                   </ul>
                 </details>
-              </section>
-              <section className="rooms-panel">
-                <RoomAudio
-                  key={room.id + "/audio"}
-                  room={room.id}
-                  account={account.id}
-                  peers={room.members.filter((m) => m.id !== room.self_id)}
-                />
-              </section>
-              <section className="rooms-panel">
-                <div className="rooms-card-head">
-                  <span className="rooms-card-icon" aria-hidden="true">
-                    <MessageSquare size={17} />
-                  </span>
-                  <div>
-                    <h2>Discussion</h2>
-                    <p>
-                      {room.messages.length} message
-                      {room.messages.length === 1 ? "" : "s"}
-                    </p>
-                  </div>
+                <div className="rooms-subpanel">
+                  <RoomAudio
+                    key={room.id + "/audio"}
+                    room={room.id}
+                    account={account.id}
+                    peers={room.members.filter((m) => m.id !== room.self_id)}
+                  />
                 </div>
                 <ol className="rooms-chat-list">
                   {room.messages.length === 0 ? (
-                    <li className="rooms-note">
-                      No messages yet. Share a hint or question below.
+                    <li className="rooms-chat-item">
+                      No messages yet. Ask a question or share a hint below.
                     </li>
                   ) : (
                     room.messages.map((m) => (
@@ -557,7 +559,7 @@ export function Rooms() {
                   )}
                 </ol>
                 <form
-                  className="grid gap-2"
+                  className="rooms-composer"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void act(async () => {
@@ -567,30 +569,28 @@ export function Rooms() {
                     });
                   }}
                 >
-                  <label>
-                    Room message
-                    <input
-                      className="field"
-                      required
-                      value={chat}
-                      maxLength={1200}
-                      placeholder="Write a message to the room…"
-                      onChange={(e) => compose(e.target.value)}
-                    />
-                  </label>
+                  <input
+                    aria-label="Room message"
+                    required
+                    value={chat}
+                    maxLength={1200}
+                    placeholder="Write a message"
+                    onChange={(e) => compose(e.target.value)}
+                  />
                   <button
-                    className="btn"
+                    className="rooms-send-pill"
+                    aria-label="Send message"
                     disabled={busy || !online || !chat.trim()}
                   >
-                    <Send size={15} />
-                    Send message
+                    <Send size={14} />
+                    Send
                   </button>
                 </form>
-              </section>
-            </aside>
+              </aside>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
