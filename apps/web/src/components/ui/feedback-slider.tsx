@@ -15,7 +15,8 @@ const marks = [
     note: "BAD",
     background: "#fc7359",
     ink: "#790b02",
-    noteColor: "#e33719",
+    textColor: "#650700",
+    noteColor: "#8b1a09",
     track: "#fc5b3e",
     width: 56,
     height: 56,
@@ -29,7 +30,8 @@ const marks = [
     note: "NOT BAD",
     background: "#dfa342",
     ink: "#482103",
-    noteColor: "#b37716",
+    textColor: "#482103",
+    noteColor: "#69400b",
     track: "#b07615",
     width: 100,
     height: 20,
@@ -43,7 +45,8 @@ const marks = [
     note: "GOOD",
     background: "#9fbe59",
     ink: "#0b2b03",
-    noteColor: "#6e901d",
+    textColor: "#0b2b03",
+    noteColor: "#374c09",
     track: "#698b1b",
     width: 120,
     height: 120,
@@ -119,7 +122,10 @@ export function FeedbackSlider({
     <motion.fieldset
       className={`answer-rating expressive-rating${demo ? " answer-rating--demo" : ""}`}
       initial={false}
-      animate={{ backgroundColor: mark.background, color: mark.ink }}
+      // Text and verdict tones maintain AA contrast even while the original
+      // canvas palette animates between coral, amber, and lime.
+      style={{ color: mark.textColor }}
+      animate={{ backgroundColor: mark.background }}
       transition={transition}
     >
       <legend className="sr-only">How useful was this answer?</legend>

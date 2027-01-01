@@ -114,10 +114,11 @@ def status(request: Request, user: User) -> OCRStatus:
 
 def worker_dependency_roots() -> list[str]:
     roots = []
-    for package in ("PIL", "pypdfium2"):
+    for package in ("pyvips", "_libvips", "cffi", "_cffi_backend", "pypdfium2"):
         spec = find_spec(package)
         if spec and spec.origin:
-            root = str(Path(spec.origin).resolve().parent.parent)
+            path = Path(spec.origin).resolve().parent
+            root = str(path.parent if spec.submodule_search_locations else path)
             if root not in roots:
                 roots.append(root)
     return roots
@@ -133,6 +134,7 @@ def parse(data: bytes, mime: str) -> list[RasterPage]:
             for key, value in environ.items()
             if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
         }
+        env["VIPS_CONCURRENCY"] = "1"
         result = run(
             [
                 executable,

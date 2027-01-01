@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
@@ -188,9 +189,44 @@ test("feedback preview matches the original full-width 700px canvas and centered
   ).toHaveCSS("font-size", "72px");
   await expect(
     feedback.locator(".answer-rating__slides > span").first(),
-  ).toHaveCSS("color", "rgb(227, 55, 25)");
+  ).toHaveCSS("color", "rgb(139, 26, 9)");
   await feedback.screenshot({
     path: test.info().outputPath("demo-fullwidth-bad.png"),
     animations: "disabled",
   });
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`feedback color contrast for all three ratings in ${theme} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 860 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    await page.goto("/");
+    const preview = page.getByRole("region", { name: "Try answer feedback" });
+    await preview.scrollIntoViewIfNeeded();
+    for (const [name, color] of [
+      ["Not helpful", "rgb(252, 115, 89)"],
+      ["Unrated", "rgb(223, 163, 66)"],
+      ["Helpful", "rgb(159, 190, 89)"],
+    ] as const) {
+      const radio = preview.getByRole("radio", { name, exact: true });
+      if (!(await radio.isChecked())) await radio.click();
+      await expect(radio).toBeChecked();
+      await expect(preview.locator(".expressive-rating")).toHaveCSS(
+        "background-color",
+        color,
+      );
+      const result = await new AxeBuilder({ page })
+        .include("#feedback-preview")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(
+        result.violations.map((v) => [
+          v.id,
+          v.nodes.map((n) => n.failureSummary),
+        ]),
+      ).toEqual([]);
+    }
+  });
+}

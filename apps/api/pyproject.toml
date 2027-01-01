@@ -15,7 +15,8 @@ dependencies=[
     "pypdf==7.4.2",
     "httpx==0.29.0",
     "pypdfium2==5.13.0",
-    "pillow==13.0.0",
+    "pyvips==3.2.0",
+    "pyvips-binary==8.18.8",
 ]
 [dependency-groups]
 dev=["pytest==9.2.0","ruff==0.17.8","mypy==2.5.0"]

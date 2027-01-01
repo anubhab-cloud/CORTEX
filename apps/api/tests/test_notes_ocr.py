@@ -5,11 +5,17 @@ from uuid import uuid4
 
 import httpx
 import pytest
+import pyvips  # type: ignore[import-untyped]
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw
 from pydantic import SecretStr
 from pypdf import PdfWriter
+from pypdf.generic import (
+    DecodedStreamObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+)
 
 from app import notes_ocr
 from app.auth import Account, current
@@ -19,11 +25,45 @@ from app.notes_ocr_worker import MAX_BYTES, MAX_PAGES, rasterize
 
 
 def image_bytes() -> bytes:
-    im = Image.new("RGB", (400, 100), "white")
-    ImageDraw.Draw(im).text((10, 10), "A stack follows LIFO.", fill="black")
-    out = BytesIO()
-    im.save(out, format="PNG")
-    return out.getvalue()
+    return bytes(
+        pyvips.Image.black(400, 100, bands=3)
+        .new_from_image([255, 255, 255])
+        .draw_rect([0, 0, 0], 20, 40, 120, 5, fill=True)
+        .pngsave_buffer()
+    )
+
+
+def scanned_pdf(png: bytes) -> bytes:
+    jpeg = pyvips.Image.pngload_buffer(png).jpegsave_buffer()
+    writer = PdfWriter()
+    for _ in range(2):
+        page = writer.add_blank_page(400, 100)
+        image = DecodedStreamObject()
+        image.set_data(jpeg)
+        image.update(
+            {
+                NameObject("/Type"): NameObject("/XObject"),
+                NameObject("/Subtype"): NameObject("/Image"),
+                NameObject("/Width"): NumberObject(400),
+                NameObject("/Height"): NumberObject(100),
+                NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+                NameObject("/BitsPerComponent"): NumberObject(8),
+                NameObject("/Filter"): NameObject("/DCTDecode"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {
+                NameObject("/XObject"): DictionaryObject(
+                    {NameObject("/Im0"): writer._add_object(image)}
+                )
+            }
+        )
+        content = DecodedStreamObject()
+        content.set_data(b"q 400 0 0 100 0 0 cm /Im0 Do Q")
+        page[NameObject("/Contents")] = writer._add_object(content)
+    buf = BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
 
 
 def cfg() -> Settings:
@@ -43,12 +83,13 @@ def test_real_rasterizer_image_pdf_limits() -> None:
     assert len(result) == 1
     # The actual subprocess renders complete PDF pages, including vector content.
     # A scanned/nonselectable PDF page does not need a text layer.
-    im = Image.open(BytesIO(png))
-    buf = BytesIO()
-    im.save(buf, format="PDF", save_all=True, append_images=[im])
-    result = notes_ocr.parse(buf.getvalue(), "application/pdf")
+    result = notes_ocr.parse(scanned_pdf(png), "application/pdf")
     assert [row["page"] for row in result] == [1, 2]
     assert not result[0]["selectable_text"]
+    # Each page contains the actual image and not just a white placeholder.
+    for row in result:
+        rendered = pyvips.Image.jpegload_buffer(base64.b64decode(row["jpeg"]))
+        assert rendered.min() < 20 and rendered.max() > 240
     writer = PdfWriter()
     for _ in range(MAX_PAGES + 1):
         writer.add_blank_page(200, 200)
@@ -62,16 +103,39 @@ def test_real_rasterizer_image_pdf_limits() -> None:
     assert err.value.status_code == 422
 
 
+def test_codec_normalizes_jpeg_orientation_and_transparent_png() -> None:
+    source = pyvips.Image.black(100, 60, bands=3).new_from_image([50, 100, 200])
+    source.set_type(pyvips.GValue.gint_type, "orientation", 6)
+    jpeg = source.jpegsave_buffer()
+    row = notes_ocr.parse(jpeg, "image/jpeg")[0]
+    rendered = pyvips.Image.jpegload_buffer(base64.b64decode(row["jpeg"]))
+    assert (rendered.width, rendered.height) == (60, 100)
+
+    transparent = pyvips.Image.black(100, 100, bands=4).copy(interpretation="srgb")
+    row = notes_ocr.parse(transparent.pngsave_buffer(), "image/png")[0]
+    rendered = pyvips.Image.jpegload_buffer(base64.b64decode(row["jpeg"]))
+    assert rendered.avg() >= 250
+
+
+def test_codec_rejects_animation_and_oversized_pixels() -> None:
+    png = image_bytes()
+    # APNG's acTL control chunk is rejected before image decoding.
+    animated = png[:33] + b"\x00\x00\x00\x00acTL\x00\x00\x00\x00" + png[33:]
+    oversized = pyvips.Image.black(4100, 4100).pngsave_buffer()
+    for value in (animated, oversized):
+        with pytest.raises(HTTPException) as err:
+            notes_ocr.parse(value, "image/png")
+        assert err.value.status_code == 422
+
+
 def test_worker_bootstrap_preserves_installed_dependency_roots() -> None:
     from pathlib import Path
     from subprocess import run
     from sys import executable
 
-    import PIL
-
-    assert PIL.__file__ is not None
+    assert pyvips.__file__ is not None
     roots = notes_ocr.worker_dependency_roots()
-    assert str(Path(PIL.__file__).resolve().parent.parent) in roots
+    assert str(Path(pyvips.__file__).resolve().parent.parent) in roots
     assert notes_ocr.__file__ is not None
     worker = Path(notes_ocr.__file__).with_name("notes_ocr_worker.py")
     # -S simulates a platform where dependency paths are injected into the

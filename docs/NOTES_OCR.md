@@ -10,7 +10,7 @@ transcription and academic diagram interpretation via Groq.
    history, other documents or API credentials accompany the page content.
 2. A subprocess validates and downsizes the file. PDFium rasterizes every
    selected page, including scanned images and vector diagrams; the unchanged
-   text layer is kept as another evidence stream. Pillow normalizes JPEG/PNG.
+   text layer is kept as another evidence stream. libvips normalizes JPEG/PNG with explicit format decoders. PDFium renders directly into RGB buffers. The isolated worker uses one libvips thread, disables the operation cache, strips image metadata and rejects animation.
    Only rendered page images, not the PDF container or its metadata, are sent.
    The subprocess environment contains no application secrets.
 3. OCR.Space Engine 3 independently transcribes each image. Qwen transcribes
@@ -70,3 +70,20 @@ font-rendered line returned exit code 1 and the exact expected sentence
 No real Qwen credential or live student document was used for this verification.
 Five local tests passed with real rendering and mocked provider transport; OCR
 accuracy across students' real handwritten pages is not measured.
+
+### Codec dependency security update
+
+Pillow 13.0.0 was flagged by the dependency audit for CVE-2026-137940
+(GHSA-rr9w-vmjp-9cg9). The publisher's fix is scheduled for 13.1.0; this
+deployment no longer needs Pillow. Explicit libvips 8.18.8 JPEG/PNG loaders,
+with pyvips 3.2.0 bindings, replace it. Image normalization still outputs
+stripped JPEG data and keeps the existing provider contracts and every
+subprocess limit. PDFium RGBX buffers are converted without Pillow.
+
+Verification in a fresh lockfile environment: `uv audit --locked` reported
+no known vulnerabilities or adverse project statuses in 60 packages; 13 OCR
+and PDF worker tests passed; strict mypy and Ruff passed. Maximum four-page
+A4 rasterization and a synthetic 3500×3500 transparent PNG both worked under
+the isolated worker's unchanged limits. No provider request was performed.
+The Python package audit is not a comprehensive audit of bundled native
+libraries; the cloud deployment and its OCR regression still need verification.
