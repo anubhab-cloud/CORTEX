@@ -1,0 +1,138 @@
+/* Living Fur Footer adaptation — supplied artwork by @systra-tools.
+   The interactive scene is a bounded separate play surface, below real links. */
+.landing .living-fur-footer {
+  --fur-ink: #273b2d;
+  --fur-bg: #e8eddd;
+  position: relative;
+  background: var(--fur-bg);
+  color: var(--fur-ink);
+  border-top: 1px solid #b6c6a8;
+  padding: 44px 0 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.landing .living-fur-footer .footer-grid { position: relative; z-index: 2; padding-bottom: 16px; }
+.landing .living-fur-footer .footer-grid a,
+.landing .living-fur-footer .footer-grid p,
+.landing .living-fur-footer .footer-grid span,
+.landing .living-fur-footer .footer-baseline { color: var(--fur-ink); }
+.landing .living-fur-footer .footer-grid h3 { color: var(--fur-ink); }
+.landing .living-fur-footer .footer-grid .brand-fold { color: var(--fur-ink); }
+.landing .living-fur-footer .footer-grid .brand:hover,
+.landing .living-fur-footer .footer-grid>div:not(.footer-brand)>a:hover,
+.landing .living-fur-footer .footer-baseline a:hover { color: var(--fur-ink); text-decoration: underline; text-underline-offset: 4px; }
+.landing .living-fur-footer .footer-brand > span { font-size: 10px; font-weight: 650; letter-spacing: .09em; }
+.landing .living-fur-footer .living-fur-play {
+  width: min(100%, 1350px);
+  height: clamp(350px, 48vw, 620px);
+  margin: 0 auto;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0;
+}
+.landing .living-fur-stage {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: end center;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.landing .living-fur-stage > img {
+  width: min(100%, 1040px);
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+}
+.landing .living-fur-eyes {
+  position: absolute;
+  left: 50%;
+  bottom: 58.15%;
+  transform: translate(-50%, 50%);
+  width: clamp(92px, 15%, 180px);
+  display: flex;
+  gap: 5%;
+  filter: drop-shadow(0 4px 6px #35472b44);
+}
+.landing .living-fur-eyes span {
+  width: 47.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  background: radial-gradient(circle at 34% 26%,#fffef8 0%,#fafbf0 54%,#e9ecdb 77%,#bac9a4 100%);
+  box-shadow: inset 0 -3px 11px #50674324,0 2px 6px #263d2c28;
+  overflow: hidden;
+}
+.landing .living-fur-eyes i {
+  position: absolute; width: 43%; aspect-ratio: 1; top: 50%; left: 50%;
+  background: #17291b; border-radius: 50%;
+  transform: translate(-50%, -50%) translate(var(--gaze-x, -8%), var(--gaze-y, -6%));
+  transition: transform 100ms linear;
+}
+.landing .living-fur-eyes i::after {
+  content:""; position:absolute; top:15%; left:18%; width:16%; height:16%; background:white; border-radius:50%;
+}
+.landing .living-fur-pet {
+  position: absolute; z-index: 1; left: 50%; bottom: 0;
+  width: min(88%, 960px); height: 88%; transform: translateX(-50%);
+  border: 0; border-radius: 49% 49% 0 0;
+  background: transparent; cursor: grab; touch-action: pan-y;
+}
+.landing .living-fur-pet:hover { background: transparent; }
+.landing .living-fur-pet:active { transform: translateX(-50%); cursor: grabbing; }
+.landing .living-fur-pet:focus-visible { outline: 3px dashed #3e7446; outline-offset: -8px; }
+.landing .living-fur-controls {
+  position: absolute; z-index: 3; left: clamp(14px,4.3vw,60px); top: 7px;
+  display: grid; gap: 6px; width: min(240px, 90%); color: var(--fur-ink);
+  font-size: 12px; line-height: 1.45;
+}
+.landing .living-fur-controls > span:first-child { font-size: 16px; font-weight: 800; }
+.landing .living-fur-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.landing .living-fur-buttons button {
+  background: #f6f8f0; color: #243d2c; border: 1px solid #a5b99a;
+  border-radius: 99px; padding: 7px 11px; min-height: 44px;
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650;
+}
+.landing .living-fur-buttons button:hover { background: #d4e1c5; }
+.landing .living-fur-mini {
+  position: absolute; z-index: 2; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%;
+  background-color: #c6da9f; background-position: 50% 59%; background-size: 280%;
+  box-shadow: 0 2px 5px #2b432d55; cursor: grab; touch-action: none;
+  will-change: transform;
+}
+.landing .living-fur-mini:active { cursor: grabbing; }
+.landing .living-fur-mini-eyes { display:flex; justify-content:center; gap:8%; position:absolute; left:0; width:100%; top:34%; }
+.landing .living-fur-mini-eyes i { width:21%; aspect-ratio:1; background:#193222; border:3px solid #fffdf1; border-radius:50%; }
+.landing .living-fur-footer .footer-baseline {
+  position: relative; z-index: 3; padding: 13px 0 19px; border-color:#b6c6a8;
+}
+.landing .living-fur-footer .footer-baseline a { color: var(--fur-ink); gap: 5px; }
+:root[data-theme="dark"] .landing .living-fur-footer {
+  --fur-ink:#deebd8; --fur-bg:#1b3025;
+  border-color:#405b48;
+}
+:root[data-theme="dark"] .landing .living-fur-footer .footer-baseline { border-color:#405b48; }
+@media (max-width: 800px) {
+  .landing .living-fur-controls { position:relative; left:0; top:0; width:100%; text-align:center; padding: 8px 12px; }
+  .landing .living-fur-buttons { justify-content:center; }
+  .landing .living-fur-stage { width: max(100%, 700px); left: 50%; translate:-50% 0; height: 76%; }
+  .landing .living-fur-eyes { width: 128px; }
+  .landing .living-fur-pet { height:65%; width:100%; }
+}
+@media (max-width: 520px) {
+  .landing .living-fur-footer { padding: 34px 0 0; }
+  .landing .living-fur-footer .living-fur-play { height: 385px; }
+  .landing .living-fur-stage { width: 590px; height: 70%; }
+  .landing .living-fur-eyes { width: 108px; }
+  .landing .living-fur-footer .footer-baseline { padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .living-fur-mini { display:none; }
+  .landing .living-fur-stage { will-change:auto; }
+}

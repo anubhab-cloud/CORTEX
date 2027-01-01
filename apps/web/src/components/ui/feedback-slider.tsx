@@ -88,6 +88,7 @@ export function FeedbackSlider({
   const selected = marks.findIndex((item) => item.value === shown);
   const index = drag ?? selected;
   const mark = marks[index];
+  const faceScale = demo ? 1 : 0.19;
   const transition = reduce
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 300, damping: 30 };
@@ -120,7 +121,7 @@ export function FeedbackSlider({
 
   return (
     <motion.fieldset
-      className={`answer-rating expressive-rating${demo ? " answer-rating--demo" : ""}`}
+      className={`answer-rating expressive-rating${demo ? " answer-rating--demo" : " answer-rating--compact"}`}
       initial={false}
       // Text and verdict tones maintain AA contrast even while the original
       // canvas palette animates between coral, amber, and lime.
@@ -131,9 +132,7 @@ export function FeedbackSlider({
       <legend className="sr-only">How useful was this answer?</legend>
       <div className="answer-rating__stack">
         <div className="answer-rating__heading">
-          How useful was
-          <br />
-          this answer?
+          {demo ? <>How useful was<br />this answer?</> : "How useful was this answer?"}
         </div>
         <div className="answer-rating__face" aria-hidden="true">
           <div className="answer-rating__eyes">
@@ -142,9 +141,9 @@ export function FeedbackSlider({
                 key={i}
                 initial={false}
                 animate={{
-                  width: mark.width,
-                  height: mark.height,
-                  borderRadius: mark.radius,
+                  width: mark.width * faceScale,
+                  height: mark.height * faceScale,
+                  borderRadius: mark.radius * faceScale,
                   backgroundColor: mark.ink,
                 }}
                 transition={transition}

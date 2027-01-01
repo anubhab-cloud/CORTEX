@@ -41,6 +41,8 @@ def test_policies_and_trusted_client_identity() -> None:
     assert scope("/api/v1/auth/google/callback") == "auth/google/callback"
     assert groups("auth/google/start", "POST", True) == AUTH["google/start"]
     assert groups("chat/stream", "POST", True)[0].limit == 30
+    assert groups("chat", "POST", True, 12)[0].limit == 30
+    assert groups("chat", "POST", True, 60)[0].limit == 60
     assert groups("documents/ocr", "POST", True)[0].limit == 12
     assert groups("rooms/fixture", "GET", True)[0].limit == 600
 

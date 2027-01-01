@@ -66,6 +66,14 @@ for (const width of [390, 1280]) {
       const radio = (name: string) =>
         feedback.getByRole("radio", { name, exact: true });
       await expect(radio("Unrated")).toBeChecked();
+      const compactPanel = (await feedback.boundingBox())!;
+      expect(compactPanel.width).toBeGreaterThanOrEqual(188);
+      expect(compactPanel.width).toBeLessThanOrEqual(192);
+      expect(compactPanel.height).toBeGreaterThanOrEqual(188);
+      expect(compactPanel.height).toBeLessThanOrEqual(192);
+      const touchTarget = (await radio("Unrated").boundingBox())!;
+      expect(touchTarget.width).toBeGreaterThanOrEqual(44);
+      expect(touchTarget.height).toBeGreaterThanOrEqual(44);
       await radio("Unrated").focus();
       await page.keyboard.press("ArrowRight");
       await expect(feedback.getByRole("status")).toHaveText("Rating saved.");

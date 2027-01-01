@@ -219,6 +219,75 @@
     font-size: clamp(32px, 13vw, 45px);
   }
 }
+/* Answer cards use a 5 cm × 5 cm (190 CSS px) footprint. The landing
+   demonstration deliberately retains its original full-bleed layout. */
+.answer-rating.expressive-rating.answer-rating--compact {
+  width: 190px;
+  max-width: 100%;
+  min-height: 190px;
+  box-sizing: border-box;
+  padding: 6px;
+  margin: 10px 0;
+  border-radius: 8px;
+}
+.answer-rating--compact .answer-rating__stack {
+  width: 100%;
+}
+.answer-rating--compact .answer-rating__heading {
+  font-size: 11px;
+  line-height: 14px;
+  margin: 0;
+}
+.answer-rating--compact .answer-rating__face {
+  height: 35px;
+}
+.answer-rating--compact .answer-rating__eyes {
+  gap: 7px;
+}
+.answer-rating--compact .answer-rating__mouth {
+  width: 13px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.answer-rating--compact .answer-rating__verdict {
+  padding: 0;
+  height: 18px;
+}
+.answer-rating--compact .answer-rating__slides > span {
+  font-size: 16px;
+  line-height: 18px;
+}
+.answer-rating--compact .answer-rating__line {
+  height: 3px;
+}
+.answer-rating--compact .answer-rating__dot {
+  width: 12px;
+  height: 12px;
+}
+.answer-rating--compact .answer-rating__thumb {
+  width: 27px;
+  height: 27px;
+}
+.answer-rating--compact .answer-rating__thumb > span {
+  width: 15px;
+}
+.answer-rating--compact .answer-rating__option {
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 13px;
+  padding: 2px 0;
+  gap: 2px;
+}
+.answer-rating--compact .answer-rating__option small {
+  font-size: 9px;
+  line-height: 11px;
+}
+.answer-rating--compact .answer-rating__status {
+  min-height: 23px;
+  margin: 0;
+  font-size: 10px;
+  line-height: 11.5px;
+}
 @media (forced-colors: active) {
   .answer-rating.expressive-rating {
     border-color: CanvasText;

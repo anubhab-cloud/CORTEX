@@ -79,7 +79,9 @@ def scope(path: str) -> str | None:
     return route
 
 
-def groups(route: str, method: str, authenticated: bool) -> tuple[Budget, ...]:
+def groups(
+    route: str, method: str, authenticated: bool, chat_requests_per_minute: int = 30
+) -> tuple[Budget, ...]:
     if route.startswith("auth/") and route[5:] in AUTH:
         return AUTH[route[5:]]
     if not authenticated:
@@ -91,7 +93,7 @@ def groups(route: str, method: str, authenticated: bool) -> tuple[Budget, ...]:
     if method in {"GET", "HEAD"}:
         return (Budget("account-read", 600),)
     if route in {"chat", "chat/stream"}:
-        return (Budget("chat", 30),)
+        return (Budget("chat", max(30, chat_requests_per_minute)),)
     if route.startswith(("notes/ocr", "ocr/")) or "ocr" in route.split("/"):
         return (Budget("ocr", 12), Budget("ocr-hour", 120, 3600))
     if route in {"vision/analyze", "handwriting/preview", "live/session"}:
@@ -163,7 +165,12 @@ def reserve_request(request: Request, route: str, target: str | None) -> int:
         rules = [
             (key_for(kind, identity, budget.name), budget)
             for kind, identity in identities
-            for budget in groups(route, request.method, owner is not None)
+            for budget in groups(
+                route,
+                request.method,
+                owner is not None,
+                settings.ai_requests_per_minute,
+            )
         ]
         if target and auth and route[5:] in TARGETS:
             budget = Budget("target-" + route[5:], TARGETS[route[5:]])

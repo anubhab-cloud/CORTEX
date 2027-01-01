@@ -17,6 +17,7 @@ import { LandingLab } from "@/components/landing-lab";
 import { FeedbackSliderDemo } from "@/components/ui/feedback-slider";
 import { JourneyGuide } from "@/components/journey-guide";
 import { StudyGlyph } from "@/components/public-study-glyphs";
+import { LivingFurFooter } from "@/components/ui/living-fur-footer";
 import "./landing.css";
 const pillars = [
   [
@@ -287,46 +288,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="landing-footer">
-        <div className="wrap footer-grid">
-          <div className="footer-brand">
-            <Brand />
-            <p>
-              An academic workspace for learning from course material and practising concepts.
-            </p>
-            <span>Course notes / algorithms / revision</span>
-          </div>
-          <div>
-            <h3>Study</h3>
-            <Link href="/learn">Lessons</Link>
-            <Link href="/knowledge">Knowledge map</Link>
-            <Link href="/exam">Exam preparation</Link>
-          </div>
-          <div>
-            <h3>Explore</h3>
-            <Link href="/lab">AI Laboratory</Link>
-            <Link href="/live">Live studio</Link>
-            <Link href="/demo/exam">Exam prep demo</Link>
-            <Link href="/demo">Faculty walkthrough</Link>
-          </div>
-          <div>
-            <h3>Workspace · Sign in</h3>
-            <Link href="/settings">Settings & privacy</Link>
-            <Link href="/workspace">Open dashboard</Link>
-            <Link href="/assistant">AI study assistant <LockKeyhole size={13} aria-hidden="true"/></Link>
-          </div>
-        </div>
-        <div className="wrap footer-baseline">
-          <span>© CORTEX · Academic project</span>
-          <span>Built for engineering students</span>
-          <a
-            href="#top"
-            onClick={() => focusAnchor("top")}
-          >
-            Back to top ↑
-          </a>
-        </div>
-      </footer>
+      <LivingFurFooter onBackToTop={() => focusAnchor("top")} />
     </div>
   );
 }
