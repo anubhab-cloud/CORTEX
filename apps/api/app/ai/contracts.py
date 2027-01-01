@@ -44,6 +44,7 @@ class Ask(Input):
     subject: Short | None = None
     personal_subject_id: UUID | None = None
     use_ai: bool = False
+    general_ai: bool = False
     lab: Experiment | None = None
     advanced: bool = False
 

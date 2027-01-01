@@ -26,6 +26,10 @@ class Meter:
 
 
 def estimate(model: str, m: Meter) -> float:
+    # General tutoring only permits an owner-confirmed free account and an
+    # independent request ledger; recorded token counts remain measured.
+    if model == "groq-free-tutor":
+        return 0.0
     rates = (2.0, 10.0) if model == "ensemble" else (0.30, 2.50)
     if model == "gemini-3.6-flash":
         rates = (0.75, 3.75) if datetime.now(UTC).year <= 2026 else (1.50, 7.50)

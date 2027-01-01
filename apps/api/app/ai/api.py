@@ -26,6 +26,7 @@ class Availability(BaseModel):
     retention_days: int
     daily_tokens: int
     daily_usd: float
+    general_ai_ready: bool = False
 
 
 @router.get("/ai/status")
@@ -63,6 +64,12 @@ def status(request: Request, db: DB, user: User, probe: bool = False) -> Availab
         retention_days=cfg.ai_retention_days,
         daily_tokens=cfg.ai_daily_token_limit,
         daily_usd=cfg.ai_daily_cost_limit,
+        general_ai_ready=cfg.general_ai_ready
+        and bool(
+            db.scalar(
+                text("SELECT to_regclass('groq_free_tutor_attempts') IS NOT NULL")
+            )
+        ),
     )
 
 

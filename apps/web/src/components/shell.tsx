@@ -160,7 +160,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           busy={busy}
           save={(locale) => void run("/settings/locale", "PUT", { locale })}
         />
-        <ThemeToggle/>
+        <ThemeToggle snow/>
         <Link
           href="/settings"
           aria-label="Account settings"

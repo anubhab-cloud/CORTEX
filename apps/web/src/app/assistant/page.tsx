@@ -47,7 +47,7 @@ export default function Page() {
           <Link className="btn secondary" href="/workspace">
             <ArrowLeft size={16} /> Workspace
           </Link>
-          <ThemeToggle />
+          <ThemeToggle snow />
         </div>
       </header>
       <div className="assistant-page-body assistant-studio">

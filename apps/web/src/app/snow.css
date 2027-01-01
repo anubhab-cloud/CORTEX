@@ -1,0 +1,150 @@
+/* Signed-in, opt-in seasonal appearance. The two looping tiles animate via
+   compositor transforms rather than creating particles or a per-frame loop. */
+.theme-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.theme-controls .snow-toggle[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+/* Scope to authenticated shells ONLY. Their own painted background remains
+   intact; negative layers are trapped behind content by isolation. */
+:root[data-snow="on"] :is(.shell, .assistant-page) {
+  isolation: isolate;
+  --snow-near: rgba(99, 143, 166, 0.48);
+  --snow-far: rgba(132, 165, 179, 0.26);
+}
+:root[data-theme="dark"][data-snow="on"] :is(.shell, .assistant-page) {
+  --snow-near: rgba(235, 249, 255, 0.75);
+  --snow-far: rgba(222, 244, 255, 0.38);
+}
+:root[data-snow="on"] :is(.shell, .assistant-page)::before,
+:root[data-snow="on"] :is(.shell, .assistant-page)::after {
+  content: "";
+  position: fixed;
+  inset: -520px -16px 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  background-repeat: repeat;
+  background-size: 380px 520px;
+  animation: snow-background-fall 20s linear infinite;
+  contain: paint;
+}
+:root[data-snow="on"] :is(.shell, .assistant-page)::before {
+  background-image:
+    radial-gradient(
+      circle at 25px 53px,
+      var(--snow-far) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 145px 133px,
+      var(--snow-far) 0 1.3px,
+      transparent 2px
+    ),
+    radial-gradient(
+      circle at 280px 88px,
+      var(--snow-far) 0 1px,
+      transparent 1.7px
+    ),
+    radial-gradient(
+      circle at 78px 248px,
+      var(--snow-far) 0 1.2px,
+      transparent 1.9px
+    ),
+    radial-gradient(
+      circle at 326px 289px,
+      var(--snow-far) 0 1.3px,
+      transparent 2.1px
+    ),
+    radial-gradient(
+      circle at 195px 362px,
+      var(--snow-far) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 54px 446px,
+      var(--snow-far) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 312px 493px,
+      var(--snow-far) 0 1.2px,
+      transparent 1.9px
+    );
+  animation-duration: 30s;
+  animation-delay: -7s;
+}
+:root[data-snow="on"] :is(.shell, .assistant-page)::after {
+  background-image:
+    radial-gradient(
+      circle at 91px 31px,
+      var(--snow-near) 0 2px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 274px 159px,
+      var(--snow-near) 0 1.5px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at 43px 213px,
+      var(--snow-near) 0 1.6px,
+      transparent 2.6px
+    ),
+    radial-gradient(
+      circle at 208px 278px,
+      var(--snow-near) 0 2.3px,
+      transparent 3.3px
+    ),
+    radial-gradient(
+      circle at 347px 405px,
+      var(--snow-near) 0 1.9px,
+      transparent 2.9px
+    ),
+    radial-gradient(
+      circle at 120px 462px,
+      var(--snow-near) 0 1.7px,
+      transparent 2.7px
+    );
+  animation-delay: -3s;
+}
+@keyframes snow-background-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(10px, 130px, 0);
+  }
+  50% {
+    transform: translate3d(0, 260px, 0);
+  }
+  75% {
+    transform: translate3d(-10px, 390px, 0);
+  }
+  100% {
+    transform: translate3d(0, 520px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-snow="on"] :is(.shell, .assistant-page)::before,
+  :root[data-snow="on"] :is(.shell, .assistant-page)::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+@media (max-width: 520px) {
+  .theme-controls {
+    gap: 2px;
+  }
+  .theme-controls .theme-toggle {
+    width: 34px;
+    min-width: 34px;
+    height: 38px;
+  }
+}

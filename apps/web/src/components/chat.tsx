@@ -54,7 +54,7 @@ export function Chat({
   const { account, profile, catalog, dashboard, run, busy } = useStudent();
   const path = usePathname();
   const voice = useSpeechReplies(account.id + path);
-  const [status, configure] = useState<Models["Availability"]>();
+  const [status, configure] = useState<Models["Availability"] & { general_ai_ready?: boolean }>();
   const [mode, select] = useState("local");
   const [privateSubjects, setPrivateSubjects] = useState<
     { id: string; title: string }[]
@@ -216,6 +216,7 @@ export function Chat({
   }
   async function send(question: string) {
     if (!question.trim() || loading || running || controller.current) return;
+    const general = effectiveMode === "general";
     const speechTicket = voice.begin();
     let spokenAnswer = "";
     let completed = false;
@@ -269,10 +270,11 @@ export function Chat({
           language: language as Models["Ask"]["language"],
           lab: path.startsWith("/lab") ? activeLab.current : undefined,
           page: path.split("/")[1] as Models["Ask"]["page"],
-          topic: !privateSubject && topicId ? current?.id : undefined,
-          subject: privateSubject ? null : params.get("subject"),
+          topic: !general && !privateSubject && topicId ? current?.id : undefined,
+          subject: general || privateSubject ? null : params.get("subject"),
           personal_subject_id: privateSubject || null,
-          use_ai: effectiveMode !== "local",
+          general_ai: general,
+          use_ai: effectiveMode === "ai" || effectiveMode === "advanced",
           advanced: effectiveMode === "advanced",
         },
         account.id,
@@ -350,7 +352,8 @@ export function Chat({
   const partialAnswer = events.filter((e) => e.kind === "answer.delta").map((e) => e.payload.delta).join("");
   const available =
     status && ["configured", "reachable"].includes(status.state);
-  const effectiveMode = privateSubject || !available ? "local" : mode;
+  const generalAvailable = path === "/assistant" && !!status?.general_ai_ready && !privateSubject;
+  const effectiveMode = privateSubject ? "local" : mode === "general" ? (generalAvailable ? "general" : "local") : available ? mode : "local";
   return (
     <div className="conversation">
       <div className="chatBar">
@@ -430,8 +433,17 @@ export function Chat({
       </details>
       <div className="contextLine">
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
-        <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "advanced" ? "Advanced AI" : "AI tutoring"}</span>
+        <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "general" ? "Course + general AI" : effectiveMode === "advanced" ? "Advanced AI" : "AI tutoring"}</span>
       </div>
+      {generalAvailable && (
+        <div className="chat-answer-mode" role="group" aria-label="Study assistant answer mode">
+          <div className="chat-answer-mode__choices">
+            <button type="button" aria-pressed={effectiveMode !== "general"} disabled={running} onClick={() => select("local")}>Course sources</button>
+            <button type="button" aria-pressed={effectiveMode === "general"} disabled={running} onClick={() => select("general")}>Course + general AI</button>
+          </div>
+          <p>{effectiveMode === "general" ? "Course sources first. If none match, only your current question is sent to Groq (not course verified). Don't include private information." : "Need help beyond your course? Choose general AI to allow your current question to be sent to Groq. Private notes stay local."}</p>
+        </div>
+      )}
       <SpeechRepliesControl voice={voice} />
       {loading && <p role="status">Loading messages…</p>}
       {!messages.length && !pending && !loading && (
@@ -439,7 +451,7 @@ export function Chat({
           <div className="empty-signature"><span aria-hidden="true"><CortexMark size={34}/></span><div className="eyebrow">CORTEX / Study</div></div>
           <h2>What are you learning?</h2>
           <p className="my-3">
-            {available
+            {available || generalAvailable
               ? "Ask for a worked example, compare two ideas, or pick a question below."
               : "Start with a course question. You can check the passages behind a course answer."}
           </p>
@@ -475,6 +487,9 @@ export function Chat({
           <article key={m.id} className="response">
             <div className="response-meta"><span className="response-mark"><CortexMark size={21}/></span><strong>Cortex</strong><small>{m.mode} <span className="response-divider" aria-hidden="true">/</span> {m.status} <span className="response-divider" aria-hidden="true">/</span> {m.language}</small></div>
             <div className="answer-reading"><Rich text={m.body} /></div>
+            {generalAvailable && !running && m.status === "completed" && !m.components.length && messages[i - 1]?.role === "user" && /(?:no relevant approved source|no usable approved passage|no course (?:source|passage)|no matching approved)/i.test(m.body) && (
+              <button type="button" className="chat-general-retry" onClick={() => { select("general"); setDraft(messages[i - 1].body); field.current?.focus(); notify("General AI selected. Review your question before sending to Groq."); }}>Ask general AI instead <ArrowUpRight size={14} aria-hidden="true" /></button>
+            )}
             {m.components.map((b, j) => (
               <Card
                 key={j}
@@ -552,7 +567,7 @@ export function Chat({
           after {status?.retention_days ?? 30} days on the next chat. AI mode
           sends your question, relevant approved course passages, language and style
           to the configured providers. Single-provider Gemini may use limited recent
-          AI history. Private notes stay local. Avoid personal data.
+          AI history. General AI sends only the current question to Groq when no relevant course passage is found. Private notes stay local. Avoid personal data.
         </p>
         {status && <p>{[status.model, status.retrieval, status.state, typeof status.chunks === "number" ? `${status.chunks} indexed sections` : null].filter(Boolean).join(" · ")}</p>}
         <select
@@ -563,6 +578,7 @@ export function Chat({
           onChange={(e) => select(e.target.value)}
         >
           <option value="local">Local tools and search</option>
+          {generalAvailable && <option value="general">Course + general AI (Groq)</option>}
           <option value="ai" disabled={!available}>
             AI tutoring
           </option>
@@ -570,7 +586,7 @@ export function Chat({
             Advanced AI
           </option>
         </select>
-        <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external AI is not used." : available ? "Choose AI only if you consent to sending the described course context to the configured providers, including independent review when enabled." : "AI providers are not configured. Local course search and study tools remain available."}</p>
+        <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external AI is not used." : generalAvailable ? "General AI uses approved course sources first, then Groq when sources are missing. General answers are not course verified." : available ? "Choose AI only if you consent to sending the described course context to the configured providers, including independent review when enabled." : "AI providers are not configured. Local course search and study tools remain available."}</p>
         {error && effectiveMode !== "local" && <button className="link" type="button" onClick={() => {select("local"); fail(""); notify("Local search selected. Review your draft and send again."); field.current?.focus();}}>Switch to local search</button>}
       </details>
       <form
@@ -603,7 +619,7 @@ export function Chat({
           value={draft}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ask about a topic or your progress…"
+          placeholder={effectiveMode === "general" ? "Ask a study question, even outside your course…" : "Ask about a topic or your progress…"}
           aria-label="Draft question"
           onKeyDown={(e) => {
             if (
@@ -622,7 +638,7 @@ export function Chat({
           field.current?.focus();
         }} />
         <div className="composer-actions">
-          <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":"Course sources"}</span></div>
+          <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":effectiveMode === "general" ? "Course + general AI" : "Course sources"}</span></div>
           <Link href="/live#documents" aria-label="Open private notes library" className="composer-library-link" title="Upload or search private PDFs in the notes library" onClick={close}><StudyArt kind="document"/><span>PDFs</span></Link>
           <select
             aria-label="Conversation language preference"

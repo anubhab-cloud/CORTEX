@@ -314,3 +314,12 @@
 @media(prefers-reduced-motion:reduce){.idea-list .idea-art,.idea-list .idea-arrow{transition:none}.idea-list .idea:hover .idea-art,.idea-list .idea:focus-visible .idea-art,.idea-list .idea:hover .idea-arrow,.idea-list .idea:focus-visible .idea-arrow{transform:none}}
 
 .conversation > .speech-reply-controls { align-self: flex-start; }
+
+/* Explicit, visible provider consent without hiding the choice in a menu. */
+.chat-answer-mode{display:grid;gap:6px;margin:4px 0 9px}
+.chat-answer-mode__choices{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);padding:4px;border-radius:9px;width:fit-content;max-width:100%}
+.chat-answer-mode__choices>button{padding:7px 12px;border:1px solid transparent;border-radius:6px;color:var(--muted);font-size:.77rem;font-weight:650;background:transparent}
+.chat-answer-mode__choices>button[aria-pressed=true]{background:var(--accent-strong);color:var(--surface);border-color:var(--accent-strong)}
+.chat-answer-mode__choices>button:focus-visible,.chat-general-retry:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+.chat-answer-mode>p{font-size:.75rem;color:var(--muted);line-height:1.5;margin:0;max-width:68ch}
+.chat-general-retry{display:inline-flex;gap:6px;align-items:center;color:var(--accent-strong);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 12px;margin:8px 0;font-weight:650;font-size:.78rem}

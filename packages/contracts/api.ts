@@ -2032,6 +2032,11 @@ export interface components {
              * @default false
              */
             use_ai: boolean;
+            /**
+             * General Ai
+             * @default false
+             */
+            general_ai: boolean;
             lab?: components["schemas"]["Experiment-Input"] | null;
             /**
              * Advanced
@@ -2062,6 +2067,11 @@ export interface components {
             daily_tokens: number;
             /** Daily Usd */
             daily_usd: number;
+            /**
+             * General Ai Ready
+             * @default false
+             */
+            general_ai_ready: boolean;
         };
         /** Board */
         Board: {

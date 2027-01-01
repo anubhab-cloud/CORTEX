@@ -11,6 +11,7 @@ const ask: Models["Ask"] = {
   language: "en",
   page: "assistant",
   use_ai: false,
+  general_ai: false,
   advanced: false,
 };
 function event(seq: number, status = "running"): Models["PublicEvent"] {

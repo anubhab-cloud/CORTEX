@@ -16,6 +16,7 @@ from ..study import context
 from .contracts import Action, Ask, Passage, PublicEvent
 from .course_answer import comparison, select_evidence
 from .ensemble import REVIEW_SYSTEM, order, request_answer
+from .general_tutor import general_answer
 from .provider import SYSTEM, Answer, Gemini, Provider
 from .retrieval import Source, retrieve
 from .runs import Stopped, Writer, cancel, reserve
@@ -295,7 +296,11 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         re.IGNORECASE,
                     )
                 )
-                focus = topic if len(named) == 1 or (not named and follow) else None
+                focus = (
+                    topic
+                    if len(named) == 1 or (not named and follow and not ask.general_ai)
+                    else None
+                )
                 yield w.emit("retrieval.started", "Searching approved lessons")
                 start = w.elapsed()
                 with w.engine.connect() as db:
@@ -318,7 +323,9 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                     mode=mode,
                     duration_ms=w.retrieval,
                 )
-                if not hits:
+                if not hits and ask.general_ai and intent == "tutor":
+                    yield from general_answer(w, ask, cfg)
+                elif not hits:
                     yield w.emit(
                         "answer.delta",
                         "Insufficient evidence",
@@ -408,6 +415,9 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
                         )
                 else:
                     evidence = select_evidence(hits, named)
+                    if not evidence and ask.general_ai and intent == "tutor":
+                        yield from general_answer(w, ask, cfg)
+                        continue
                     if not evidence:
                         yield w.emit(
                             "answer.delta",

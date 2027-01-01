@@ -34,6 +34,21 @@ def begin(db: Connection, user: Account, cfg: Settings, ask: Ask) -> Run:
         {"u": uid, "days": cfg.ai_retention_days},
     )
     owned(db, user, ask.conversation_id)
+    if ask.general_ai:
+        if (
+            ask.use_ai
+            or ask.advanced
+            or ask.personal_subject_id
+            or ask.lab
+            or ask.page != "assistant"
+            or ask.topic
+            or ask.subject
+        ):
+            raise HTTPException(422)
+        if not cfg.general_ai_ready or not db.scalar(
+            text("SELECT to_regclass('groq_free_tutor_attempts') IS NOT NULL")
+        ):
+            raise HTTPException(503)
     if ask.personal_subject_id:
         authorize(ask.personal_subject_id, db, user)
     p = profile(db, user)

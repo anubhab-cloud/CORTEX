@@ -72,15 +72,46 @@ for (const width of [390, 1440]) {
       await expect(
         page.getByRole("heading", { name: "Pull up a chair." }),
       ).toHaveCount(0);
-      for (const note of [
-        "Normalisation\nOur root topic",
-        "2NF\nNo partial dependency on a key.",
-        "3NF\nNo transitive dependency.",
-      ]) {
-        await page.getByLabel("Teaching note").fill(note);
-        await page.getByRole("button", { name: "Add note" }).click();
-        await expect(page.getByText(note, { exact: true })).toBeVisible();
+      // Exercise a real acknowledgement race: the host starts typing the
+      // next card while the first successful write is still in flight.
+      const first = "Normalisation\nOur root topic";
+      const second = "2NF\nNo partial dependency on a key.";
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let submitted = () => {};
+      const received = new Promise<void>((resolve) => {
+        submitted = resolve;
+      });
+      await page.route(
+        "**/api/v1/rooms/*/board",
+        async (route) => {
+          if (route.request().method() !== "POST") return route.continue();
+          submitted();
+          await gate;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const noteBox = page.getByLabel("Teaching note");
+      const addNote = page.getByRole("button", { name: "Add note" });
+      try {
+        await noteBox.fill(first);
+        await addNote.click();
+        await received;
+        await noteBox.fill(second);
+      } finally {
+        release();
       }
+      await expect(page.getByText(first, { exact: true })).toBeVisible();
+      await expect(noteBox).toHaveValue(second);
+      await addNote.click();
+      await expect(page.getByText(second, { exact: true })).toBeVisible();
+      const third = "3NF\nNo transitive dependency.";
+      await noteBox.fill(third);
+      await addNote.click();
+      await expect(page.getByText(third, { exact: true })).toBeVisible();
       await page
         .getByRole("button", { name: "Create single-use invitation" })
         .click();

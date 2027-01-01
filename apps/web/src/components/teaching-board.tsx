@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, message, Models } from "@/lib/api";
 import { Replay } from "./replay";
 import { useStudent } from "./student";
@@ -33,10 +33,34 @@ export function TeachingBoard({
     [trace, show] = useState<Models["Snapshot"]>();
   const [removed, remember] = useState<Card>();
   const [editing, setEditing] = useState<{ id: string; content: string }>();
+  const noteVersion = useRef(0),
+    graphVersion = useRef(0);
+  const adding = useRef(false);
+  const [pendingCard, setPendingCard] = useState(false);
   async function add(card: Card) {
-    if (await apply({ action: "add", card })) {
-      text("");
-      edit("");
+    if (adding.current) return;
+    adding.current = true;
+    setPendingCard(true);
+    const submittedNoteVersion = noteVersion.current;
+    const submittedGraphVersion = graphVersion.current;
+    try {
+      if (await apply({ action: "add", card })) {
+        // A server acknowledgement must not erase a draft typed while a
+        // previous addition was pending (nor an unrelated graph/note draft).
+        if (
+          card.type === "note" &&
+          noteVersion.current === submittedNoteVersion
+        )
+          text("");
+        if (
+          card.type === "graph" &&
+          graphVersion.current === submittedGraphVersion
+        )
+          edit("");
+      }
+    } finally {
+      adding.current = false;
+      setPendingCard(false);
     }
   }
   async function algorithm(
@@ -280,7 +304,7 @@ export function TeachingBoard({
                 ))}
             </select>
           </label>
-          <button className="btn" disabled={!topic}>
+          <button className="btn" disabled={!topic || pendingCard}>
             Share practice question
           </button>
         </form>
@@ -368,12 +392,20 @@ export function TeachingBoard({
             required
             maxLength={1200}
             value={note}
-            onChange={(e) => text(e.target.value)}
+            onChange={(e) => {
+              noteVersion.current++;
+              text(e.target.value);
+            }}
           />
         </label>
-        <button className="btn" disabled={!note.trim()}>
+        <button className="btn" disabled={!note.trim() || pendingCard}>
           Add note
         </button>
+        {pendingCard && (
+          <p className="room-board-caption" role="status">
+            Saving card… You can keep editing your next draft.
+          </p>
+        )}
       </form>
       <details>
         <summary>Add a graph card</summary>
@@ -407,11 +439,14 @@ export function TeachingBoard({
               required
               maxLength={24000}
               value={graph}
-              onChange={(e) => edit(e.target.value)}
+              onChange={(e) => {
+                graphVersion.current++;
+                edit(e.target.value);
+              }}
               placeholder="Paste the graph object exported from the AI Lab."
             />
           </label>
-          <button className="btn" disabled={!graph.trim()}>
+          <button className="btn" disabled={!graph.trim() || pendingCard}>
             Add graph
           </button>
         </form>

@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     verification_from_email: str | None = None
     verification_hourly_limit: int = Field(default=50, ge=1, le=1000)
     ai_enabled: bool = False
+    groq_free_tutor_enabled: bool = False
+    groq_free_tutor_free_plan_confirmed: bool = False
+    groq_free_tutor_global_daily: int = Field(default=60, ge=1, le=60)
+    groq_free_tutor_global_minute: int = Field(default=8, ge=1, le=8)
+    groq_free_tutor_account_daily: int = Field(default=12, ge=1, le=12)
+    groq_free_tutor_account_minute: int = Field(default=3, ge=1, le=3)
     chat_webhook_enabled: bool = False
     chat_webhook_url: AnyHttpUrl | None = None
     chat_webhook_secret: SecretStr | None = None
@@ -260,6 +266,15 @@ class Settings(BaseSettings):
             if key and key.get_secret_value().strip() and model.strip():
                 configured.append(name)
         return configured
+
+    @property
+    def general_ai_ready(self) -> bool:
+        return bool(
+            self.groq_free_tutor_enabled
+            and self.groq_free_tutor_free_plan_confirmed
+            and self.groq_api_key
+            and self.groq_api_key.get_secret_value().strip()
+        )
 
     @property
     def ai_state(self) -> str:
