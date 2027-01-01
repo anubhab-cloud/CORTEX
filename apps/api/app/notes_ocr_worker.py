@@ -130,5 +130,7 @@ if __name__ == "__main__":
         sys.stdout.buffer.write(
             json.dumps(rasterize(source, sys.argv[1]), ensure_ascii=False).encode()
         )
+    except ImportError:
+        sys.exit(3)
     except Exception:  # noqa: BLE001 - malformed inputs quarantined to this subprocess
         sys.exit(2)

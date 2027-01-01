@@ -62,6 +62,42 @@ def test_real_rasterizer_image_pdf_limits() -> None:
     assert err.value.status_code == 422
 
 
+def test_worker_bootstrap_preserves_installed_dependency_roots() -> None:
+    from pathlib import Path
+    from subprocess import PIPE, run
+    from sys import executable
+
+    import PIL
+
+    assert PIL.__file__ is not None
+    roots = notes_ocr.worker_dependency_roots()
+    assert str(Path(PIL.__file__).resolve().parent.parent) in roots
+    assert notes_ocr.__file__ is not None
+    worker = Path(notes_ocr.__file__).with_name("notes_ocr_worker.py")
+    # -S simulates a platform where dependency paths are injected into the
+    # parent runtime and not inherited by the isolated Python process.
+    result = run(
+        [
+            executable,
+            "-I",
+            "-S",
+            "-c",
+            notes_ocr.WORKER_BOOTSTRAP,
+            json.dumps(roots),
+            str(worker),
+            "image/png",
+        ],
+        input=image_bytes(),
+        stdout=PIPE,
+        stderr=PIPE,
+        env={},
+        timeout=14,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout)[0]["page"] == 1
+
+
 def provider_fixture(
     monkeypatch: pytest.MonkeyPatch, fail_ocr: bool = False
 ) -> list[str]:

@@ -2,7 +2,9 @@
 
 from base64 import b64decode
 from collections import deque
-from json import loads
+from importlib.util import find_spec
+from json import dumps, loads
+from logging import getLogger
 from os import environ
 from pathlib import Path
 from subprocess import DEVNULL, PIPE, TimeoutExpired, run
@@ -28,6 +30,15 @@ OCR_ENDPOINT = "https://api.ocr.space/parse/image"
 OCR_MODEL = "OCR.Space Engine 3"
 MAX_WORKER_OUTPUT = 4_000_000
 MAX_PROVIDER_OUTPUT = 80_000
+logger = getLogger(__name__)
+# Vercel may provide wheels on an injected dependency path; isolated Python
+# intentionally ignores PYTHONPATH. Pass only the trusted installed package roots.
+WORKER_BOOTSTRAP = (
+    "import json, runpy, sys; "
+    "sys.path[:0] = json.loads(sys.argv[1]); "
+    "sys.argv = sys.argv[2:]; "
+    "runpy.run_path(sys.argv[0], run_name='__main__')"
+)
 parser_slots = BoundedSemaphore(2)
 guard = Lock()
 attempts: deque[tuple[float, UUID, int]] = deque()
@@ -100,6 +111,18 @@ def status(request: Request, user: User) -> OCRStatus:
     return OCRStatus(ready=ready(cfg), dedicated_ocr_ready=dedicated_ready(cfg))
 
 
+
+def worker_dependency_roots() -> list[str]:
+    roots = []
+    for package in ("PIL", "pypdfium2"):
+        spec = find_spec(package)
+        if spec and spec.origin:
+            root = str(Path(spec.origin).resolve().parent.parent)
+            if root not in roots:
+                roots.append(root)
+    return roots
+
+
 def parse(data: bytes, mime: str) -> list[RasterPage]:
     if not parser_slots.acquire(blocking=False):
         raise HTTPException(429)
@@ -114,6 +137,9 @@ def parse(data: bytes, mime: str) -> list[RasterPage]:
             [
                 executable,
                 "-I",
+                "-c",
+                WORKER_BOOTSTRAP,
+                dumps(worker_dependency_roots()),
                 str(Path(__file__).with_name("notes_ocr_worker.py")),
                 mime,
             ],
@@ -125,12 +151,18 @@ def parse(data: bytes, mime: str) -> list[RasterPage]:
             check=False,
         )
     except TimeoutExpired:
+        logger.warning("OCR rasterizer timed out")
         raise HTTPException(422) from None
     except OSError:
+        logger.warning("OCR rasterizer could not start")
         raise HTTPException(503) from None
     finally:
         parser_slots.release()
+    if result.returncode == 3:
+        logger.warning("OCR rasterizer dependencies unavailable")
+        raise HTTPException(503)
     if result.returncode or len(result.stdout) > MAX_WORKER_OUTPUT:
+        logger.warning("OCR rasterizer rejected upload; exit=%s", result.returncode)
         raise HTTPException(422)
     try:
         rows: list[RasterPage] = loads(result.stdout)
@@ -147,6 +179,7 @@ def parse(data: bytes, mime: str) -> list[RasterPage]:
                 raise ValueError("Invalid worker result")
         return rows
     except (ValueError, TypeError, KeyError):
+        logger.warning("OCR rasterizer returned invalid output")
         raise HTTPException(422) from None
 
 
@@ -305,14 +338,18 @@ def merge(row: RasterPage, reading: Reading, dedicated: str) -> OCRPage:
 
 def draft(cfg: Settings, rows: list[RasterPage]) -> OCRDraft:
     pages = []
+    stage = "dedicated OCR"
     # Both dedicated OCR and Qwen are required for the combined workflow.
     # Failed provider calls never masquerade as a completed OCR draft.
     try:
         for row in rows:
+            stage = "dedicated OCR"
             dedicated = extract_text_ocr(cfg, row)
+            stage = "Qwen vision"
             reading = extract_page(cfg, row)
             pages.append(merge(row, reading, dedicated))
     except httpx.HTTPStatusError as exc:
+        logger.warning("OCR provider failed: %s HTTP %s", stage, exc.response.status_code)
         raise HTTPException(429 if exc.response.status_code == 429 else 502) from None
     except (
         ValidationError,
@@ -323,6 +360,7 @@ def draft(cfg: Settings, rows: list[RasterPage]) -> OCRDraft:
         TypeError,
         AttributeError,
     ):
+        logger.warning("OCR provider response invalid: %s", stage)
         raise HTTPException(502) from None
     return OCRDraft(pages=pages)
 
