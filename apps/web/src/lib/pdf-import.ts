@@ -135,7 +135,10 @@ export async function importPDF(
         signal: AbortSignal.timeout(15000),
       },
     );
-    if (response.ok) return { document: await response.json(), emptyPages: [] };
+    if (response.ok) {
+      const document: Models["PDFDocument"] = await response.json();
+      return { document, emptyPages: document.empty_pages ?? [] };
+    }
     if (response.status === 409)
       throw new ApiError(
         409,

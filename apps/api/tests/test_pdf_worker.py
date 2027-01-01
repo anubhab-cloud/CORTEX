@@ -13,7 +13,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from app import documents, pdf_worker
 
 
-def synthetic_pdf() -> bytes:
+def synthetic_pdf(sentence: bytes = b"Synthetic course notes") -> bytes:
     pdf = PdfWriter()
     page = pdf.add_blank_page(300, 300)
     page[NameObject("/Resources")] = DictionaryObject(
@@ -32,7 +32,7 @@ def synthetic_pdf() -> bytes:
         }
     )
     stream = DecodedStreamObject()
-    stream.set_data(b"BT /F1 12 Tf 20 250 Td (Synthetic course notes) Tj ET")
+    stream.set_data(b"BT /F1 12 Tf 20 250 Td (" + sentence + b") Tj ET")
     page[NameObject("/Contents")] = stream
     buf = BytesIO()
     pdf.write(buf)
@@ -99,3 +99,14 @@ def test_real_process_resource_caps() -> None:
     memory, cpu = (int(value) for value in result.stdout.splitlines())
     assert 0 < memory <= pdf_worker.MAX_MEMORY
     assert 0 < cpu <= pdf_worker.MAX_CPU_SECONDS
+
+
+def test_worker_rejects_oversized_selectable_page_without_silent_truncation() -> None:
+    data = synthetic_pdf(b"A" * (pdf_worker.MAX_PAGE_CHARS + 1))
+    with pytest.raises(ValueError, match="Extracted page text too large"):
+        pdf_worker.extract(data)
+    with pytest.raises(HTTPException) as err:
+        documents.parse_pdf(data)
+    assert err.value.status_code == 422
+    accepted = synthetic_pdf(b"A" * pdf_worker.MAX_PAGE_CHARS)
+    assert len(documents.parse_pdf(accepted)[0]) == pdf_worker.MAX_PAGE_CHARS

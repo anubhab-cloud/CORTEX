@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Connection, text
 
@@ -108,6 +108,7 @@ LINE_BOUNDARY = re.compile(
 class AnswerInput(Input):
     question: str = Field(min_length=2, max_length=700)
     mode: MODE = "quick"
+    faculty_document_ids: list[UUID] = Field(default_factory=list, max_length=10)
 
     @field_validator("question")
     @classmethod
@@ -146,6 +147,14 @@ def concepts(value: str) -> set[str]:
     # evidence threshold or dropping an explicit negation in the question.
     cleaned = re.sub(r"(?i)\bcheapest\b", "minimum cost optimal", cleaned)
     cleaned = re.sub(r"(?i)\bsearch strategy\b", "search", cleaned)
+    # In graph search, edge costs and step costs are the same transition
+    # quantity. Normalize unequal-cost wording without removing negation.
+    cleaned = re.sub(r"(?i)\b(?:edge|step) costs?\b", "step cost", cleaned)
+    cleaned = re.sub(
+        r"(?i)\b(?:step )?costs? (?:vary|varies|differ|differs)\b",
+        "step cost differ",
+        cleaned,
+    )
     return set(normalized_terms(cleaned)) - COMMAND_WORDS
 
 
@@ -285,9 +294,20 @@ def theory_candidates(hit: PassageHit, body: str, query: set[str]) -> list[Candi
 
 
 def collect(
-    sid: UUID, question: str, db: Connection, user: Account
+    sid: UUID, question: str, db: Connection, user: Account, faculty_ids: set[UUID]
 ) -> tuple[list[Candidate], list[PassageHit]]:
     authorize(sid, db, user)
+    if faculty_ids:
+        attached = set(
+            db.scalars(
+                text("""SELECT s.document_id FROM personal_sources s
+            JOIN study_documents d ON d.id=s.document_id
+            WHERE s.subject_id=:s AND d.owner_id=:u"""),
+                {"s": sid, "u": user.id},
+            )
+        )
+        if not faculty_ids.issubset(attached):
+            raise HTTPException(404)
     query = concepts(question)
     if not query:
         return [], []
@@ -309,9 +329,9 @@ def collect(
             excerpt="",
             paper_year=row.paper_year,
         )
-        if row.kind == "theory":
+        if row.kind == "theory" and row.id not in faculty_ids:
             theories.extend(theory_candidates(base, row.body, query))
-        elif row.kind == "pyq":
+        elif row.kind == "pyq" or row.id in faculty_ids:
             items = [(row.question, row.marks)] if row.question else []
             items.extend(
                 (item, None)
@@ -490,7 +510,9 @@ def note_sections(
 def build_answer(
     data: AnswerInput, sid: UUID, db: Connection, user: Account
 ) -> ExamAnswer:
-    theories, papers = collect(sid, data.question, db, user)
+    theories, papers = collect(
+        sid, data.question, db, user, set(data.faculty_document_ids)
+    )
     query = concepts(data.question)
     cap = {"quick": 1, "5-mark": 3, "10-mark": 6, "revision-notes": 4}[data.mode]
     comparison = bool(

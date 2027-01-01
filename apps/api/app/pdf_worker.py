@@ -43,7 +43,10 @@ def extract(data: bytes) -> list[str]:
         stream = page.get_contents()
         if stream and len(stream.get_data()) > MAX_BYTES:
             raise ValueError("Content stream too large")
-        pages.append((page.extract_text() or "").strip()[:MAX_PAGE_CHARS])
+        text = (page.extract_text() or "").strip()
+        if len(text) > MAX_PAGE_CHARS:
+            raise ValueError("Extracted page text too large")
+        pages.append(text)
     if not any(pages):
         raise ValueError("No extractable text")
     return pages

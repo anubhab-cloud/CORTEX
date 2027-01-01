@@ -2025,6 +2025,8 @@ export interface components {
              * @enum {string}
              */
             mode: "quick" | "5-mark" | "10-mark" | "revision-notes";
+            /** Faculty Document Ids */
+            faculty_document_ids?: string[];
         };
         /** AnswerSection */
         AnswerSection: {
@@ -3064,6 +3066,27 @@ export interface components {
              * Format: uuid
              */
             recipient: string;
+        };
+        /** PDFDocument */
+        PDFDocument: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Pages */
+            pages: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Empty Pages */
+            empty_pages: number[];
         };
         /** PaperQuestion */
         PaperQuestion: {
@@ -6421,7 +6444,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Document"];
+                    "application/json": components["schemas"]["PDFDocument"];
                 };
             };
             /** @description Validation Error */

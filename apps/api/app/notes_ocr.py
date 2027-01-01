@@ -320,7 +320,9 @@ def extract_text_ocr(cfg: Settings, row: RasterPage) -> str:
         or not isinstance(results[0].get("ParsedText"), str)
     ):
         raise ValueError("OCR.Space did not return a successful page")
-    return clean(str(results[0]["ParsedText"]))[:3000]
+    # Keep one extra character so merge can distinguish complete text from
+    # a bounded draft and warn the reviewer before notes are attached.
+    return clean(str(results[0]["ParsedText"]))[:3001]
 
 
 def clean(value: str) -> str:
@@ -334,11 +336,22 @@ def merge(
     dedicated: str,
     provider_warnings: list[str] | None = None,
 ) -> OCRPage:
-    selectable = clean(row["selectable_text"])[:3000]
+    selectable = clean(row["selectable_text"])
+    dedicated = clean(dedicated)
     text = clean(reading.text)
     visuals = clean(reading.visuals)
     warnings = [clean(value)[:100] for value in reading.uncertainties if value.strip()]
     warnings.extend(provider_warnings or [])
+    if len(selectable) > 3000:
+        warnings.append(
+            "PDF selectable text was shortened; compare the full page with the original."
+        )
+    if len(dedicated) > 3000:
+        warnings.append(
+            "Dedicated OCR output was shortened; compare the full page with the original."
+        )
+    selectable = selectable[:3000]
+    dedicated = dedicated[:3000]
     if not selectable and not text and not visuals and not dedicated:
         warnings.append("No legible content detected. Check the original page.")
 

@@ -47,6 +47,11 @@ def configured(
                 "A matrix is an array of numbers arranged in rows and columns."
             ],
         }
+        if "stack and a queue" in question:
+            text_response["paragraphs"] = [
+                "A stack removes the most recently inserted item (LIFO).",
+                "A queue removes the earliest inserted item (FIFO).",
+            ]
         if "eigenvector" in question:
             text_response["citations"] = ["invented-reference"]
         return httpx.Response(
@@ -239,6 +244,7 @@ def test_assistant_greeting_and_binary_search_tree_routing(
                 "question": question,
                 "general_ai": general,
                 "page": "assistant",
+                "language": "en",
             },
         )
         assert result.status_code == 200
@@ -307,3 +313,54 @@ def test_general_mode_keeps_local_workspace_commands(
         assert res.status_code == 200
         assert any(e["summary"] == "Workspace result" for e in res.json())
     assert not calls
+
+
+@pytest.mark.parametrize(
+    ("locale", "name", "greeting", "expected"),
+    [
+        ("hi", "Hindi", "नमस्ते", "अध्ययन सहायक"),
+        ("bn", "Bengali", "হ্যালো", "সহায়ক"),
+        ("kn", "Kannada", "ನಮಸ್ಕಾರ", "ಅಧ್ಯಯನ ಸಹಾಯಕ"),
+        ("hinglish", "Hinglish", "kaise ho", "study assistant hoon"),
+    ],
+)
+def test_multilingual_greeting_and_general_tutor(
+    configured: tuple[TestClient, str, list[dict[str, object]]],
+    locale: str,
+    name: str,
+    greeting: str,
+    expected: str,
+) -> None:
+    a, cid, calls = configured
+    q = {"conversation_id": cid, "language": locale, "general_ai": True}
+    res = a.post(base + "/chat", json={**q, "question": greeting})
+    assert res.status_code == 200
+    assert any(expected in str(event) for event in res.json())
+    assert not calls
+    question = "What is a matrix in linear algebra?"
+    res = a.post(base + "/chat", json={**q, "question": question})
+    assert res.status_code == 200
+    assert len(calls) == 1
+    messages = cast(list[dict[str, str]], calls[0]["messages"])
+    assert "Respond in " + name in messages[0]["content"]
+    assert json.loads(messages[1]["content"]) == {"question": question}
+    assert "General AI — not course verified" in res.text
+
+
+def test_general_comparison_uses_consistent_empty_citation_schema(
+    configured: tuple[TestClient, str, list[dict[str, object]]],
+) -> None:
+    a, cid, calls = configured
+    question = "Explain the difference between a stack and a queue in simple terms."
+    res = a.post(
+        base + "/chat",
+        json={"conversation_id": cid, "question": question, "general_ai": True},
+    )
+    assert res.status_code == 200
+    assert len(calls) == 1
+    messages = cast(list[dict[str, str]], calls[0]["messages"])
+    assert 'Return JSON: {"citations":[]' in messages[0]["content"]
+    assert 'Return JSON: {"citations":["id"]' not in messages[0]["content"]
+    assert json.loads(messages[1]["content"]) == {"question": question}
+    assert "LIFO" in res.text and "FIFO" in res.text
+    assert not any(e["kind"] == "citation.validated" for e in res.json())

@@ -12,6 +12,7 @@ from ..core import Settings
 from .contracts import Ask, PublicEvent
 from .ensemble import request_answer
 from .runs import Writer
+from .tools import LANGUAGES
 
 GENERAL_MODE = "General AI — not course verified"
 SYSTEM = """You are a helpful general assistant and academic tutor with no access to CORTEX, records, uploaded
@@ -105,7 +106,16 @@ def general_answer(w: Writer, ask: Ask, cfg: Settings) -> Iterator[PublicEvent]:
     from .service import safe_paragraph
 
     try:
-        answer = request_answer(bounded, "groq", prompt, SYSTEM, w.meter)
+        # The validated response-language selection is not conversation history.
+        # Put it in the fixed system instruction, never append profile fields
+        # or document content to the single-question provider payload.
+        system = (
+            SYSTEM
+            + f" Respond in {LANGUAGES[w.run.language]} unless the question explicitly requests another language."
+        )
+        answer = request_answer(
+            bounded, "groq", prompt, system, w.meter, empty_citations=True
+        )
         if (
             answer.citations
             or len(answer.paragraphs) > 10

@@ -240,7 +240,7 @@ def test_novel_cost_question_retrieves_matching_evidence(
     )
 
     def collect(
-        _sid: UUID, requested: str, _db: Connection, _user: Account
+        _sid: UUID, requested: str, _db: Connection, _user: Account, _faculty: set[UUID]
     ) -> tuple[list[answer.Candidate], list[PassageHit]]:
         return answer.theory_candidates(source, body, answer.concepts(requested)), []
 
@@ -263,6 +263,20 @@ def test_novel_cost_question_retrieves_matching_evidence(
         for hit in result.sources
     )
     assert "not" in answer.concepts("not guaranteed")
+    paraphrase = answer.build_answer(
+        answer.AnswerInput(
+            question="Why is breadth-first search not guaranteed to return a minimum-cost path when edge costs vary?",
+            mode="10-mark",
+        ),
+        UUID(int=2),
+        MagicMock(spec=Connection),
+        MagicMock(spec=Account),
+    )
+    assert paraphrase.status == "grounded"
+    text = " ".join(section.text for section in paraphrase.sections)
+    assert "it explores by increasing depth." in text
+    assert "use uniform-cost search to find a minimum-cost path." in text
+    assert "heuristic estimate" not in text
     unknown = answer.build_answer(
         answer.AnswerInput(
             question="Which search strategy handles quantum teleportation?"
@@ -272,3 +286,48 @@ def test_novel_cost_question_retrieves_matching_evidence(
         MagicMock(spec=Account),
     )
     assert unknown.status == "insufficient"
+
+
+def test_selected_faculty_list_is_not_answer_evidence(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    owner, other = students
+    root = "/api/v1/cram/subjects"
+    subject = (
+        root
+        + "/"
+        + owner.post(root, json={"title": "AI", "syllabus": "BFS"}).json()["id"]
+    )
+    faculty = attach_text(
+        owner,
+        subject,
+        "Faculty questions",
+        "BFS uses a stack. Prepare a detailed explanation of BFS.",
+    )
+    payload = {
+        "question": "Explain BFS",
+        "mode": "5-mark",
+        "faculty_document_ids": [faculty["id"]],
+    }
+    response = owner.post(subject + "/answer", json=payload)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "insufficient"
+    notes = attach_text(
+        owner,
+        subject,
+        "Verified notes",
+        "BFS uses a FIFO queue to visit nodes level by level.",
+    )
+    answer = owner.post(subject + "/answer", json=payload).json()
+    assert answer["status"] == "grounded"
+    assert {source["document_id"] for source in answer["sources"]} == {notes["id"]}
+    assert other.post(subject + "/answer", json=payload).status_code == 404
+    from uuid import uuid4
+
+    assert (
+        owner.post(
+            subject + "/answer",
+            json={**payload, "faculty_document_ids": [str(uuid4())]},
+        ).status_code
+        == 404
+    )

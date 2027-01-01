@@ -173,6 +173,22 @@ def generate_ensemble(
     return False
 
 
+GREETINGS = {
+    "en": "Hi! I'm your study assistant. Ask me a specific topic, request a worked example, or ask what to study next. I’ll check your course first; general AI is optional.",
+    "hi": "नमस्ते! मैं आपका अध्ययन सहायक हूँ। कोई विषय या उदाहरण पूछें, या पूछें कि आगे क्या पढ़ना है। मैं पहले आपके पाठ्यक्रम में खोजूँगा; सामान्य AI वैकल्पिक है।",
+    "hinglish": "Hi! Main tumhara study assistant hoon. Kisi topic, worked example ya aage kya padhna hai, woh poochho. Pehle course check karunga; general AI optional hai.",
+    "bn": "নমস্কার! আমি তোমার পড়াশোনার সহায়ক। কোনো বিষয়, উদাহরণ বা এরপর কী পড়বে তা জানতে চাও। প্রথমে তোমার কোর্স দেখব; সাধারণ AI ঐচ্ছিক।",
+    "kn": "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಅಧ್ಯಯನ ಸಹಾಯಕ. ವಿಷಯ, ಉದಾಹರಣೆ ಅಥವಾ ಮುಂದೆ ಏನು ಓದಬೇಕೆಂದು ಕೇಳಿ. ಮೊದಲು ನಿಮ್ಮ ಪಠ್ಯಕ್ರಮವನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ; ಸಾಮಾನ್ಯ AI ಐಚ್ಛಿಕ.",
+}
+ACKNOWLEDGEMENTS = {
+    "en": "You're welcome. What would you like to learn next?",
+    "hi": "कोई बात नहीं। आप आगे क्या सीखना चाहेंगे?",
+    "hinglish": "Koi baat nahi. Aage kya seekhna chahoge?",
+    "bn": "স্বাগতম। এরপর কী শিখতে চাও?",
+    "kn": "ಸ್ವಾಗತ. ಮುಂದೆ ಏನು ಕಲಿಯಲು ಬಯಸುತ್ತೀರಿ?",
+}
+
+
 def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
     provider: Provider | None = None
     rid = w.run.id
@@ -198,26 +214,26 @@ def turn(w: Writer, ask: Ask, cfg: Settings) -> Generator[PublicEvent]:
         if ask.page == "assistant":
             normalized = ask.question.strip().casefold().rstrip(".!?")
             if re.fullmatch(
-                r"(?:hi+|he+y+|hello+|namaste|namaskar|good (?:morning|afternoon|evening)|how are you|hola|kaise ho|kya haal|नमस्ते|हाय|कैसे हो)(?:[ ,]+(?:cortex|bro|there|bhai))?",
+                r"(?:hi+|he+y+|hello+|namaste|namaskar|good (?:morning|afternoon|evening)|how are you|hola|kaise ho|kya haal|नमस्ते|नमस्कार|हाय|कैसे हो|হ্যালো|নমস্কার|কেমন আছো|ಹಲೋ|ನಮಸ್ಕಾರ|ಹೇಗಿದ್ದೀರಿ)(?:[ ,]+(?:cortex|bro|there|bhai))?",
                 normalized,
             ):
                 w.mode = "workspace"
                 yield w.emit(
                     "answer.delta",
                     "Greeting",
-                    delta="Hi! I'm your study assistant. Ask me a specific topic, request a worked example, or ask what to study next. I’ll check your course first; general AI is optional.",
+                    delta=GREETINGS[w.run.language],
                 )
                 yield w.finish()
                 return
             if re.fullmatch(
-                r"(?:thanks?|thank you|okay|ok|got it|great|yes|cool|nice|hello assistant)",
+                r"(?:thanks?|thank you|okay|ok|got it|great|yes|cool|nice|hello assistant|धन्यवाद|शुक्रिया|ठीक है|shukriya|theek hai|ধন্যবাদ|ঠিক আছে|ಧನ್ಯವಾದಗಳು|ಸರಿ)",
                 normalized,
             ):
                 w.mode = "workspace"
                 yield w.emit(
                     "answer.delta",
                     "Conversation",
-                    delta="You're welcome. What would you like to learn next?",
+                    delta=ACKNOWLEDGEMENTS[w.run.language],
                 )
                 yield w.finish()
                 return

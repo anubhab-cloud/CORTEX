@@ -241,6 +241,16 @@ for (const width of [390, 1280]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
+    // The same embedded assistant must honor its explicit response-language
+    // selection even when the question is a local, quota-free greeting.
+    await panel.getByLabel("Conversation language preference").selectOption("hi");
+    await draft.fill("Hello");
+    await panel.getByRole("button", { name: "Send question" }).click();
+    await expect(panel.locator("article.response").last()).toContainText(
+      "अध्ययन सहायक",
+      { timeout: 20000 },
+    );
+    await panel.getByLabel("Conversation language preference").selectOption("en");
     await draft.fill("My unsent follow-up question");
     await panel.getByRole("button", { name: "Close journey guide" }).click();
     await launch.click();

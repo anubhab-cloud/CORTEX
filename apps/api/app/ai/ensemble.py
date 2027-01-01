@@ -33,7 +33,13 @@ def order(cfg: Settings, advanced: bool) -> list[str]:
 
 
 def request_answer(
-    cfg: Settings, name: str, prompt: str, system: str, meter: Meter
+    cfg: Settings,
+    name: str,
+    prompt: str,
+    system: str,
+    meter: Meter,
+    *,
+    empty_citations: bool = False,
 ) -> Answer:
     # Limit all requests including review envelopes. Measure known usage; retain
     # pessimistic reservation when a provider fails to report its billable tokens.
@@ -74,7 +80,11 @@ def request_answer(
                 {
                     "role": "system",
                     "content": system
-                    + '\nReturn JSON: {"citations":["id"],"paragraphs":["text"]}.',
+                    + (
+                        '\nReturn JSON: {"citations":[],"paragraphs":["text"]}.'
+                        if empty_citations
+                        else '\nReturn JSON: {"citations":["id"],"paragraphs":["text"]}.'
+                    ),
                 },
                 {"role": "user", "content": prompt},
             ],

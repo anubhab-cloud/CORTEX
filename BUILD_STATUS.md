@@ -119,3 +119,7 @@ features require approved free-tier credentials, and are disabled by default.
 
 Implemented the optional Razorpay test-only checkout under Settings. Disabled by default; there are no student charges or access changes. See [setup and limits](docs/PAYMENT_SANDBOX.md) and [verification](docs/EVIDENCE.md#admin-payment-sandbox).
 The assistant answer feedback slider passed persisted-rating checks on local PostgreSQL and desktop/mobile Chromium. See [feedback evidence](docs/EVIDENCE.md#answer-feedback-slider); this is not production deployment confirmation.
+
+## Production regression hardening · 2 January 2027
+
+PDF import now rejects oversized selectable-page text rather than silently clipping it, and reports missing pages for review. OCR drafts disclose dedicated or selectable text shortened to output bounds. Exam answers exclude faculty-priority material from theory evidence and recognize equivalent cost terminology without weakening evidence thresholds. General AI respects the selected response language and uses an empty-citations JSON instruction. The consolidated candidate passed all 287 isolated PostgreSQL API tests, strict Python checks, frontend lint/typecheck, production build, and 8 focused real-browser integration tests. See [regression evidence](docs/EVIDENCE.md#production-regression-hardening-2-january-2027). Live provider/deployment verification is a separate gate.

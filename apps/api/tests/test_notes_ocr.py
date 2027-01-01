@@ -166,6 +166,7 @@ def provider_fixture(
     fail_ocr: bool = False,
     fail_vision: bool = False,
     dense_vision: bool = False,
+    dense_ocr: bool = False,
 ) -> list[str]:
     calls = []
     original = httpx.Client
@@ -190,7 +191,9 @@ def provider_fixture(
                     "ParsedResults": [
                         {
                             "FileParseExitCode": "1",
-                            "ParsedText": "A stack follows LIFO.",
+                            "ParsedText": "Dense OCR text. " * 400
+                            if dense_ocr
+                            else "A stack follows LIFO.",
                         }
                     ],
                 },
@@ -372,3 +375,16 @@ def test_process_quota() -> None:
             notes_ocr.reserve(test_cfg, uuid4(), 1)
     finally:
         notes_ocr.attempts.clear()
+
+
+def test_dense_dedicated_and_selectable_transcriptions_are_flagged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider_fixture(monkeypatch, dense_ocr=True)
+    rows = notes_ocr.parse(image_bytes(), "image/png")
+    rows[0]["selectable_text"] = "Dense selectable text. " * 150
+    page = notes_ocr.draft(cfg(), rows).pages[0]
+    assert len(page.dedicated_text) == 3000
+    assert len(page.selectable_text) == 3000
+    assert "Dedicated OCR output was shortened" in page.merged_text
+    assert "PDF selectable text was shortened" in page.merged_text

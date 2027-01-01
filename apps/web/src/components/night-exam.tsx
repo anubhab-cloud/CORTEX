@@ -150,7 +150,7 @@ export function NightExam({
       const result = await api<ExamAnswer>(
         path + "/answer",
         "POST",
-        { question: clean, mode: format },
+        { question: clean, mode: format, faculty_document_ids: facultyIds },
         accountId,
       );
       setAnswers((old) =>
@@ -221,8 +221,12 @@ export function NightExam({
         },
       );
       if (
-        !completed || !body.trim() || unavailable ||
-        /^(?:no relevant approved source|no usable approved passage|no matching approved|no course (?:source|passage))/i.test(body.trim())
+        !completed ||
+        !body.trim() ||
+        unavailable ||
+        /^(?:no relevant approved source|no usable approved passage|no matching approved|no course (?:source|passage))/i.test(
+          body.trim(),
+        )
       ) {
         fail(
           body ||

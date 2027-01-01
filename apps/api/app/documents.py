@@ -40,6 +40,10 @@ class Document(BaseModel):
     created_at: datetime
 
 
+class PDFDocument(Document):
+    empty_pages: list[int]
+
+
 class TextDocumentInput(Input):
     name: str = Field(min_length=1, max_length=100)
     text: str = Field(min_length=1, max_length=MAX_PAGES * MAX_PAGE_CHARS)
@@ -126,7 +130,7 @@ async def upload(
     db: DB,
     user: User,
     name: Annotated[str, Query(min_length=1, max_length=100)],
-) -> Document:
+) -> PDFDocument:
     if request.headers.get("content-type") != "application/pdf":
         raise HTTPException(415)
     buffer = bytearray()
@@ -137,7 +141,11 @@ async def upload(
     begin = perf_counter()
     pages = await run_in_threadpool(parse_pdf, bytes(buffer))
     duration = round((perf_counter() - begin) * 1000)
-    return store_document(db, user, name, pages, duration)
+    document = store_document(db, user, name, pages, duration)
+    return PDFDocument(
+        **document.model_dump(),
+        empty_pages=[index for index, page in enumerate(pages, 1) if not page],
+    )
 
 
 @router.post("/text", status_code=201)

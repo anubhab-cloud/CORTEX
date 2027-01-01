@@ -13,6 +13,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   let nextId = 0;
   let answerQuestion = "";
   let answerMode = "";
+  let answerFaculty: string[] = [];
   let assistantAsk: Record<string, unknown> = {};
   let rankingBody: Record<string, unknown> = {};
   let largePdfText = "";
@@ -95,7 +96,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
       } else {
         const doc = { id: "document-" + ++nextId, name };
         docs.push(doc);
-        json = doc;
+        json = name === "Mixed.pdf" ? { ...doc, empty_pages: [2, 4] } : doc;
         status = 201;
       }
     } else if (path === "cram/subjects/night/sources" && method === "POST") {
@@ -179,6 +180,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
       const body = route.request().postDataJSON();
       answerQuestion = body.question;
       answerMode = body.mode;
+      answerFaculty = body.faculty_document_ids;
       json = {
         question: body.question,
         mode: body.mode,
@@ -305,6 +307,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   );
   expect(answerQuestion).toContain("necessary conditions for deadlock");
   expect(answerMode).toBe("revision-notes");
+  expect(answerFaculty).toEqual(["document-3"]);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
@@ -319,4 +322,14 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   await expect(notes.getByText("Key points", { exact: true })).toBeVisible();
   await expect(notes.getByRole("button", { name: "Print notes" })).toBeHidden();
   await expect(ranking).toContainText("Paper 2025.pdf");
+  await page.emulateMedia({ media: "screen" });
+  await page.getByLabel("Upload PDF", { exact: true }).setInputFiles({
+    name: "Mixed.pdf",
+    mimeType: "application/pdf",
+    buffer: paper(["Synthetic selectable text"]),
+  });
+  await page.getByRole("button", { name: "Add source", exact: true }).click();
+  await expect(
+    page.getByText(/Mixed.pdf: pages 2, 4 have no text/),
+  ).toBeVisible();
 });

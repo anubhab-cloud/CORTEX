@@ -414,3 +414,21 @@ Local acceptance: `pytest -q tests/test_chat.py::test_stream` passed against see
 
 The follow-up visual revision restores the supplied reference's entire color-changing panel, animated eyes, rotating smile, large sliding verdict and draggable track. The landing-page preview uses the same component but never sends or stores a rating. The assistant's center stop explicitly clears ratings; accessible radio labels preserve keyboard navigation and stored state.
 Revised panel checks: real PostgreSQL stream feedback test passed, signed-in Chromium at 390px/dark and 1280px/light both passed, and the public preview drag/click test passed with zero feedback writes. All three colored public preview states were captured and visually inspected. Frontend ESLint/typecheck passed before the final mobile font-size and test-selector refinements.
+
+## Production regression hardening · 2 January 2027
+
+Baseline production commit `f935a16c70cdd39de338583482e2770464f6eb71` was checked against synthetic test material: health/readiness, document upload and page extraction, general-AI readiness, OCR readiness, consent rejection, and actual one-page OCR succeeded. Two semantic checks failed on that baseline: a paraphrase of a variable edge-cost BFS question produced insufficient evidence, and general stack-versus-queue tutoring returned a validation fallback rather than the requested explanation. Disposable QA documents, subject and conversation were removed through their owner-scoped APIs; no private student data was used. Test account registration was synthetic; account deletion is not supported.
+
+Candidate fixes:
+- Raw selectable PDF page limits are enforced without silent truncation, and missing pages are reported distinctly. OCR output shortening is flagged for manual review.
+- Faculty-marked questions remain useful for prioritization but cannot supply verified answer evidence. Edge/step cost and vary/differ paraphrases receive contextual normalization.
+- General tutoring uses the requested locale and explicit empty-citations response contract. The exact provider rejection reason is not assumed.
+
+Verification (isolated PostgreSQL and mocked AI providers, synthetic inputs):
+- `ruff check app tests`: exit 0; `mypy --strict app tests`: exit 0, 94 source files.
+- Migrated, seeded, and indexed 85 course chunks; `pytest -q`: 287 passed in 133.62 seconds, exit 0; verification module completed.
+- `npm run lint`, `npm run typecheck`, `npm run build`: exit 0; production build generated 18 static pages.
+- Production-built browser tests, using a local Chromium binary with isolated API/database: `playwright test exam-night-real.spec.ts night-exam.spec.ts general-assistant.spec.ts lowkey-handoff.spec.ts`: 8 passed in 44.4 seconds. Includes PDF/PYQ import, grounded answers and paraphrases, faculty priority, print/handwritten controls, generic consent and recovery, guest guide and embedded floating chat on mobile/desktop.
+- PDF/OCR focused suites repeated (26/26 twice; final 27/27), general AI focused regression 19/19, exam targeted regression 18/18 and paraphrase test passed.
+
+The full hosted Quality workflow and actual post-deployment provider smoke remain separate required checks; local results alone do not establish hosted success.

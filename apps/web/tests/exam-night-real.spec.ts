@@ -5,14 +5,19 @@ import { paper } from "./pdf-fixture";
 
 test("real student uploads notes and multiple PYQs, ranks faculty priorities and reads grounded answers", async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(75000);
   page.setDefaultTimeout(15000);
   const post = (path: string, data: unknown) =>
-    page.request.post("http://127.0.0.1:8000/api/v1/" + path, {
-      headers: { "X-Cortex": "web" },
-      data,
-    });
+    page.request.post(
+      (process.env.CORTEX_TEST_API_URL ?? "http://127.0.0.1:8000/api/v1") +
+        "/" +
+        path,
+      {
+        headers: { "X-Cortex": "web" },
+        data,
+      },
+    );
   expect(
     (
       await post("auth/register", {
@@ -117,13 +122,11 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await page
     .getByRole("combobox", { name: "Source type", exact: true })
     .selectOption({ label: "Faculty important questions" });
-  await page
-    .getByLabel("Upload PDF", { exact: true })
-    .setInputFiles({
-      name: "Faculty priorities.pdf",
-      mimeType: "application/pdf",
-      buffer: paper(["1. Explain breadth-first search (BFS)."]),
-    });
+  await page.getByLabel("Upload PDF", { exact: true }).setInputFiles({
+    name: "Faculty priorities.pdf",
+    mimeType: "application/pdf",
+    buffer: paper(["1. Explain breadth-first search (BFS)."]),
+  });
   await page.getByRole("button", { name: "Add source", exact: true }).click();
   await expect(
     materials
@@ -166,9 +169,25 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
     "uniform-cost search to find a minimum-cost path",
   );
   await expect(result).toContainText("explores by increasing depth");
+  const paraphrase =
+    "Why is breadth-first search not guaranteed to return a minimum-cost path when edge costs vary?";
+  await page
+    .getByRole("textbox", { name: "Question or topic", exact: true })
+    .fill(paraphrase);
+  await page
+    .getByRole("button", { name: "Get exam-ready answer", exact: true })
+    .click();
+  const paraphrasedNote = result
+    .locator(".night-note")
+    .filter({ hasText: paraphrase });
+  await expect(paraphrasedNote).toContainText("Sources available");
+  await expect(paraphrasedNote).toContainText(
+    "uniform-cost search to find a minimum-cost path",
+  );
+  await expect(paraphrasedNote).toContainText("explores by increasing depth");
   await expect(result.getByLabel("Handwritten-style notes")).toBeChecked();
   await result.screenshot({
-    path: "/tmp/cortex-night-real-answer.png",
+    path: testInfo.outputPath("night-real-answer.png"),
     animations: "disabled",
   });
   expect(
