@@ -57,7 +57,6 @@ def test_email_reset_requires_prior_ownership_and_revokes_sessions(
     monkeypatch.setattr(
         auth, "send_password_reset", lambda cfg, email, token: reset.append(token)
     )
-    auth.attempts.clear()
     email = f"{uuid4()}@example.test"
     password = uuid4().hex
     headers = {"X-Cortex": "web"}
@@ -153,7 +152,6 @@ def test_email_reset_requires_prior_ownership_and_revokes_sessions(
             )
         assert request(email).status_code == 202
         assert len(reset) == 2
-    auth.attempts.clear()
 
 
 def test_incomplete_opt_in_does_not_enable_external_auth() -> None:

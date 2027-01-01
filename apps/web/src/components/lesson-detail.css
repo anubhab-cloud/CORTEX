@@ -1,12 +1,11 @@
 /* Dedicated lesson notebook: the Learn overview, graph and laboratory keep
    their own layouts. Color and paper treatments match the supplied board. */
 .shell .desk>main:has(.lesson-board) {
-  background-color: #133c2e;
-  background-image: radial-gradient(#3b6456 1.4px, transparent 1.85px);
-  background-size: 30px 30px;
+  background-color: #25362f;
+  background-image: none;
 }
 .academic.lesson-board {
-  --lesson-board: #133c2e;
+  --lesson-board: #25362f;
   --lesson-paper: #f3f6ed;
   --lesson-ink: #17291e;
   --lesson-muted: #42584a;
@@ -14,7 +13,7 @@
   --lesson-yellow: #f3d25e;
   --lesson-lime: #c9e6a4;
   --lesson-coral: #fed8cf;
-  --lesson-shadow: #0a251c;
+  --lesson-shadow: #07110d;
   width: 100%;
   max-width: 1500px;
   margin: 0 auto;
@@ -302,4 +301,10 @@
   .lesson-board .lesson-complete { width: 100%; }
   .lesson-board .topicControls { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); }
   .lesson-board .topicControls .link { font-size: 13px; }
+}
+
+/* Reserve the fixed guide's horizontal hit area on wide desktops. On smaller
+   screens the existing raised guide and sticky bottom navigation are retained. */
+@media (min-width: 901px) {
+  .lesson-board .topicControls { margin-inline-end: 88px; }
 }

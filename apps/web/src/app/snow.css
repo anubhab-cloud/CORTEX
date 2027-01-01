@@ -11,131 +11,87 @@
   background: var(--accent-soft);
   border-color: var(--accent);
 }
-/* Scope to authenticated shells ONLY. Their own painted background remains
-   intact; negative layers are trapped behind content by isolation. */
+/* Snow belongs to the signed-in screen, not behind the opaque page canvas.
+   Screen blending makes flakes clear on dark backgrounds and subtle on light
+   study cards; header, dialogs, and other elevated UI stay above the effect. */
 :root[data-snow="on"] :is(.shell, .assistant-page) {
   isolation: isolate;
-  --snow-near: rgba(99, 143, 166, 0.48);
-  --snow-far: rgba(132, 165, 179, 0.26);
+  --snow-near: rgba(245, 252, 255, 0.78);
+  --snow-far: rgba(211, 231, 238, 0.44);
 }
 :root[data-theme="dark"][data-snow="on"] :is(.shell, .assistant-page) {
-  --snow-near: rgba(235, 249, 255, 0.75);
-  --snow-far: rgba(222, 244, 255, 0.38);
+  --snow-near: rgba(248, 253, 255, 0.87);
+  --snow-far: rgba(226, 242, 247, 0.54);
 }
 :root[data-snow="on"] :is(.shell, .assistant-page)::before,
 :root[data-snow="on"] :is(.shell, .assistant-page)::after {
   content: "";
   position: fixed;
-  inset: -520px -16px 0;
-  z-index: -1;
+  inset: -420px -16px 0;
+  /* Positive stack level: opaque route backgrounds can no longer hide snow.
+     Keep it beneath the sticky nav and modal UI. */
+  z-index: 3;
   pointer-events: none;
   user-select: none;
+  mix-blend-mode: screen;
   background-repeat: repeat;
-  background-size: 380px 520px;
-  animation: snow-background-fall 20s linear infinite;
+  background-size: 320px 420px;
+  animation: snow-background-fall 14s linear infinite;
   contain: paint;
 }
 :root[data-snow="on"] :is(.shell, .assistant-page)::before {
   background-image:
-    radial-gradient(
-      circle at 25px 53px,
-      var(--snow-far) 0 1px,
-      transparent 1.8px
-    ),
-    radial-gradient(
-      circle at 145px 133px,
-      var(--snow-far) 0 1.3px,
-      transparent 2px
-    ),
-    radial-gradient(
-      circle at 280px 88px,
-      var(--snow-far) 0 1px,
-      transparent 1.7px
-    ),
-    radial-gradient(
-      circle at 78px 248px,
-      var(--snow-far) 0 1.2px,
-      transparent 1.9px
-    ),
-    radial-gradient(
-      circle at 326px 289px,
-      var(--snow-far) 0 1.3px,
-      transparent 2.1px
-    ),
-    radial-gradient(
-      circle at 195px 362px,
-      var(--snow-far) 0 1px,
-      transparent 1.8px
-    ),
-    radial-gradient(
-      circle at 54px 446px,
-      var(--snow-far) 0 1px,
-      transparent 1.8px
-    ),
-    radial-gradient(
-      circle at 312px 493px,
-      var(--snow-far) 0 1.2px,
-      transparent 1.9px
-    );
-  animation-duration: 30s;
-  animation-delay: -7s;
+    radial-gradient(circle at 19px 29px, var(--snow-far) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 137px 17px, var(--snow-far) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 246px 64px, var(--snow-far) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 71px 97px, var(--snow-far) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 301px 118px, var(--snow-far) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 181px 135px, var(--snow-far) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 34px 182px, var(--snow-far) 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 116px 211px, var(--snow-far) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 281px 233px, var(--snow-far) 0 1.5px, transparent 2.2px),
+    radial-gradient(circle at 214px 265px, var(--snow-far) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 52px 290px, var(--snow-far) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 164px 318px, var(--snow-far) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 302px 352px, var(--snow-far) 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 94px 386px, var(--snow-far) 0 1.5px, transparent 2.2px),
+    radial-gradient(circle at 228px 402px, var(--snow-far) 0 1px, transparent 1.8px);
+  animation-duration: 23s;
+  animation-delay: -9s;
 }
 :root[data-snow="on"] :is(.shell, .assistant-page)::after {
   background-image:
-    radial-gradient(
-      circle at 91px 31px,
-      var(--snow-near) 0 2px,
-      transparent 3px
-    ),
-    radial-gradient(
-      circle at 274px 159px,
-      var(--snow-near) 0 1.5px,
-      transparent 2.5px
-    ),
-    radial-gradient(
-      circle at 43px 213px,
-      var(--snow-near) 0 1.6px,
-      transparent 2.6px
-    ),
-    radial-gradient(
-      circle at 208px 278px,
-      var(--snow-near) 0 2.3px,
-      transparent 3.3px
-    ),
-    radial-gradient(
-      circle at 347px 405px,
-      var(--snow-near) 0 1.9px,
-      transparent 2.9px
-    ),
-    radial-gradient(
-      circle at 120px 462px,
-      var(--snow-near) 0 1.7px,
-      transparent 2.7px
-    );
-  animation-delay: -3s;
+    radial-gradient(circle at 85px 44px, var(--snow-near) 0 1.9px, transparent 2.8px),
+    radial-gradient(circle at 205px 24px, var(--snow-near) 0 1.5px, transparent 2.3px),
+    radial-gradient(circle at 29px 112px, var(--snow-near) 0 2.2px, transparent 3.1px),
+    radial-gradient(circle at 270px 149px, var(--snow-near) 0 1.8px, transparent 2.7px),
+    radial-gradient(circle at 127px 170px, var(--snow-near) 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 193px 226px, var(--snow-near) 0 2.2px, transparent 3px),
+    radial-gradient(circle at 67px 241px, var(--snow-near) 0 1.6px, transparent 2.5px),
+    radial-gradient(circle at 304px 291px, var(--snow-near) 0 2px, transparent 2.9px),
+    radial-gradient(circle at 140px 301px, var(--snow-near) 0 1.8px, transparent 2.7px),
+    radial-gradient(circle at 34px 359px, var(--snow-near) 0 2px, transparent 2.9px),
+    radial-gradient(circle at 236px 376px, var(--snow-near) 0 1.7px, transparent 2.5px);
+  animation-delay: -4s;
 }
 @keyframes snow-background-fall {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  25% {
-    transform: translate3d(10px, 130px, 0);
-  }
-  50% {
-    transform: translate3d(0, 260px, 0);
-  }
-  75% {
-    transform: translate3d(-10px, 390px, 0);
-  }
-  100% {
-    transform: translate3d(0, 520px, 0);
-  }
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(12px, 105px, 0); }
+  50% { transform: translate3d(0, 210px, 0); }
+  75% { transform: translate3d(-12px, 315px, 0); }
+  100% { transform: translate3d(0, 420px, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-snow="on"] :is(.shell, .assistant-page)::before,
   :root[data-snow="on"] :is(.shell, .assistant-page)::after {
     animation: none !important;
     transform: none !important;
+  }
+}
+@media print {
+  :root[data-snow="on"] :is(.shell, .assistant-page)::before,
+  :root[data-snow="on"] :is(.shell, .assistant-page)::after {
+    content: none;
   }
 }
 @media (max-width: 520px) {

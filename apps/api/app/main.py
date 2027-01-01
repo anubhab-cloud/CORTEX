@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
@@ -24,6 +24,7 @@ from .database import pool
 from .handwriting import router as handwriting_router
 from .notes_ocr import router as notes_ocr_router
 from .payment_trial import router as payment_trial_router
+from .rate_limits import TARGETS, reserve_request, scope
 from .room_calls import router as room_calls_router
 from .routes import health, router
 from .verification import router as verification_router
@@ -97,7 +98,16 @@ def error(
 
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, exc: HTTPException) -> Response:
-    return error(request, exc.status_code)
+    response = error(
+        request,
+        exc.status_code,
+        "Too many requests. Retry later."
+        if exc.status_code == 429
+        else "Request failed",
+    )
+    if exc.status_code == 429:
+        response.headers["Retry-After"] = (exc.headers or {}).get("Retry-After", "60")
+    return response
 
 
 @app.exception_handler(OperationalError)
@@ -122,6 +132,29 @@ async def invalid(request: Request, exc: RequestValidationError) -> Response:
     return error(request, 422, summary)
 
 
+async def admitted(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+    route: str,
+    target: str | None,
+) -> Response:
+    try:
+        retry = await anyio.to_thread.run_sync(reserve_request, request, route, target)
+    except (OperationalError, PoolTimeoutError, ProgrammingError):
+        # A durable limiter must not silently fail open on serverless database
+        # failure or missing migration. Leave public health probes available.
+        response = error(
+            request, 503, "Request checks temporarily unavailable. Try again."
+        )
+        response.headers["Retry-After"] = "2"
+        return response
+    if retry:
+        response = error(request, 429, "Too many requests. Retry later.")
+        response.headers["Retry-After"] = str(retry)
+        return response
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def observe(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -135,7 +168,44 @@ async def observe(
         ):
             response: Response = error(request, 403)
         else:
-            response = await call_next(request)
+            route = scope(request.url.path)
+            if route is None or request.method == "OPTIONS":
+                response = await call_next(request)
+            else:
+                target = None
+                # Small credential JSON only. Middleware does not consume or
+                # parse uploads, provider requests, or OAuth callback payloads.
+                if (
+                    request.method == "POST"
+                    and route.startswith("auth/")
+                    and route[5:] in TARGETS
+                ):
+                    length = request.headers.get("content-length")
+                    try:
+                        too_large = length is not None and int(length) > 8192
+                    except ValueError:
+                        too_large = True
+                    if too_large:
+                        response = error(request, 413)
+                    else:
+                        body = await request.body()
+                        if len(body) > 8192:
+                            response = error(request, 413)
+                        else:
+                            try:
+                                data = json.loads(body)
+                                email = (
+                                    data.get("email")
+                                    if isinstance(data, dict)
+                                    else None
+                                )
+                                if isinstance(email, str) and 1 <= len(email) <= 254:
+                                    target = email.strip().lower()
+                            except (UnicodeError, ValueError):
+                                pass
+                            response = await admitted(request, call_next, route, target)
+                else:
+                    response = await admitted(request, call_next, route, target)
     except Exception:  # noqa: BLE001 - redact unexpected errors at HTTP boundary
         response = error(request, 500)
     response.headers["X-Request-ID"] = request.state.id
@@ -162,5 +232,5 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_credentials=True,
     allow_headers=["X-Cortex", "X-Account", "Content-Type"],
-    expose_headers=["X-Request-ID"],
+    expose_headers=["X-Request-ID", "Retry-After"],
 )

@@ -121,6 +121,8 @@ for (const width of [390, 1440]) {
         await route.fulfill({ json });
       });
       await page.goto("/workspace");
+      await expect(page.locator(".workspace-dashboard")).toHaveCSS("background-color", "rgb(37, 54, 47)");
+      await expect(page.locator(".workspace-dashboard")).toHaveCSS("background-image", "none");
       await expect(
         page.getByRole("heading", { name: "Welcome back, Taylor" }),
       ).toBeVisible();

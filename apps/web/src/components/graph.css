@@ -11,8 +11,7 @@
   border: 1px solid var(--line);
   border-radius:var(--radius);box-shadow:var(--shadow);
   background-color:#edf1e7;
-  background-image:radial-gradient(#73916b36 1px,transparent 1px);
-  background-size: 18px 18px;
+  background-image:none;
 }
 .map {
   cursor: grab;
@@ -60,3 +59,14 @@
     height: 345px;
   }
 }
+
+/* Keep the map's existing panels and network visualisation; only its page canvas is flat. */
+.shell .desk > main:has(.knowledge-board) { background: #25362f; }
+.knowledge-board > .workspace-heading,
+.knowledge-board > .row > p { color: #f3f6ed; }
+.knowledge-board > .workspace-heading :is(h1,p,.eyebrow) { color: #f3f6ed; }
+.knowledge-board > .workspace-heading { border-color: #728477; }
+.knowledge-board > .row :is(.link,.btn.secondary) { color: #f3f6ed; }
+.knowledge-board > .row .btn.secondary { border-color: #728477; }
+.knowledge-board > .row .btn.secondary:hover { background: #3d5749; color: #fff; }
+.knowledge-board > .row .link:hover { color: #c9e6a4; }

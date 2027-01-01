@@ -7,14 +7,14 @@
 }
 /* The supplied Workspace board: all colors are scoped independent of shell theme. */
 .content.dashboard.workspace-dashboard {
-  --board: #133c2e;
+  --board: #25362f;
   --chalk: #f3f6ed;
   --paper-card: #f3f6ed;
   --yellow-card: #f3d25e;
   --lime-card: #c9e6a4;
   --coral-card: #fe9a7a;
   --board-ink: #16231c;
-  --hard-shadow: #0a251c;
+  --hard-shadow: #07110d;
   --script: "Workspace handwriting", "Segoe Print", cursive;
   max-width: none;
   width: 100%;
@@ -23,8 +23,7 @@
   padding: clamp(24px,3.4cqw,44px) clamp(18px,3.4cqw,44px) 32px;
   color: var(--chalk);
   background-color: var(--board);
-  background-image: radial-gradient(#769e8a71 1.1px, transparent 1.4px);
-  background-size: 27px 27px;
+  background-image: none;
   overflow-wrap: anywhere;
 }
 .workspace-dashboard .work-intro {

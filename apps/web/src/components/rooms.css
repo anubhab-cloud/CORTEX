@@ -349,7 +349,7 @@
   font-display: swap;
 }
 .rooms-studio {
-  --chalk: #12392d;
+  --chalk: #25362f;
   --chalk-ink: #f4f6eb;
   --chalk-muted: #c6d4c8;
   --chalk-line: #4b6758;
@@ -367,15 +367,14 @@
   border: 1px solid var(--chalk-line);
   border-radius: 22px;
   background-color: var(--chalk);
-  background-image: radial-gradient(var(--chalk-dot) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
+  background-image: none;
   color: var(--chalk-ink);
   gap: 25px;
   box-shadow: 0 8px 28px #102d2220;
   overflow-wrap: anywhere;
 }
 :root[data-theme="dark"] .rooms-studio {
-  --chalk: #102e24;
+  --chalk: #25362f;
   --chalk-line: #456354;
   --chalk-dot: #829e8d50;
   --table-paper: #e9eee2;
@@ -689,12 +688,8 @@
 }
 .rooms-studio .rooms-board {
   min-height: 490px;
-  background-color: #12362c;
-  background-image: radial-gradient(
-    var(--chalk-dot) 1.15px,
-    transparent 1.15px
-  );
-  background-size: 24px 24px;
+  background-color: #1d2d26;
+  background-image: none;
   border: 1px solid var(--chalk-line);
   color: var(--chalk-ink);
 }
@@ -1031,13 +1026,12 @@
 /* Align the existing reference room design with the new full study board,
    retaining its invitation layout, graph, message rail and collaboration UI. */
 .shell .desk > main:has(.rooms-studio) {
-  background-color: #133c2e;
-  background-image: radial-gradient(#77978966 1.2px, transparent 1.4px);
-  background-size: 27px 27px;
+  background-color: #25362f;
+  background-image: none;
 }
 .shell .rooms-studio,
 :root[data-theme="dark"] .shell .rooms-studio {
-  --chalk: #133c2e;
+  --chalk: #25362f;
   --chalk-ink: #f3f6ed;
   --chalk-dot: #77978966;
   --chalk-line: #547761;
@@ -1052,11 +1046,10 @@
   background: transparent;
   box-shadow: none;
 }
-.rooms-studio .rooms-card { box-shadow: 6px 7px 0 #0a251c; }
-.rooms-studio .rooms-panel:not(.rooms-board) { box-shadow: 4px 5px 0 #0a251c; }
+.rooms-studio .rooms-card { box-shadow: 6px 7px 0 #07110d; }
+.rooms-studio .rooms-panel:not(.rooms-board) { box-shadow: 4px 5px 0 #07110d; }
 .rooms-studio .rooms-board {
-  background: #11372b radial-gradient(var(--chalk-dot) 1.2px, transparent 1.4px);
-  background-size: 27px 27px;
+  background: #1d2d26;
   border: 1px solid var(--chalk-line);
 }
 .rooms-studio .room-sticky-card { background: var(--table-paper); }

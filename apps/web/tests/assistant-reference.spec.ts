@@ -13,7 +13,8 @@ for (const width of [390, 1440]) {
     await page.goto("/assistant");
     const assistant=page.locator(".assistant-page");
     await expect(assistant.getByRole("heading",{name:"What are you learning?"})).toBeVisible();
-    await expect(assistant).toHaveCSS("background-color","rgb(19, 60, 46)");
+    await expect(assistant).toHaveCSS("background-color","rgb(37, 54, 47)");
+    await expect(assistant).toHaveCSS("background-image", "none");
     await expect(assistant.locator(".composer")).toHaveCSS("background-color","rgb(243, 246, 237)");
     const mode=assistant.getByRole("group",{name:"Study assistant answer mode"});
     await mode.getByRole("button",{name:"Course sources",exact:true}).click();
@@ -42,7 +43,8 @@ for (const width of [390, 1440]) {
     await assistant.getByRole("link",{name:"Workspace",exact:true}).click();
     await page.getByRole("button",{name:/Open journey guide/}).click();
     const guide=page.getByRole("region",{name:"Chat with Lowkey"});
-    await expect(guide).toHaveCSS("background-color","rgb(19, 60, 46)");
+    await expect(guide).toHaveCSS("background-color","rgb(37, 54, 47)");
+    await expect(guide).toHaveCSS("background-image", "none");
     await expect(guide.getByRole("button",{name:"Ask & learn"})).toBeVisible();
     await guide.getByRole("button",{name:"Workspace help"}).click();
     await guide.getByLabel("Ask Lowkey").fill("How do I upload handwritten notes?");

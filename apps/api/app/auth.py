@@ -5,9 +5,8 @@ import hashlib
 import re
 import secrets
 import time
-from collections import deque
 from collections.abc import Iterator
-from threading import Lock, Semaphore
+from threading import Semaphore
 from typing import Annotated, Literal
 from urllib.parse import urlencode
 from uuid import UUID
@@ -25,12 +24,11 @@ from .auth_providers import (
     send_verification,
 )
 from .core import Settings
+from .rate_limits import client_key
 
 router = APIRouter(prefix="/auth")
 cookie = "cortex_session"
 lifetime = 7 * 86400
-attempts: dict[str, deque[float]] = {}
-lock = Lock()
 slots = Semaphore(2)
 
 
@@ -202,22 +200,6 @@ def derive(password: str, salt: str) -> str:
         )
 
 
-def throttle(request: Request) -> None:
-    key = request.client.host if request.client else "unknown"
-    with lock:
-        now = time.monotonic()
-        if len(attempts) > 1024:
-            stale = [ip for ip, dq in attempts.items() if not dq or dq[-1] < now - 60]
-            for ip in stale:
-                del attempts[ip]
-        hits = attempts.setdefault(key, deque())
-        while hits and hits[0] < now - 60:
-            hits.popleft()
-        if len(hits) >= 30:
-            raise HTTPException(429)
-        hits.append(now)
-
-
 def issue(request: Request, response: Response, db: Connection, uid: UUID) -> None:
     token = secrets.token_urlsafe(32)
     db.execute(text("DELETE FROM sessions WHERE expires_at<=now()"))
@@ -240,7 +222,6 @@ def issue(request: Request, response: Response, db: Connection, uid: UUID) -> No
 
 @router.post("/register", status_code=201)
 def register(data: Credentials, request: Request, response: Response, db: DB) -> Ticket:
-    throttle(request)
     code = secrets.token_urlsafe(24)
     uid = db.scalar(
         text("""INSERT INTO users(email,password_hash,recovery_hash)
@@ -262,7 +243,6 @@ def register(data: Credentials, request: Request, response: Response, db: DB) ->
 
 @router.post("/login")
 def login(data: Credentials, request: Request, response: Response, db: DB) -> Ticket:
-    throttle(request)
     row = db.execute(
         text("SELECT id,password_hash FROM users WHERE email=:email FOR UPDATE"),
         {"email": data.email},
@@ -277,7 +257,6 @@ def login(data: Credentials, request: Request, response: Response, db: DB) -> Ti
 
 @router.post("/recover")
 def recover(data: Recovery, request: Request, response: Response, db: DB) -> Ticket:
-    throttle(request)
     code = secrets.token_urlsafe(24)
     uid = db.scalar(
         text("""UPDATE users SET password_hash=:pw,recovery_hash=:new
@@ -348,7 +327,7 @@ def reserve_reset(db: Connection, request: Request, kind: str, subject: str) -> 
     params = {
         "kind": kind,
         "subject": digest(subject),
-        "ip": digest(request.client.host if request.client else "unknown"),
+        "ip": digest(client_key(request, configuration(request))),
     }
     counts = db.execute(
         text("""SELECT count(*) AS total,
@@ -510,7 +489,6 @@ def resend_email(request: Request, user: Session, db: DB) -> VerificationDeliver
         raise HTTPException(503)
     if user.email_verified:
         return VerificationDelivery(status="verified")
-    throttle(request)
     delivery = deliver_verification(request, db, user.id, user.email)
     return VerificationDelivery(status=delivery)
 
@@ -521,7 +499,6 @@ def verify_email(
 ) -> Account:
     if not ownership_available(request, db):
         raise HTTPException(503)
-    throttle(request)
     # A mail scanner or another account cannot complete verification. The
     # recipient must also possess the signed-in session for the intended user.
     consumed = db.scalar(
@@ -548,7 +525,6 @@ def google_start(request: Request, response: Response, db: DB) -> GoogleStart:
     cfg = configuration(request)
     if not cfg.google_enabled:
         raise HTTPException(503)
-    throttle(request)
     state, browser, nonce = (secrets.token_urlsafe(32) for _ in range(3))
     verifier = secrets.token_urlsafe(48)
     challenge = (

@@ -92,6 +92,8 @@ for (const width of [390, 1440]) {
       await expect(
         page.getByRole("heading", { name: "This seat’s yours." }),
       ).toBeVisible();
+      await expect(page.locator(".settings-desk")).toHaveCSS("background-color", "rgb(37, 54, 47)");
+      await expect(page.locator(".settings-desk")).toHaveCSS("background-image", "none");
       await expect(
         page.getByText("CORTEX / Personal workspace", { exact: true }),
       ).toHaveCount(0);

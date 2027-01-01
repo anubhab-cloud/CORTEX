@@ -46,7 +46,8 @@ test("Exam and Live board preserve accessible controls on phone and desktop", as
     await expect(page.getByRole("heading",{name:"Study plan",exact:true})).toBeVisible();
     await expect(page.getByRole("heading",{name:"Practice quiz",exact:true})).toBeVisible();
     await expect(page.getByRole("heading",{name:"Text viva",exact:true})).toBeVisible();
-    expect(await page.locator(".exam-center").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(19, 60, 46)");
+    expect(await page.locator(".exam-center").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(37, 54, 47)");
+    await expect(page.locator(".exam-center")).toHaveCSS("background-image","none");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:test.info().outputPath("exam-"+width+".png"),animations:"disabled"});
@@ -61,7 +62,8 @@ test("Exam and Live board preserve accessible controls on phone and desktop", as
     await expect(page.getByRole("heading",{name:"Visual teaching canvas",exact:true})).toBeVisible();
     await expect(page.getByRole("heading",{name:"Private notes library",exact:true})).toBeVisible();
     await expect(page.getByLabel("PDF file")).toBeVisible();
-    expect(await page.locator(".live-center").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(19, 60, 46)");
+    expect(await page.locator(".live-center").evaluate(el=>getComputedStyle(el).backgroundColor)).toBe("rgb(37, 54, 47)");
+    await expect(page.locator(".live-center")).toHaveCSS("background-image","none");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:test.info().outputPath("live-"+width+".png"),animations:"disabled"});

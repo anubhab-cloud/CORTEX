@@ -29,7 +29,7 @@ export function Graph() {
       );
     }
   }, [selected?.id, zoom, list]);
-  if (!selected) return <div className="academic"><WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic prerequisites" title="Knowledge map" description="No enrolled topics are available yet."/><Link className="btn" href="/settings">Choose subjects</Link></div>;
+  if (!selected) return <div className="academic knowledge-board"><WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic prerequisites" title="Knowledge map" description="No enrolled topics are available yet."/><Link className="btn" href="/settings">Choose subjects</Link></div>;
   const edges = catalog.graph.edges.filter(
     (e) => states.has(e.source) && states.has(e.target),
   );
@@ -73,7 +73,7 @@ export function Graph() {
   );
   const finished = (key: string) => states.get(key)?.completed;
   return (
-    <div className="academic">
+    <div className="academic knowledge-board">
       <WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic prerequisites" title="Knowledge map" description="Explore relationships across your enrolled topics."/>
       <div className="row mb-4">
         <p>

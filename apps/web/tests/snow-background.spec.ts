@@ -52,6 +52,7 @@ for (const width of [360, 1280]) {
             animation: layer.animationName,
             pointerEvents: layer.pointerEvents,
             zIndex: layer.zIndex,
+            blendMode: layer.mixBlendMode,
             backgroundImage: layer.backgroundImage,
           };
         });
@@ -63,7 +64,9 @@ for (const width of [360, 1280]) {
       const light = await style();
       expect(light.animation).toBe("snow-background-fall");
       expect(light.pointerEvents).toBe("none");
-      expect(light.zIndex).toBe("-1");
+      expect(Number(light.zIndex)).toBeGreaterThan(0);
+      expect(light.blendMode).toBe("screen");
+      expect(light.backgroundImage.match(/radial-gradient/g)?.length).toBeGreaterThanOrEqual(11);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -78,6 +81,30 @@ for (const width of [360, 1280]) {
       await expect(toggle).toHaveAttribute("aria-pressed", "true");
       await page.emulateMedia({ reducedMotion: "reduce" });
       expect((await style()).animation).toBe("none");
+      // Verify painted pixels, not just CSS properties: room canvas is opaque,
+      // so an earlier negative-z-index implementation left the snow invisible
+      // even though its computed animation was active. Change only the snow
+      // layer visibility while holding the actual rendered route still.
+      const board = page.locator("#study-main");
+      await expect(board).toBeVisible();
+      const box = (await board.boundingBox())!;
+      const clip = {
+        x: Math.ceil(box.x),
+        y: Math.ceil(box.y),
+        width: Math.floor(box.width),
+        height: Math.min(500, Math.floor(box.height), 850 - Math.ceil(box.y)),
+      };
+      const frozen = await page.addStyleTag({
+        content: ".journey-guide { visibility: hidden !important; }",
+      });
+      const withoutSnow = await page.addStyleTag({
+        content: ".shell::before,.shell::after { visibility: hidden !important; }",
+      });
+      const noFlakes = await page.screenshot({ clip });
+      await withoutSnow.evaluate((el) => el.parentNode?.removeChild(el));
+      const withFlakes = await page.screenshot({ clip });
+      expect(withFlakes.equals(noFlakes)).toBe(false);
+      await frozen.evaluate((el) => el.parentNode?.removeChild(el));
       await page
         .getByRole("textbox", { name: "Room title" })
         .fill("Snow does not block controls");

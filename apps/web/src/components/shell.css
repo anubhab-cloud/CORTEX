@@ -458,3 +458,6 @@ html:has(.shell){scroll-padding-top:75px;scroll-padding-bottom:100px}
   .shell .workspace-navbar .theme-toggle,.shell .workspace-navbar .profile{width:35px;height:38px}
 }
 @media(prefers-reduced-motion:reduce){.shell .desk>nav{transition:none!important}}
+
+/* Flat, deep-green signed-in canvas; header, rail and local surface tokens remain theme-controlled. */
+.shell .desk > main { background-color: #25362f; }

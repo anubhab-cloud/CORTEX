@@ -9,8 +9,8 @@
   font-display:swap;
 }
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) {
-  --study-forest:#133c2e;
-  --study-shadow:#0a251c;
+  --study-forest:#25362f;
+  --study-shadow:#07110d;
   --study-cream:#f3f6ed;
   --study-yellow:#f3d25e;
   --study-lime:#c9e6a4;
@@ -35,8 +35,7 @@
   --error-border:#d29788;
   color:var(--ink);
   background-color:var(--study-forest);
-  background-image:radial-gradient(#77978966 1.35px,transparent 1.55px);
-  background-size:27px 27px;
+  background-image: none;
 }
 /* Paper-local design tokens keep text, controls, source blocks, and voice
    feedback readable in both system themes, without modifying response data. */
@@ -339,7 +338,7 @@
 .journey-guide[data-stage="workspace"] .guide-panel {
   border:1.5px solid var(--study-shadow);
   border-radius:14px;
-  box-shadow:7px 9px 0 var(--study-shadow),0 12px 36px #0a251c70;
+  box-shadow:7px 9px 0 var(--study-shadow),0 12px 36px #07110d70;
   width:min(380px,calc(100vw - 25px));
 }
 .journey-guide[data-stage="workspace"] .guide-panel--academic { width:min(520px,calc(100vw - 25px)); }
@@ -417,7 +416,7 @@
   .assistant-page .conversation .composer { padding:10px; }
   .assistant-page .idea-list .idea { min-height:65px; box-shadow:4px 5px 0 var(--study-shadow); }
   .journey-guide[data-stage="workspace"] .guide-panel,
-  .journey-guide[data-stage="workspace"] .guide-panel--academic { width:min(520px,calc(100vw - 20px)); box-shadow:5px 6px 0 var(--study-shadow),0 10px 24px #0a251c55; }
+  .journey-guide[data-stage="workspace"] .guide-panel--academic { width:min(520px,calc(100vw - 20px)); box-shadow:5px 6px 0 var(--study-shadow),0 10px 24px #07110d55; }
   .journey-guide[data-stage="workspace"] .guide-study-body { padding:8px 8px 10px; }
   .journey-guide[data-stage="workspace"] .guide-study-body .conversation .chat-empty h2 { font-size:34px; }
   .journey-guide[data-stage="workspace"] .guide-study-body .conversation .composer { padding:9px; }

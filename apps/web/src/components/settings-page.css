@@ -6,7 +6,7 @@
   font-display: swap;
 }
 .settings-desk {
-  --settings-board: #12392d;
+  --settings-board: #25362f;
   --settings-dot: #77978955;
   --settings-cream: #f1f4e9;
   --settings-yellow: #f5d35e;
@@ -21,18 +21,14 @@
   margin: 18px auto;
   padding: clamp(22px, 4cqw, 48px);
   background-color: var(--settings-board);
-  background-image: radial-gradient(
-    var(--settings-dot) 1.1px,
-    transparent 1.2px
-  );
-  background-size: 24px 24px;
+  background-image: none;
   border-radius: 19px;
   border: 1px solid #466758;
   color: var(--settings-chalk);
   overflow-wrap: anywhere;
 }
 :root[data-theme="dark"] .settings-desk {
-  --settings-board: #102f25;
+  --settings-board: #25362f;
   --settings-dot: #829e8b50;
   --settings-cream: #e9eee2;
   --settings-yellow: #f2ce67;
@@ -441,11 +437,11 @@
 }
 
 /* Measured against the supplied reference: exact sampled paper palette,
-   30px dotted board, roughly 2-degree ID tilt and opaque offset shadows.
+   plain dark board, roughly 2-degree ID tilt and opaque offset shadows.
    The chalkboard spans the settings route; shell/nav/other routes stay unchanged. */
 .settings-desk,
 :root[data-theme="dark"] .settings-desk {
-  --settings-board: #133c2e;
+  --settings-board: #25362f;
   --settings-dot: #3b6456;
   --settings-cream: #f3f6ed;
   --settings-yellow: #f3d25e;
@@ -454,7 +450,7 @@
   --settings-ink: #17291e;
   --settings-chalk: #f5f7ed;
   --settings-paper-button: #fdfae9;
-  --settings-shadow: #0a251c;
+  --settings-shadow: #07110d;
   max-width: none;
   width: 100%;
   margin: 0;
@@ -462,11 +458,7 @@
   border-radius: 0;
   padding: clamp(28px, 3.5cqw, 49px) clamp(24px, 8.8cqw, 125px) 34px;
   background-color: var(--settings-board);
-  background-image: radial-gradient(
-    var(--settings-dot) 1.4px,
-    transparent 1.85px
-  );
-  background-size: 30px 30px;
+  background-image: none;
 }
 .settings-desk h1 {
   margin: 0 0 clamp(28px, 3.3cqw, 46px);
@@ -759,9 +751,8 @@
 /* Same full-route dotted backdrop as the other boards. Keep the reference
    student ID, paper arrangement, copy, controls and exact settings palette. */
 .shell .desk>main:has(.settings-desk) {
-  background-color: #133c2e;
-  background-image: radial-gradient(#3b6456 1.4px, transparent 1.85px);
-  background-size: 30px 30px;
+  background-color: #25362f;
+  background-image: none;
 }
 .settings-desk :is(button, input, select, summary):focus-visible {
   outline: 3px solid #214c38;

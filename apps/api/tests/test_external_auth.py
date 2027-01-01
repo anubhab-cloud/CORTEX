@@ -29,7 +29,6 @@ def enabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple[str, str]]]:
     monkeypatch.setattr(settings, "resend_api_key", SecretStr("fixture"))
     monkeypatch.setattr(settings, "verification_from_email", "test@example.test")
     monkeypatch.setattr(settings, "verification_hourly_limit", 1000)
-    auth.attempts.clear()
     sent: list[tuple[str, str]] = []
 
     def send(cfg: Settings, email: str, token: str) -> None:
@@ -37,7 +36,6 @@ def enabled(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[tuple[str, str]]]:
 
     monkeypatch.setattr(auth, "send_verification", send)
     yield sent
-    auth.attempts.clear()
 
 
 def creds(email: str | None = None) -> dict[str, str]:

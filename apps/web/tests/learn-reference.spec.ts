@@ -36,6 +36,9 @@ for (const width of [390,1500]) {
     await expect(page.getByText("0 / 15 topics",{exact:true})).toBeVisible();
     await expect(page.getByRole("link",{name:"Start with Agent architecture"})).toHaveAttribute("href","/learn?topic=0101");
     const board=page.locator(".learn-board");
+    await expect(page.locator("#study-main")).toHaveCSS("background-color","rgb(37, 54, 47)");
+    await expect(page.locator("#study-main")).toHaveCSS("background-image","none");
+    await expect(board.locator(".learn-topic").first()).toHaveCSS("box-shadow", /rgb\(7, 17, 13\)/);
     await expect(board.locator(".learn-unit[open]")).toHaveCount(1);
     await expect(board.locator(".learn-unit[open] .learn-topic")).toHaveCount(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

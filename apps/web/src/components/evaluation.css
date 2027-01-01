@@ -7,18 +7,17 @@
 }
 /* Same scoped study-board surface as the new Learn and Workspace pages. */
 .shell .desk > main:has(.evaluation-board) {
-  background-color: #133c2e;
-  background-image: radial-gradient(#77978966 1.2px, transparent 1.4px);
-  background-size: 27px 27px;
+  background-color: #25362f;
+  background-image: none;
 }
 .evaluation-board {
-  --eval-forest: #133c2e;
+  --eval-forest: #25362f;
   --eval-ink: #17271e;
   --eval-cream: #f3f6ed;
   --eval-yellow: #f3d25e;
   --eval-lime: #c9e6a4;
   --eval-coral: #f6cbc0;
-  --eval-shadow: #0a251c;
+  --eval-shadow: #07110d;
   --eval-line: #bdcabc;
   width: 100%;
   max-width: 1460px;

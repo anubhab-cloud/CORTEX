@@ -53,7 +53,8 @@ for (const width of [390, 1440]) {
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
       const canvas = page.locator("main").filter({ has: board });
-      await expect(canvas).toHaveCSS("background-color", "rgb(19, 60, 46)");
+      await expect(canvas).toHaveCSS("background-color", "rgb(37, 54, 47)");
+      await expect(canvas).toHaveCSS("background-image", "none");
       if (route === "/evaluation") {
         await page
           .getByRole("button", { name: "Run local evaluation" })

@@ -120,7 +120,7 @@
   max-height: 55vh;
 }
  .lab svg {
-  background: radial-gradient(#d7e3d1 1px, transparent 1px) 0 0/16px 16px;
+  background-image: none;
   user-select: none;
 }
 .lab .controls {
@@ -166,3 +166,10 @@
 
 /* A run owns its configuration until the response is received. */
 .lab details.labpanel>fieldset{min-width:0;margin:0;padding:0;border:0}
+
+/* Match the signed-in canvas without altering the lab's experiment panels. */
+.shell .desk > main:has(.labpage) { background: #25362f; }
+.labpage > .workspace-heading :is(h1,p,.eyebrow) { color: #f3f6ed; }
+.labpage > .workspace-heading { border-color: #728477; }
+.labpage > p[role="status"] { color: #f3f6ed; }
+:root[data-theme="dark"] .lab.labpage svg { background-image: none; }

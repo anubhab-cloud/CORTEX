@@ -112,17 +112,16 @@
   font-display:swap;
 }
 .shell .desk>main:has(.learn-board) {
-  background-color:#133c2e;
-  background-image:radial-gradient(#77978966 1.45px,transparent 1.65px);
-  background-size:32px 32px;
+  background-color:#25362f;
+  background-image: none;
 }
 .learn-board {
-  --learn-forest:#133c2e;
+  --learn-forest:#25362f;
   --learn-ink:#17271e;
   --learn-cream:#f3f6ed;
   --learn-yellow:#f3d25e;
   --learn-lime:#c9e6a4;
-  --learn-shadow:#0a251c;
+  --learn-shadow:#07110d;
   width:100%;
   max-width:1460px;
   margin:0 auto;

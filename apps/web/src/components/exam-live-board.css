@@ -9,7 +9,7 @@
 }
 @media screen {
   .content:is(.exam-center,.live-studio-board) {
-    --board: #133c2e;
+    --board: #25362f;
     --chalk: #f3f6ed;
     --card: #f3f6ed;
     --yellow: #f3d25e;
@@ -26,8 +26,8 @@
     --accent-button: #16231c;
     --teal: #214b37;
     --line: #899d8d;
-    --dark: #0a251c;
-    --shadow: 6px 7px 0 #0a251c;
+    --dark: #07110d;
+    --shadow: 6px 7px 0 #07110d;
     --error-bg: #fed8cf;
     --error-border: #a54b3b;
     --error-text: #8b2519;
@@ -35,8 +35,7 @@
     color: var(--ink);
     color-scheme: light;
     background-color: var(--board);
-    background-image: radial-gradient(#769e8a71 1.1px, transparent 1.4px);
-    background-size: 27px 27px;
+    background-image: none;
     max-width: none;
     width: 100%;
     min-height: calc(100dvh - 100px);
@@ -138,7 +137,7 @@
     background: #315546;
     border-color: #315546;
     color: #fff;
-    box-shadow: 3px 4px 0 #0a251c;
+    box-shadow: 3px 4px 0 #07110d;
   }
   .shell .content:is(.exam-center,.live-studio-board) .btn:disabled {opacity:.62}
   .shell .content:is(.exam-center,.live-studio-board) :focus-visible {
@@ -206,7 +205,7 @@
   }
   .shell .exam-center :is(.night-plan-form,.night-answer-form,.night-ranking,.night-notebook) {
     background:var(--card);border:1px solid var(--ink);border-radius:0;padding:clamp(12px,2cqw,20px);
-    box-shadow:4px 5px 0 #0a251c35;
+    box-shadow:4px 5px 0 #07110d35;
   }
   .shell .exam-center .night-plan-form {background: #e5ebdd}
   .shell .exam-center .night-answer-form {background: #fffefb}
@@ -294,7 +293,7 @@
     background:var(--lime);padding:16px;border:1px solid var(--ink);
   }
   .shell .live-studio-board #documents article {
-    background:#fffefb;border:1px solid var(--line);border-radius:0;box-shadow:4px 5px 0 #0a251c35;
+    background:#fffefb;border:1px solid var(--line);border-radius:0;box-shadow:4px 5px 0 #07110d35;
   }
 
   @container (max-width: 650px) {

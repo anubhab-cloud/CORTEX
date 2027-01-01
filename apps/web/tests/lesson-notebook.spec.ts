@@ -133,7 +133,8 @@ for (const width of [390, 1440]) {
       await expect(
         board.getByRole("heading", { name: "Agent architecture", exact: true }),
       ).toBeVisible();
-      await expect(main).toHaveCSS("background-color", "rgb(19, 60, 46)");
+      await expect(main).toHaveCSS("background-color", "rgb(37, 54, 47)");
+      await expect(main).toHaveCSS("background-image", "none");
       await expect(board.locator(".lesson-notebook")).toHaveCSS(
         "background-color",
         "rgb(243, 246, 237)",
