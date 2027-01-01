@@ -110,3 +110,8 @@ save. Notebook print uses selectable handwriting-style type; an experimental
 Eruku public-Space line preview is separate and consent-gated. Both hosted
 features require approved free-tier credentials, and are disabled by default.
 [OCR setup](docs/NOTES_OCR.md) · [Eruku trial](docs/HANDWRITING_PREVIEW.md).
+
+## Admin payment sandbox
+
+Implemented the optional Razorpay test-only checkout under Settings. Disabled by default; there are no student charges or access changes. See [setup and limits](docs/PAYMENT_SANDBOX.md) and [verification](docs/EVIDENCE.md#admin-payment-sandbox).
+The assistant answer feedback slider passed persisted-rating checks on local PostgreSQL and desktop/mobile Chromium. See [feedback evidence](docs/EVIDENCE.md#answer-feedback-slider); this is not production deployment confirmation.

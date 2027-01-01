@@ -19,7 +19,7 @@ router = APIRouter(prefix="/cram")
 
 MODE = Literal["quick", "5-mark", "10-mark", "revision-notes"]
 MODEL_MODE = "local-extractive-rag"
-MAX_PAGES = 300
+MAX_PAGES = 1200
 MAX_PAGE_CHARS = 12_000
 # Generic commands and marks are not subject concepts.
 COMMAND_WORDS = {
@@ -59,6 +59,13 @@ COMMAND_WORDS = {
     "examination",
     "from",
     "using",
+    "which",
+    "why",
+    "when",
+    "should",
+    "be",
+    "choose",
+    "chosen",
 }
 UNTRUSTED = re.compile(
     r"\b(?:ignore (?:all |any |the )?(?:previous|prior|above) (?:instructions?|prompts?)"
@@ -91,6 +98,11 @@ STEPS = re.compile(
     re.IGNORECASE,
 )
 NUMBERS = re.compile(r"(?<!\w)\d+(?:\.\d+)?(?!\w)")
+LINE_BOUNDARY = re.compile(
+    r"^(?:[-*•▪‣]\s+|(?:[A-Z]|\d{1,3})[.)]\s+|\([a-z0-9]+\)\s*|"
+    r"Q(?:uestion)?[.\s]*\d+|(?:unit|module|chapter|section)\s+\w+)",
+    re.IGNORECASE,
+)
 
 
 class AnswerInput(Input):
@@ -130,6 +142,10 @@ class Candidate:
 
 def concepts(value: str) -> set[str]:
     cleaned = re.sub(r"(?i)\b\d{1,3}\s*(?:marks?|pts?)\b", "", value)
+    # Recognize an ordinary-language cost superlative without relaxing the
+    # evidence threshold or dropping an explicit negation in the question.
+    cleaned = re.sub(r"(?i)\bcheapest\b", "minimum cost optimal", cleaned)
+    cleaned = re.sub(r"(?i)\bsearch strategy\b", "search", cleaned)
     return set(normalized_terms(cleaned)) - COMMAND_WORDS
 
 
@@ -142,13 +158,56 @@ def is_exam_question(value: str) -> bool:
     return bool(line.endswith("?") or QUESTION.match(line) or MARKS.search(line))
 
 
-def sentence_units(body: str) -> list[str]:
+def is_page_metadata(value: str) -> bool:
+    # Pagination / explicit demo disclaimers are not study evidence.
+    return bool(
+        re.fullmatch(r"(?i)(?:page\s+)?\d{1,4}(?:\s*(?:of|/)\s*\d{1,4})?", value)
+        or re.fullmatch(
+            r"(?i)(?:[^.!?]{0,90}[|–—-]\s*)?(?:not an actual university paper|"
+            r"synthetic demo material)[.!]?",
+            value,
+        )
+    )
+
+
+def sentence_units(body: str, *, preserve_breaks: bool = False) -> list[str]:
     """Keep original text snippets; distinguish sentences/lines from headings."""
-    pieces = re.split(r"(?<=[.!?])\s+|[\r\n]+", body[:MAX_PAGE_CHARS])
+    # PDF extraction inserts line breaks at the printed page margin, even in
+    # the middle of a sentence. Reassemble likely soft wraps before splitting
+    # sentences, retaining explicit questions, headings, lists and paragraphs.
+    lines: list[str] = []
+    pending = ""
+    for raw in body[:MAX_PAGE_CHARS].splitlines():
+        line = raw.strip()
+        if not line:
+            if pending:
+                lines.append(pending)
+            pending = ""
+            if preserve_breaks and lines and lines[-1]:
+                lines.append("")
+            continue
+        continuation = (
+            bool(pending)
+            and not re.search(r"[.!?:]$", pending)
+            and not LINE_BOUNDARY.match(line)
+            and not QUESTION.match(line)
+            and (line[0].islower() or bool(re.search(r"[,;]$", pending)))
+        )
+        if continuation:
+            pending += " " + line
+        else:
+            if pending:
+                lines.append(pending)
+            pending = line
+    if pending:
+        lines.append(pending)
+    pieces = [piece for line in lines for piece in re.split(r"(?<=[.!?])\s+", line)]
     output: list[str] = []
     for piece in pieces:
         piece = piece.strip()
         if not piece:
+            if preserve_breaks and output and output[-1]:
+                output.append("")
             continue
         # Split overlong paragraphs into exact bounded pieces at whitespace.
         while len(piece) > 700:
@@ -163,10 +222,15 @@ def sentence_units(body: str) -> list[str]:
 
 
 def theory_candidates(hit: PassageHit, body: str, query: set[str]) -> list[Candidate]:
-    pieces = sentence_units(body)
+    pieces = sentence_units(body, preserve_breaks=True)
     tokens = [concepts(piece) for piece in pieces]
     clean = [
-        not (is_exam_question(piece) or UNTRUSTED.search(piece)) for piece in pieces
+        not (
+            is_exam_question(piece)
+            or is_page_metadata(piece)
+            or UNTRUSTED.search(piece)
+        )
+        for piece in pieces
     ]
     found: list[Candidate] = []
     for index, anchor in enumerate(pieces):
@@ -330,6 +394,11 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
                 for prior in chosen
             )
         ]
+        # For a specific, already-supported question, additional passages
+        # must add evidence about another requested concept. Otherwise broad
+        # keyword matches can dilute the short exam answer with other topics.
+        if len(query) >= 5 and len(covered) / len(query) >= 0.6:
+            viable = [c for c in viable if (query & c.words) - covered]
         if not viable:
             break
         best = max(
@@ -339,7 +408,31 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
         chosen.append(best)
         covered |= best.words & query
         prepared.remove(best)
-    return chosen
+
+    # Preserve contiguous source text while eliminating repeated sentences
+    # in overlapping windows. Keep new portions of a window instead of
+    # discarding a useful answer sentence simply because it overlaps.
+    used: set[str] = set()
+    unique: list[Candidate] = []
+    for item in chosen:
+        run: list[str] = []
+        for unit in sentence_units(item.hit.excerpt) + [""]:
+            key = " ".join(unit.casefold().split())
+            if key and key not in used:
+                run.append(unit)
+                used.add(key)
+                continue
+            if run:
+                excerpt = "\n".join(run)
+                unique.append(
+                    Candidate(
+                        item.hit.model_copy(update={"excerpt": excerpt}),
+                        concepts(excerpt),
+                        item.score,
+                    )
+                )
+                run = []
+    return unique[:cap]
 
 
 def note_sections(

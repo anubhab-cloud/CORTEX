@@ -1,5 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 from test_chat import students as students  # noqa: PLC0414 - re-export fixture
+
+from app.documents import MAX_LIBRARY_DOCUMENTS
+from app.pdf_worker import MAX_PAGES
 
 
 def attach_text(
@@ -127,7 +131,7 @@ def test_private_reviewed_transcription_upload(
         {"name": "   ", "text": "valid content"},
         {"name": "Blank body", "text": " \f "},
         {"name": "Huge page", "text": "x" * 12_001},
-        {"name": "Too many pages", "text": "\f".join(["page"] * 31)},
+        {"name": "Too many pages", "text": "\f".join(["page"] * (MAX_PAGES + 1))},
         {"name": "Invalid NUL", "text": "x\x00y"},
     ]:
         assert a.post(root + "/text", json=invalid).status_code == 422
@@ -143,7 +147,13 @@ def test_private_reviewed_transcription_upload(
     assert b.get(path + "/pages/2").status_code == 404
     assert b.delete(path).status_code == 404
     assert a.get(path + "/search?q=second").json()[0]["page"] == 2
-    for number in range(9):
+    long_doc = a.post(
+        root + "/text",
+        json={"name": "Long reviewed notes", "text": "\f".join(["Page text."] * 31)},
+    )
+    assert long_doc.status_code == 201 and long_doc.json()["pages"] == 31
+    assert a.delete(root + "/" + long_doc.json()["id"]).status_code == 204
+    for number in range(MAX_LIBRARY_DOCUMENTS - 1):
         assert (
             a.post(
                 root + "/text",
@@ -157,3 +167,108 @@ def test_private_reviewed_transcription_upload(
         ).status_code
         == 409
     )
+
+
+def test_wrapped_source_sentences_preserved() -> None:
+    from uuid import UUID
+
+    from app.cram import PassageHit
+    from app.cram_answer import concepts, sentence_units, theory_candidates
+
+    body = (
+        "Breadth-first search (BFS) is complete if the branching factor is finite and a solution exists at finite\n"
+        "depth. It is optimal when all step costs are equal because it explores by increasing\n"
+        "depth. BFS visits A, B, C, D,\n"
+        "E, F in level order.\n"
+        "Q2. Explain depth-first\n"
+        "search.\n"
+        "Q3. State stack operations.\n"
+        "Other topic:\n"
+        "- separate bullet point"
+    )
+    units = sentence_units(body)
+    assert (
+        "Breadth-first search (BFS) is complete if the branching factor is finite "
+        "and a solution exists at finite depth." in units
+    )
+    assert (
+        "It is optimal when all step costs are equal because it explores by increasing depth."
+        in units
+    )
+    assert "BFS visits A, B, C, D, E, F in level order." in units
+    assert "Explain depth-first search." in units
+    assert "Other topic:" in units
+    assert "- separate bullet point" in units
+    source = PassageHit(document_id=UUID(int=1), name="Lecture.pdf", page=5, excerpt="")
+    candidates = theory_candidates(
+        source, body, concepts("BFS completeness and optimality")
+    )
+    combined = "\n".join(candidate.hit.excerpt for candidate in candidates)
+    assert "at finite depth." in combined
+    assert "by increasing depth." in combined
+    assert "BFS visits A, B, C, D, E, F in level order." in combined
+    assert "Explain depth-first" not in combined
+
+
+def test_novel_cost_question_retrieves_matching_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+    from uuid import UUID
+
+    from sqlalchemy import Connection
+
+    from app import cram_answer as answer
+    from app.auth import Account
+    from app.cram import PassageHit
+
+    question = (
+        "Which search strategy should be chosen when path costs differ, "
+        "and why is BFS not guaranteed to return the cheapest path?"
+    )
+    source = PassageHit(
+        document_id=UUID(int=1), name="Study notes.pdf", page=1, excerpt=""
+    )
+    body = (
+        "CORTEX synthetic demo material | not an actual university paper\n"
+        "Breadth-first search (BFS) uses a FIFO queue. BFS is complete if a solution exists "
+        "at finite depth. It is optimal when all step "
+        "costs are equal because it explores by increasing\n"
+        "depth. If step costs differ, use uniform-cost search to find a minimum-cost path. "
+        "BFS visits A, B, C, D, E, F in level order.\n\n"
+        "A* uses path cost and a heuristic estimate to choose among nodes."
+    )
+
+    def collect(
+        _sid: UUID, requested: str, _db: Connection, _user: Account
+    ) -> tuple[list[answer.Candidate], list[PassageHit]]:
+        return answer.theory_candidates(source, body, answer.concepts(requested)), []
+
+    monkeypatch.setattr(answer, "collect", collect)
+    result = answer.build_answer(
+        answer.AnswerInput(question=question, mode="10-mark"),
+        UUID(int=2),
+        MagicMock(spec=Connection),
+        MagicMock(spec=Account),
+    )
+    assert result.status == "grounded"
+    text = " ".join(section.text for section in result.sections)
+    assert "it explores by increasing depth." in text
+    assert "use uniform-cost search to find a minimum-cost path." in text
+    assert text.count("it explores by increasing depth.") == 1
+    assert "synthetic demo material" not in text
+    assert "heuristic estimate" not in text
+    assert all(
+        hit.page == 1 and hit.document_id == source.document_id
+        for hit in result.sources
+    )
+    assert "not" in answer.concepts("not guaranteed")
+    unknown = answer.build_answer(
+        answer.AnswerInput(
+            question="Which search strategy handles quantum teleportation?"
+        ),
+        UUID(int=2),
+        MagicMock(spec=Connection),
+        MagicMock(spec=Account),
+    )
+    assert unknown.status == "insufficient"

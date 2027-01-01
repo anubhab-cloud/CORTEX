@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, base, message, Models } from "@/lib/api";
+import { api, message, Models } from "@/lib/api";
+import { importPDF } from "@/lib/pdf-import";
 import { useStudent } from "./student";
 type Doc = Models["Document"];
 type Citation = Models["Citation"];
@@ -14,7 +15,9 @@ export function Documents() {
   const [query, update] = useState(""),
     [error, fail] = useState(""),
     [file, choose] = useState<File>(),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [progress, setProgress] = useState(""),
+    [warning, setWarning] = useState("");
   const read = useCallback(
     <T,>(path: string) =>
       api<T>("/documents" + path, "GET", undefined, account.id),
@@ -42,6 +45,7 @@ export function Documents() {
       fail(message(e));
     } finally {
       wait(false);
+      setProgress("");
     }
   }
   function open(d: Doc, n: number) {
@@ -56,8 +60,8 @@ export function Documents() {
     <section className="my-8" id="documents">
       <h2>Private notes library</h2>
       <p>
-        Upload a text-based PDF up to 2 MB and 30 pages. Extracted text stays in
-        your CORTEX account.
+        Upload a text-based PDF up to 50 MB and 120 pages. Large PDFs are read
+        on your device; only extracted text is saved to your CORTEX account.
       </p>
       <form
         className="my-4 space-y-3"
@@ -65,35 +69,13 @@ export function Documents() {
           e.preventDefault();
           void act(async () => {
             if (!file) return;
-            if (file.size > 2_000_000) {
-              fail("The PDF exceeds 2 MB.");
-              return;
-            }
-            const response = await fetch(
-              base +
-                "/documents?name=" +
-                encodeURIComponent(file.name.slice(0, 100)),
-              {
-                credentials: "include",
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/pdf",
-                  "X-Cortex": "web",
-                  "X-Account": account.id,
-                },
-                body: file,
-                signal: AbortSignal.timeout(15000),
-              },
-            );
-            if (!response.ok) {
-              fail(
-                response.status === 409
-                  ? "Document limit reached. Delete a document before uploading."
-                  : "This PDF could not be processed. Check its size, page count and text layer.",
+            setWarning("");
+            const imported = await importPDF(file, account.id, setProgress);
+            const d = imported.document;
+            if (imported.emptyPages.length)
+              setWarning(
+                `Pages ${imported.emptyPages.join(", ")} need scan recognition; they have no selectable text.`,
               );
-              return;
-            }
-            const d: Doc = await response.json();
             const first = await read<Citation>("/" + d.id + "/pages/1");
             setDocs((previous) => [d, ...previous]);
             select(d);
@@ -107,6 +89,7 @@ export function Documents() {
           <input
             aria-label="PDF file"
             type="file"
+            disabled={busy}
             accept=".pdf,application/pdf"
             onChange={(e) => choose(e.target.files?.[0])}
           />
@@ -141,7 +124,10 @@ export function Documents() {
       >
         Remove saved PDF excerpts
       </button>
-      {busy && <p role="status">Working with your documents…</p>}
+      {busy && (
+        <p role="status">{progress || "Working with your documents…"}</p>
+      )}
+      {warning && <p role="status">{warning}</p>}
       {docs.length === 0 && <p>No uploaded documents.</p>}
       <ul>
         {docs.map((d) => (

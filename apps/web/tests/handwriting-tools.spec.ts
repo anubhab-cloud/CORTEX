@@ -265,3 +265,150 @@ test("Scan recognition is opt-in and reviewed before saving; Eruku is a separate
   ).toBeVisible();
   await expect(extract).toBeDisabled();
 });
+
+test("large scanned PDF sends only consented page images and preserves reviewed original numbers on partial quota", async ({
+  page,
+}) => {
+  const { scannedBook } = await import("./pdf-fixture");
+  let requests = 0;
+  let saved: { name: string; text: string } | undefined;
+  const payloads: Buffer[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const url = new URL(route.request().url()),
+      path = url.pathname.split("/api/v1/")[1];
+    let json: unknown = [];
+    let status = 200;
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": new URL(page.url()).origin,
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "*",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        },
+      });
+      return;
+    }
+    if (path === "auth/me")
+      json = {
+        id: "ocr-test",
+        email: "independent@example.test",
+        role: "student",
+      };
+    if (path === "profile")
+      json = {
+        name: "Test",
+        semester: 5,
+        exams: [],
+        minutes: 60,
+        language: "en",
+        locale: "en",
+        subjects: [],
+      };
+    if (path === "catalog") json = { graph: { nodes: [], edges: [] } };
+    if (path === "dashboard")
+      json = { progress: [], summary: { completed: 0, total: 0 } };
+    if (path === "system/status")
+      json = {
+        application: "healthy",
+        database: "connected",
+        ai: "configured",
+      };
+    if (path === "quizzes/active") json = null;
+    if (path === "cram/subjects")
+      json = [{ id: "ocr", title: "AI", syllabus: "AI" }];
+    if (path === "documents/ocr/status")
+      json = {
+        ready: true,
+        vision_model: "vision fixture",
+        handwriting_ocr: "OCR fixture",
+        dedicated_ocr_ready: true,
+        max_bytes: 1500000,
+        max_pages: 4,
+      };
+    if (path === "documents/ocr") {
+      requests++;
+      expect(url.searchParams.get("consent")).toBe("true");
+      expect(route.request().headers()["content-type"]).toBe("image/jpeg");
+      const image = route.request().postDataBuffer()!;
+      expect(image.subarray(0, 2)).toEqual(Buffer.from([255, 216]));
+      expect(image.length).toBeLessThanOrEqual(1500000);
+      payloads.push(image);
+      if (requests === 1)
+        json = {
+          review_required: true,
+          provider: "Fixture",
+          pages: [
+            {
+              page: 1,
+              text: "Recognized",
+              visuals: "",
+              uncertainties: [],
+              merged_text: "Editable result",
+            },
+          ],
+        };
+      else {
+        status = 429;
+        json = { message: "Quota reached." };
+      }
+    }
+    if (path === "documents/text" && route.request().method() === "POST") {
+      saved = route.request().postDataJSON();
+      json = { id: "reviewed", name: saved?.name };
+      status = 201;
+    }
+    await route.fulfill({ status, json });
+  });
+  await page.goto("/exam");
+  await page
+    .getByRole("combobox", { name: "Private subject", exact: true })
+    .selectOption("ocr");
+  await page.getByText("Scan handwritten notes / diagrams").click();
+  const buffer = scannedBook();
+  expect(buffer.length).toBeGreaterThan(2_000_000);
+  const file = test.info().outputPath("Lecture scans.pdf");
+  const { writeFile, mkdir } = await import("node:fs/promises");
+  const { dirname } = await import("node:path");
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, buffer);
+  await page.getByLabel("Scan or note photo").setInputFiles(file);
+  const selector = page.getByLabel(/PDF pages to scan/),
+    consent = page.getByLabel(/I consent to sending/),
+    extract = page.getByRole("button", { name: "Extract text for review" });
+  await expect(extract).toBeDisabled();
+  await selector.fill("4");
+  await consent.check();
+  await extract.click();
+  await expect(
+    page.locator(".handwriting-tool").getByRole("alert"),
+  ).toContainText("This PDF has 3 pages");
+  expect(requests).toBe(0);
+  await selector.fill("2, 3");
+  await expect(extract).toBeDisabled();
+  await consent.check();
+  await extract.click();
+  await expect(
+    page.locator(".handwriting-tool").getByRole("alert"),
+  ).toContainText("Stopped at page 3. 1 of 2 drafts ready");
+  expect(requests).toBe(2);
+  expect(payloads[0].equals(payloads[1])).toBe(false);
+  expect(saved).toBeUndefined();
+  const draft = page.getByLabel("Editable transcript, page 2");
+  await expect(draft).toHaveValue("Editable result");
+  await draft.fill("Reviewed second page");
+  const save = page.getByRole("button", { name: "Save reviewed scan" });
+  await expect(save).toBeDisabled();
+  await page.getByLabel(/I checked the original/).check();
+  await save.click();
+  await expect(
+    page.getByText(
+      "Reviewed draft saved and attached to this private subject.",
+    ),
+  ).toBeVisible();
+  expect(saved).toEqual({
+    name: "Lecture scans.pdf",
+    text: "\fReviewed second page",
+  });
+});

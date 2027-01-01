@@ -1,48 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-// Tiny, original selectable-text PDFs with real xref tables.
-function paper(lines: string[]) {
-  const escape = (value: string) => value.replace(/[()\\]/g, "\\$&");
-  const stream =
-    "BT /F1 12 Tf 50 740 Td " +
-    lines
-      .map((line, i) => (i ? "0 -22 Td " : "") + "(" + escape(line) + ") Tj")
-      .join("\n") +
-    "\nET\n";
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Length " +
-      Buffer.byteLength(stream) +
-      " >>\nstream\n" +
-      stream +
-      "endstream",
-  ];
-  let value = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(Buffer.byteLength(value));
-    value += index + 1 + " 0 obj\n" + object + "\nendobj\n";
-  });
-  const xref = Buffer.byteLength(value);
-  value +=
-    "xref\n0 " +
-    offsets.length +
-    "\n0000000000 65535 f \n" +
-    offsets
-      .slice(1)
-      .map((offset) => String(offset).padStart(10, "0") + " 00000 n \n")
-      .join("") +
-    "trailer\n<< /Size " +
-    offsets.length +
-    " /Root 1 0 R >>\nstartxref\n" +
-    xref +
-    "\n%%EOF\n";
-  return Buffer.from(value);
-}
+import { paper } from "./pdf-fixture";
 
 test("real student uploads notes and multiple PYQs, ranks faculty priorities and reads grounded answers", async ({
   page,
@@ -100,7 +59,7 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await page
     .getByLabel("Reviewed transcript")
     .fill(
-      "Breadth-first search (BFS) explores graphs level by level using a FIFO queue. BFS enqueues unvisited neighbors, marks them visited and processes the next node. Starting at A with neighbors B and C, BFS visits A, B, C.",
+      "Breadth-first search (BFS) explores graphs level by level using a FIFO queue. BFS enqueues unvisited neighbors, marks them visited and processes the next node. Starting at A with neighbors B and C, BFS visits A, B, C. It is optimal when all step costs are equal because it explores by increasing depth. If step costs differ, use uniform-cost search to find a minimum-cost path.",
     );
   await page
     .getByLabel("Text source type")
@@ -116,6 +75,18 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
     .getByRole("combobox", { name: "Source type", exact: true })
     .selectOption({ label: "Previous-year paper" });
   await page.getByLabel("Upload PDF", { exact: true }).setInputFiles([
+    ...[2021, 2022, 2025].map((year, index) => ({
+      name: year + " paper.pdf",
+      mimeType: "application/pdf",
+      buffer: paper([
+        "1. Explain breadth-first search (BFS). (10 marks)",
+        [
+          "2. Define an intelligent agent. (2 marks)",
+          "2. Explain A* search. (5 marks)",
+          "2. Describe depth-first search. (5 marks)",
+        ][index],
+      ]),
+    })),
     {
       name: "2023 paper.pdf",
       mimeType: "application/pdf",
@@ -127,15 +98,38 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
     {
       name: "2024 paper.pdf",
       mimeType: "application/pdf",
-      buffer: paper([
-        "1. Explain breadth-first search (BFS). (10 marks)",
-        "2. Explain propositional logic. (5 marks)",
-      ]),
+      buffer: paper(
+        [
+          "1. Explain breadth-first search (BFS). (10 marks)",
+          "2. Explain propositional logic. (5 marks)",
+        ],
+        3_000_000,
+      ),
     },
   ]);
   await page.getByRole("button", { name: "Add source", exact: true }).click();
   await expect(
     materials.locator("li").filter({ hasText: "2024 paper.pdf" }).first(),
+  ).toBeVisible();
+  await expect(
+    materials.locator("li").filter({ hasText: "2023 paper.pdf" }).first(),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Source type", exact: true })
+    .selectOption({ label: "Faculty important questions" });
+  await page
+    .getByLabel("Upload PDF", { exact: true })
+    .setInputFiles({
+      name: "Faculty priorities.pdf",
+      mimeType: "application/pdf",
+      buffer: paper(["1. Explain breadth-first search (BFS)."]),
+    });
+  await page.getByRole("button", { name: "Add source", exact: true }).click();
+  await expect(
+    materials
+      .locator("li")
+      .filter({ hasText: "Faculty priorities.pdf" })
+      .first(),
   ).toBeVisible();
   await page
     .getByLabel("Important questions from faculty")
@@ -143,6 +137,7 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await page.getByRole("button", { name: "Rank likely questions" }).click();
   const rank = page.getByRole("region", { name: "Ranked study plan" });
   await expect(rank).toContainText("breadth-first search");
+  await expect(rank).toContainText("5 distinct papers analyzed");
   await rank
     .getByRole("button", { name: "Get answer", exact: true })
     .first()
@@ -159,6 +154,19 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await expect(
     result.getByRole("button", { name: "Print notes" }),
   ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Question or topic", exact: true })
+    .fill(
+      "Which search strategy should be chosen when path costs differ, and why is BFS not guaranteed to return the cheapest path?",
+    );
+  await page
+    .getByRole("button", { name: "Get exam-ready answer", exact: true })
+    .click();
+  await expect(result).toContainText(
+    "uniform-cost search to find a minimum-cost path",
+  );
+  await expect(result).toContainText("explores by increasing depth");
+  await expect(result.getByLabel("Handwritten-style notes")).toBeChecked();
   await result.screenshot({
     path: "/tmp/cortex-night-real-answer.png",
     animations: "disabled",

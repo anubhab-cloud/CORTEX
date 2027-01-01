@@ -5,7 +5,7 @@ import sys
 from io import BytesIO
 
 MAX_BYTES = 2_000_000
-MAX_PAGES = 30
+MAX_PAGES = 120
 MAX_PAGE_CHARS = 12_000
 MAX_MEMORY = 384 * 1024**2
 MAX_CPU_SECONDS = 6

@@ -147,3 +147,39 @@ test("mail-link page requires explicit confirmation and keeps its token out of t
   );
   expect(confirmed).toBeTruthy();
 });
+
+test("failed provider lookup offers retry without misrepresenting verification policy", async ({
+  page,
+}) => {
+  let available = false;
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({ status: 401, json: { message: "Request failed" } }),
+  );
+  await page.route("**/api/v1/auth/options", (route) =>
+    available
+      ? route.fulfill({ json: { google: true, email_verification: true } })
+      : route.fulfill({
+          status: 503,
+          json: { message: "Temporarily unavailable" },
+        }),
+  );
+  await page.goto("/workspace");
+  await expect(page.getByText("Could not check Google sign-in.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Protected academic preview.", { exact: false }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Create account", exact: true }),
+  ).toBeEnabled();
+  available = true;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByText("We require email ownership verification", { exact: false }),
+  ).toBeVisible();
+});

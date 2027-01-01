@@ -106,6 +106,7 @@ Component = Annotated[
 
 
 class Message(BaseModel):
+    feedback: Literal[-1, 1] | None = None
     id: int
     run_id: UUID
     role: Literal["user", "assistant"]
@@ -143,7 +144,7 @@ class PublicEvent(BaseModel):
 
 class Feedback(Input):
     run_id: UUID
-    rating: Literal[-1, 1]
+    rating: Literal[-1, 1] | None
 
 
 class Usage(BaseModel):

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { paper } from "./pdf-fixture";
 
 test("One-night workspace handles a partial batch, faculty evidence, answers, and printing", async ({
   page,
@@ -13,6 +14,7 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   let answerQuestion = "";
   let answerMode = "";
   let rankingBody: Record<string, unknown> = {};
+  let largePdfText = "";
   const docs: { id: string; name: string }[] = [];
   const sources: {
     document_id: string;
@@ -82,6 +84,10 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
     else if (path === "documents" || path === "documents/text") {
       const name =
         url.searchParams.get("name") || route.request().postDataJSON()?.name;
+      if (name === "Paper 2025.pdf") {
+        expect(path).toBe("documents/text");
+        largePdfText = route.request().postDataJSON().text;
+      }
       if (name === "Scan.pdf") {
         status = 422;
         json = { message: "Scan contains no selectable text." };
@@ -151,7 +157,10 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
     {
       name: "Paper 2025.pdf",
       mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4"),
+      buffer: paper(
+        ["1. Explain the four necessary conditions for deadlock."],
+        3_000_000,
+      ),
     },
     {
       name: "Scan.pdf",
@@ -163,6 +172,9 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   await expect(
     page.getByText(/1 source attached: Paper 2025.pdf/),
   ).toBeVisible();
+  expect(largePdfText).toContain(
+    "Explain the four necessary conditions for deadlock.",
+  );
   await expect(
     page.getByRole("alert").filter({ hasText: "Scan.pdf" }),
   ).toBeVisible();

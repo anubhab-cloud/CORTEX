@@ -93,7 +93,7 @@ export function NightExam({
   const [question, setQuestion] = useState("");
   const [mode, setMode] = useState<AnswerMode>("5-mark");
   const [answers, setAnswers] = useState<ExamAnswer[]>([]);
-  const [handwrittenStyle, setHandwrittenStyle] = useState(false);
+  const [handwrittenStyle, setHandwrittenStyle] = useState(true);
   const [requested, setRequested] = useState("");
   const [busy, setBusy] = useState<"rank" | "answer" | "save" | null>(null);
   const [error, fail] = useState("");
@@ -488,7 +488,14 @@ export function NightExam({
               <button
                 className="btn secondary"
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => {
+                  document.documentElement.dataset.cortexPrint = "answers";
+                  try {
+                    window.print();
+                  } finally {
+                    delete document.documentElement.dataset.cortexPrint;
+                  }
+                }}
               >
                 <Printer size={16} aria-hidden="true" /> Print notes
               </button>

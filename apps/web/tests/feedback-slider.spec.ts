@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+const api = process.env.CORTEX_TEST_API_URL ?? "http://127.0.0.1:8000/api/v1";
+for (const width of [390, 1280]) {
+  test(
+    "answer feedback persists, clears, and recovers from a failed save at " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 860 });
+      await page.emulateMedia({
+        reducedMotion: "reduce",
+        colorScheme: width === 390 ? "dark" : "light",
+      });
+      const post = (path: string, data: unknown) =>
+        page.request.post(api + path, { headers: { "X-Cortex": "web" }, data });
+      expect(
+        (
+          await post("/auth/register", {
+            email: randomUUID() + "@example.test",
+            password: randomUUID(),
+          })
+        ).status(),
+      ).toBe(201);
+      expect(
+        (
+          await post("/onboarding", {
+            name: "Taylor",
+            university: "Synthetic",
+            branch: "Computing",
+            degree: "BEng",
+            semester: 4,
+            subjects: ["AI101"],
+            locale: "en",
+            language: "en",
+            minutes: 30,
+            goal: "Review search",
+            style: "Concepts first",
+            exams: [],
+            show_activity: true,
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const { id } = await (
+        await post("/conversations", { title: "Practice feedback" })
+      ).json();
+      expect(
+        (
+          await post("/chat", {
+            conversation_id: id,
+            question: "Explain BFS",
+            topic: "0201",
+          })
+        ).ok(),
+      ).toBeTruthy();
+      const open = async () => {
+        await page.goto("/assistant");
+        await page.getByText("Conversation history").click();
+        await page.getByRole("button", { name: "Practice feedback" }).click();
+      };
+      await open();
+      const feedback = page.getByRole("group", {
+        name: "How useful was this answer?",
+      });
+      const radio = (name: string) =>
+        feedback.getByRole("radio", { name, exact: true });
+      await expect(radio("Unrated")).toBeChecked();
+      await radio("Unrated").focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(feedback.getByRole("status")).toHaveText("Rating saved.");
+      await open();
+      await expect(radio("Helpful")).toBeChecked();
+      await feedback.screenshot({
+        path: test.info().outputPath("saved-rating.png"),
+        animations: "disabled",
+      });
+      await page.route("**/ai/feedback", (route) => route.abort(), {
+        times: 1,
+      });
+      await radio("Not helpful").click();
+      await expect(feedback.getByRole("status")).toHaveText(/Couldn’t save/);
+      await expect(radio("Helpful")).toBeChecked();
+      await radio("Not helpful").click();
+      await expect(feedback.getByRole("status")).toHaveText("Rating saved.");
+      await radio("Unrated").click();
+      await expect(feedback.getByRole("status")).toHaveText("Rating cleared.");
+      await expect(radio("Unrated")).toBeChecked();
+      const messages = (
+        await (await page.request.get(api + "/conversations/" + id)).json()
+      ).messages;
+      expect(messages.at(-1).feedback).toBeNull();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    },
+  );
+}

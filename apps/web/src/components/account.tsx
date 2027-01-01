@@ -16,14 +16,26 @@ export function Account({ expired }: { expired: boolean }) {
     [revealed, reveal] = useState(false),
     [copied, setCopied] = useState(false);
   const [options, setOptions] = useState<Models["AuthOptions"]>();
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const [optionsFailed, setOptionsFailed] = useState(false);
   const [providerError, setProviderError] = useState("");
   const [delivery, setDelivery] =
     useState<Models["Ticket"]["verification_delivery"]>();
   const pending = useRef(false);
   useEffect(() => {
+    let active = true;
     void api<Models["AuthOptions"]>("/auth/options")
-      .then(setOptions)
-      .catch(() => {});
+      .then((result) => {
+        if (active) setOptions(result);
+      })
+      .catch(() => {
+        if (active) setOptionsFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [optionsAttempt]);
+  useEffect(() => {
     const timer = setTimeout(() => {
       const next = new URL(location.href);
       const problem = next.searchParams.get("auth_error");
@@ -159,17 +171,21 @@ export function Account({ expired }: { expired: boolean }) {
               {expired && mode === "login"
                 ? "Your session ended. Sign in to continue."
                 : mode === "register"
-                  ? options?.email_verification
-                    ? "Verify your email, then choose your study preferences."
-                    : "Start with a test account, then choose your study preferences."
+                  ? !options
+                    ? "Create an account to save your study progress."
+                    : options.email_verification
+                      ? "Verify your email, then choose your study preferences."
+                      : "Start with a test account, then choose your study preferences."
                   : mode === "recover"
                     ? "Use your saved recovery code to reset your password."
                     : "Return to your lessons, notes and study history."}
             </p>
             <p className="account-notice">
-              {options?.email_verification
-                ? "We require email ownership verification before you enter your study workspace."
-                : "Protected academic preview. Use a synthetic email and a unique test password."}
+              {!options
+                ? "Use a unique password for your CORTEX account."
+                : options.email_verification
+                  ? "We require email ownership verification before you enter your study workspace."
+                  : "Protected academic preview. Use a synthetic email and a unique test password."}
             </p>
             {mode !== "recover" && (
               <div className="oauth-entry">
@@ -181,6 +197,27 @@ export function Account({ expired }: { expired: boolean }) {
                 >
                   <GoogleMark /> Continue with Google
                 </button>
+                {!options && (
+                  <div className="oauth-note" role="status">
+                    {optionsFailed ? (
+                      <>
+                        Could not check Google sign-in.{" "}
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => {
+                            setOptionsFailed(false);
+                            setOptionsAttempt((number) => number + 1);
+                          }}
+                        >
+                          Try again
+                        </button>
+                      </>
+                    ) : (
+                      "Checking Google sign-in…"
+                    )}
+                  </div>
+                )}
                 {options && !options.google && (
                   <p className="oauth-note">
                     Google sign-in is not configured on this deployment.

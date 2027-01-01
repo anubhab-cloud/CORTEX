@@ -1,5 +1,6 @@
 from datetime import datetime
-from json import JSONDecodeError, loads
+from importlib.util import find_spec
+from json import JSONDecodeError, dumps, loads
 from os import environ
 from pathlib import Path
 from subprocess import DEVNULL, PIPE, TimeoutExpired, run
@@ -20,6 +21,15 @@ from .pdf_worker import MAX_BYTES, MAX_PAGE_CHARS, MAX_PAGES
 
 router = APIRouter(prefix="/documents")
 parser_slots = BoundedSemaphore(2)
+MAX_LIBRARY_DOCUMENTS = 30
+MAX_LIBRARY_PAGES = 1200
+MAX_LIBRARY_TEXT_BYTES = 12_000_000
+WORKER_BOOTSTRAP = (
+    "import json, runpy, sys; "
+    "sys.path[:0] = json.loads(sys.argv[1]); "
+    "sys.argv = sys.argv[2:]; "
+    "runpy.run_path(sys.argv[0], run_name='__main__')"
+)
 
 
 class Document(BaseModel):
@@ -64,8 +74,21 @@ def parse_pdf(data: bytes) -> list[str]:
             for key, value in environ.items()
             if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
         }
+        spec = find_spec("pypdf")
+        roots = (
+            [str(Path(spec.origin).resolve().parent.parent)]
+            if spec and spec.origin
+            else []
+        )
         result = run(
-            [executable, "-I", str(Path(__file__).with_name("pdf_worker.py"))],
+            [
+                executable,
+                "-I",
+                "-c",
+                WORKER_BOOTSTRAP,
+                dumps(roots),
+                str(Path(__file__).with_name("pdf_worker.py")),
+            ],
             input=data,
             stdout=PIPE,
             stderr=DEVNULL,
@@ -141,7 +164,19 @@ def store_document(
             text("SELECT count(*) FROM study_documents WHERE owner_id=:u"),
             {"u": user.id},
         )
-        >= 10
+        >= MAX_LIBRARY_DOCUMENTS
+    ):
+        raise HTTPException(409)
+    usage = db.execute(
+        text("""SELECT count(p.page) pages, COALESCE(sum(octet_length(p.body)),0) bytes
+        FROM study_documents d JOIN study_document_pages p ON p.document_id=d.id
+        WHERE d.owner_id=:u"""),
+        {"u": user.id},
+    ).one()
+    if (
+        usage.pages + len(pages) > MAX_LIBRARY_PAGES
+        or usage.bytes + sum(len(page.encode("utf-8")) for page in pages)
+        > MAX_LIBRARY_TEXT_BYTES
     ):
         raise HTTPException(409)
     row = (

@@ -4,7 +4,8 @@ import { FileText, Layers, Moon, Upload, CheckCircle2 } from "lucide-react";
 import { NightExam } from "./night-exam";
 import { VisualImport } from "./handwriting-tools";
 import "./cram.css";
-import { api, ApiError, base, message, type Models } from "@/lib/api";
+import { api, ApiError, message, type Models } from "@/lib/api";
+import { importPDF } from "@/lib/pdf-import";
 import { useStudent } from "./student";
 
 type Subject = Models["PersonalSubject"];
@@ -25,7 +26,10 @@ export function CramWorkspace() {
     let active = true;
     void api<Subject[]>("/cram/subjects", "GET", undefined, account.id)
       .then((items) => {
-        if (active) setSubjects(items);
+        if (active) {
+          setSubjects(items);
+          select((previous) => previous || items[0]?.id || "");
+        }
       })
       .catch((e) => {
         if (active) fail(message(e));
@@ -152,6 +156,10 @@ function SubjectWorkspace({
   const [error, fail] = useState("");
   const [sourceVersion, bumpSource] = useState(0);
   const [uploadKind, setUploadKind] = useState("theory");
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [libraryChoice, setLibraryChoice] = useState("");
+  const [uploadProgress, setUploadProgress] = useState("");
+  const [uploadWarnings, setUploadWarnings] = useState<string[]>([]);
   const facultyKey = "cortex:faculty:" + accountId + ":" + subject.id;
   const [facultyIds, setFacultyIds] = useState<string[]>(() => {
     try {
@@ -244,6 +252,7 @@ function SubjectWorkspace({
       fail(message(e));
     } finally {
       wait(false);
+      setUploadProgress("");
     }
   }
   function search(topic: string) {
@@ -287,9 +296,10 @@ function SubjectWorkspace({
           <span className="cram-count">{sources.length} attached</span>
         </summary>
         <p className="night-help">
-          Upload selectable-text PDFs in batches of the same type (2 MB each; 10
-          documents total in your library). Choose a different type for the next
-          batch.
+          Add notes, past papers or faculty questions. Text-based PDFs up to 50
+          MB and 120 pages each are supported; large files are read on your
+          device. Your private library supports up to 30 documents, 1,200 pages
+          and 12 MB of extracted text.
         </p>
         <form
           className="my-3 space-y-3 cram-upload-form"
@@ -297,12 +307,8 @@ function SubjectWorkspace({
             event.preventDefault();
             const form = event.currentTarget;
             const data = new FormData(form);
-            const files = data
-              .getAll("pdf")
-              .filter(
-                (item): item is File => item instanceof File && item.size > 0,
-              );
-            const chosen = String(data.get("document") ?? "");
+            const files = pendingFiles;
+            const chosen = libraryChoice;
             const kind = String(data.get("kind") ?? "theory");
             const year = data.get("year") ? Number(data.get("year")) : null;
             setNotice("");
@@ -310,39 +316,30 @@ function SubjectWorkspace({
               const added: string[] = [];
               const attached: string[] = [];
               const errors: string[] = [];
+              const failed: File[] = [];
+              const warnings: string[] = [];
+              setUploadWarnings([]);
               if (!files.length && !chosen)
                 throw new ApiError(422, "Upload or choose a PDF.");
               for (const file of files) {
                 try {
-                  if (file.size > 2_000_000)
-                    throw new ApiError(422, "PDF exceeds 2 MB.");
-                  const response = await fetch(
-                    base +
-                      "/documents?name=" +
-                      encodeURIComponent(file.name.slice(0, 100)),
-                    {
-                      credentials: "include",
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/pdf",
-                        "X-Cortex": "web",
-                        "X-Account": accountId,
-                      },
-                      body: file,
-                      signal: AbortSignal.timeout(15000),
-                    },
+                  const result = await importPDF(file, accountId, (step) =>
+                    setUploadProgress(`${file.name}: ${step}`),
                   );
-                  if (!response.ok)
-                    throw new ApiError(
-                      response.status,
-                      response.status === 409
-                        ? "Library limit reached."
-                        : "Could not extract selectable text. Try scan recognition or paste a reviewed transcription below.",
+                  const saved = result.document;
+                  if (result.emptyPages.length) {
+                    warnings.push(
+                      `${file.name}: pages ${result.emptyPages.join(", ")} have no text. Recognize those scans separately to include their content.`,
                     );
-                  const saved: Document = await response.json();
+                  }
                   setDocuments((items) => [...items, saved]);
                   try {
-                    await attachDocument(saved.id, kind, year);
+                    const years = [
+                      ...new Set(file.name.match(/(?:19|20)\d{2}/g) ?? []),
+                    ];
+                    const inferred =
+                      years.length === 1 ? Number(years[0]) : null;
+                    await attachDocument(saved.id, kind, year ?? inferred);
                     added.push(file.name);
                     attached.push(saved.id);
                   } catch (error) {
@@ -354,11 +351,13 @@ function SubjectWorkspace({
                   }
                 } catch (error) {
                   errors.push(file.name + ": " + message(error));
+                  failed.push(file);
                 }
               }
               if (chosen) {
                 try {
                   await attachDocument(chosen, kind, year);
+                  setLibraryChoice("");
                   attached.push(chosen);
                   added.push(
                     documents.find((doc) => doc.id === chosen)?.name ??
@@ -376,8 +375,12 @@ function SubjectWorkspace({
                 );
                 await refreshSources();
               }
-              form.reset();
-              setUploadKind("theory");
+              const picker =
+                form.querySelector<HTMLInputElement>('input[name="pdf"]');
+              if (picker) picker.value = "";
+              setPendingFiles(failed);
+              setUploadProgress("");
+              setUploadWarnings(warnings);
               if (added.length)
                 setNotice(
                   added.length +
@@ -414,6 +417,7 @@ function SubjectWorkspace({
                 type="number"
                 min={1900}
                 max={2100}
+                disabled={busy}
               />
             </label>
           )}
@@ -428,14 +432,48 @@ function SubjectWorkspace({
               aria-label="Upload PDF"
               multiple
               accept="application/pdf,.pdf"
+              disabled={busy}
+              onChange={(event) =>
+                setPendingFiles(Array.from(event.target.files ?? []))
+              }
             />
+            <small>
+              Choose several PDFs together. Selectable text is extracted page by
+              page.
+            </small>
           </label>
+          {!!pendingFiles.length && (
+            <ul className="cram-upload-queue" aria-label="Selected PDFs">
+              {pendingFiles.map((file, index) => (
+                <li key={file.name + index}>
+                  <span>{file.name}</span>
+                  <small>{(file.size / 1_000_000).toFixed(1)} MB</small>
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={busy}
+                    aria-label={"Remove " + file.name}
+                    onClick={() =>
+                      setPendingFiles((items) =>
+                        items.filter((_, i) => index !== i),
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <label>
             Or choose a PDF from your library
             <select
               className="field"
               name="document"
               aria-label="Or choose a PDF from your library"
+              value={libraryChoice}
+              onChange={(event) => setLibraryChoice(event.target.value)}
+              disabled={busy}
             >
               <option value="">Choose a PDF</option>
               {documents.map((doc) => (
@@ -445,9 +483,27 @@ function SubjectWorkspace({
               ))}
             </select>
           </label>
-          <button className="btn" disabled={busy}>
+          <button
+            className="btn"
+            disabled={busy || (!pendingFiles.length && !libraryChoice)}
+          >
             {busy ? "Working…" : "Add source"}
           </button>
+          {uploadProgress && (
+            <p className="cram-upload-status" role="status">
+              {uploadProgress}
+            </p>
+          )}
+          {!!uploadWarnings.length && (
+            <ul
+              className="cram-upload-status"
+              aria-label="PDF pages needing review"
+            >
+              {uploadWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          )}
         </form>
         <VisualImport
           accountId={accountId}

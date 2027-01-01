@@ -393,3 +393,15 @@ Local synthetic acceptance, 30 December 2026:
   handwriting-style notes with self-hosted Caveat OFL fonts.
 - Production web build, lint/typecheck, and full backend Ruff/strict mypy passed.
   No actual deployed student scans or provider spending claimed.
+
+## Admin payment sandbox
+
+- API: `pytest -q tests/test_payment_trial.py` exit 0 (7 passed), strictly simulated provider. Includes disabled flag/live ID, role and CSRF rejection, rejected caller-supplied amount, repeated checkout, proof of matching paid amount and provider response validation.
+- `mypy --strict app/payment_trial.py tests/test_payment_trial.py` and Ruff on those files: exit 0.
+- Local Chromium: `playwright test payment-trial.spec.ts` with a local-only executable/port configuration, exit 0 (1 passed). Exercised the real Settings UI with mocked HTTP responses for student/admin, disabled, ready, checkout link and independent status refresh.
+- Frontend `npm run typecheck` and targeted ESLint: exit 0. No live keys, real payment, external test transaction, or production release used for these checks.
+### Answer feedback slider
+
+A compact adaptation of [ln-dev7's feedback slider](https://21st.dev/@ln-dev7/components/feedback-slider) is mounted on completed assistant answers. Left/right submit the existing negative/positive rating; the center clears it, rather than counting an uncast vote. History returns the persisted choice only on the answer. It does not train or change the model.
+
+Local acceptance: `pytest -q tests/test_chat.py::test_stream` passed against seeded PostgreSQL, covering persistence, clear, invalid votes and cross-account denial. `playwright test feedback-slider.spec.ts` passed at 390px/dark and 1280px/light in Chromium against the real local API. It exercised keyboard selection, reload, offline-save rollback, retry and clear. TypeScript, frontend ESLint and Python Ruff passed. No migration, production change, external model call or paid service was required.

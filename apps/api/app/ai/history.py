@@ -118,6 +118,7 @@ def history(cid: UUID, db: DB, user: User, offset: Offset = 0) -> History:
     rows = (
         db.execute(
             text("""SELECT m.*,a.mode,a.status,a.language,
+    CASE WHEN m.role='assistant' THEN a.feedback END feedback,
     CASE WHEN p.status='pending' AND p.expires_at<=now() THEN 'expired' ELSE p.status END action
     FROM messages m JOIN ai_runs a ON a.id=m.run_id LEFT JOIN pending_actions p ON p.run_id=a.id
     WHERE a.owner_id=:u AND a.conversation_id=:id ORDER BY m.id DESC LIMIT 40 OFFSET :offset"""),

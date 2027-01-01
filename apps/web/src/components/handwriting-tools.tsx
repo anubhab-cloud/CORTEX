@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { ScanText, PenLine, FileImage } from "lucide-react";
 import { api, ApiError, base, message } from "@/lib/api";
 
+import { MAX_PDF_BYTES } from "@/lib/pdf-import";
+import { readScanPages, scanPageSelection } from "@/lib/scan-pages";
+
 type OCRStatus = {
   ready: boolean;
   vision_model: string;
@@ -148,6 +151,7 @@ export function VisualImport({
   const input = useRef<HTMLInputElement>(null);
   const [file, chooseFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState("");
+  const [pageSelection, setPageSelection] = useState("");
   const [consent, setConsent] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [result, setResult] = useState<OCRResult>();
@@ -192,29 +196,48 @@ export function VisualImport({
     setDrafts([]);
     setReviewed(false);
     const type = fileType(file);
-    if (!allowed.includes(type) || file.size === 0 || file.size > max) {
+    if (
+      !allowed.includes(type) ||
+      file.size === 0 ||
+      file.size > (type === "application/pdf" ? MAX_PDF_BYTES : max)
+    ) {
       setError("Choose a supported file within the trial limit.");
       return;
+    }
+    const selected =
+      type === "application/pdf" && (file.size > max || !!pageSelection.trim());
+    let selectedPages: number[] = [];
+    if (selected) {
+      try {
+        selectedPages = scanPageSelection(
+          pageSelection,
+          Math.min(4, config?.max_pages || 1),
+        );
+      } catch (e) {
+        setError(message(e));
+        return;
+      }
     }
     const controller = new AbortController();
     activeRef.current = controller;
     setBusy("scan");
     setConsent(false);
-    try {
+    let completed = 0;
+    let current = selectedPages[0];
+    const request = async (body: BodyInit, mime: string, pageLimit: number) => {
       const data = await providerRequest<OCRResult>(
         "/documents/ocr?consent=true",
         accountId,
-        file,
-        type,
+        body,
+        mime,
         controller,
         180000,
       );
-      if (controller.signal.aborted) return;
       if (
         data.review_required !== true ||
         !Array.isArray(data.pages) ||
         data.pages.length === 0 ||
-        data.pages.length > (config?.max_pages ?? 1) ||
+        data.pages.length > pageLimit ||
         data.pages.some(
           (page, index) =>
             page.page !== index + 1 ||
@@ -226,20 +249,54 @@ export function VisualImport({
       ) {
         throw new Error("Unexpected draft format");
       }
-      setResult(data);
-      setDrafts(data.pages.map((page) => page.merged_text));
-      setTitle(file.name.slice(0, 100));
+      return data;
+    };
+    try {
+      if (selected) {
+        setNotice("Preparing selected pages on your device…");
+        const received: DraftPage[] = [];
+        await readScanPages(
+          file,
+          selectedPages,
+          max,
+          controller.signal,
+          async (n, jpeg) => {
+            current = n;
+            setNotice(
+              `Reading page ${n} (${completed + 1} of ${selectedPages.length})…`,
+            );
+            const data = await request(jpeg, "image/jpeg", 1);
+            controller.signal.throwIfAborted();
+            received.push({ ...data.pages[0], page: n });
+            completed++;
+            setResult({ ...data, pages: [...received] });
+            setDrafts(received.map((p) => p.merged_text));
+            setTitle(file.name.slice(0, 100));
+            current = selectedPages[completed];
+          },
+        );
+      } else {
+        const data = await request(file, type, config?.max_pages || 1);
+        if (controller.signal.aborted) return;
+        setResult(data);
+        setDrafts(data.pages.map((page) => page.merged_text));
+        setTitle(file.name.slice(0, 100));
+      }
       setNotice(
         "Draft ready. Compare with the original and correct anything uncertain.",
       );
     } catch (e) {
+      if (!controller.signal.aborted) setNotice("");
       if (!controller.signal.aborted)
         setError(
-          e instanceof ApiError
-            ? e.message
-            : e instanceof DOMException && e.name === "TimeoutError"
-              ? "The provider did not finish in time. Retry or paste reviewed text."
-              : "Recognition did not complete. Try later or paste reviewed text.",
+          (selected
+            ? `Stopped at page ${current}. ${completed} of ${selectedPages.length} drafts ready for review. `
+            : "") +
+            (e instanceof ApiError
+              ? e.message
+              : e instanceof DOMException && e.name === "TimeoutError"
+                ? "The provider did not finish in time. Retry or paste reviewed text."
+                : "Recognition did not complete. Try later or paste reviewed text."),
         );
     } finally {
       if (activeRef.current === controller) {
@@ -271,7 +328,13 @@ export function VisualImport({
     try {
       await onSave(
         title.trim(),
-        drafts.map((value) => value.trim()).join("\f"),
+        Array.from(
+          { length: result.pages[result.pages.length - 1].page },
+          (_, i) => {
+            const index = result.pages.findIndex((p) => p.page === i + 1);
+            return index === -1 ? "" : drafts[index].trim();
+          },
+        ).join("\f"),
         kind,
         paperYear,
       );
@@ -337,6 +400,7 @@ export function VisualImport({
             disabled={disabled || !!busy}
             onChange={(event) => {
               updateFile(event.target.files?.[0] ?? null);
+              setPageSelection("");
               setResult(undefined);
               setDrafts([]);
               setReviewed(false);
@@ -346,13 +410,31 @@ export function VisualImport({
             }}
           />
           <small className="night-help">
-            JPEG or PNG
-            {supportsPdf
-              ? ", or PDF up to " + config!.max_pages + " pages"
-              : ""}{" "}
-            · {Math.round(max / 1000).toLocaleString()} KB max
+            JPEG/PNG: up to {Math.round(max / 1000).toLocaleString()} KB.
+            {supportsPdf &&
+              ` PDF: up to 50 MB and 120 pages; select up to ${Math.min(4, config!.max_pages)} pages at a time. Small PDFs up to ${config!.max_pages} pages can be sent whole.`}
           </small>
         </label>
+        {file && fileType(file) === "application/pdf" && (
+          <label>
+            PDF pages to scan {file.size > max ? "(required)" : "(optional)"}
+            <input
+              className="field"
+              placeholder="e.g. 2, 5"
+              value={pageSelection}
+              disabled={!!busy || disabled || !!result}
+              onChange={(event) => {
+                setPageSelection(event.target.value);
+                setConsent(false);
+                setError("");
+              }}
+            />
+            <small className="night-help">
+              Selected pages are converted on your device. Only those page
+              images are sent, one at a time, against your OCR quota.
+            </small>
+          </label>
+        )}
         <label className="handwriting-consent">
           <input
             type="checkbox"
@@ -361,9 +443,10 @@ export function VisualImport({
             onChange={(event) => setConsent(event.target.checked)}
           />
           <span>
-            I consent to sending this file to Groq for Qwen vision and OCR.Space
-            for dedicated handwritten text recognition. I have removed personal
-            information I do not want to share.
+            I consent to sending this file or the selected page images to Groq
+            for Qwen vision and OCR.Space for dedicated handwritten text
+            recognition. I have removed personal information I do not want to
+            share.
           </span>
         </label>
         <div className="night-buttons">
@@ -371,7 +454,17 @@ export function VisualImport({
             type="button"
             className="btn secondary"
             onClick={() => void scan()}
-            disabled={!ready || !consent || !file || !!busy || disabled}
+            disabled={
+              !ready ||
+              !consent ||
+              !file ||
+              !!busy ||
+              disabled ||
+              !!result ||
+              (fileType(file) === "application/pdf" &&
+                file.size > max &&
+                !pageSelection.trim())
+            }
           >
             {busy === "scan" ? "Reading scan…" : "Extract text for review"}
           </button>
