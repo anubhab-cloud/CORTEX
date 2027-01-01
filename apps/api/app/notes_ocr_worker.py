@@ -3,6 +3,7 @@
 import base64
 import json
 import math
+import os
 import sys
 from typing import TYPE_CHECKING, TypedDict
 
@@ -160,6 +161,8 @@ def rasterize(data: bytes, mime: str) -> list[RasterPage]:
 if __name__ == "__main__":
     try:
         limit_resources()
+        # Enforce the worker-local bound even when an isolated launcher supplies no environment.
+        os.environ["VIPS_CONCURRENCY"] = "1"
         source = sys.stdin.buffer.read(MAX_BYTES + 1)
         sys.stdout.buffer.write(
             json.dumps(rasterize(source, sys.argv[1]), ensure_ascii=False).encode()

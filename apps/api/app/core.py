@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -28,6 +29,10 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
     email_verification_enabled: bool = False
+    email_reset_enabled: bool = False
+    brevo_api_key: SecretStr | None = None
+    brevo_from_email: str | None = None
+    reset_hourly_limit: int = Field(default=50, ge=1, le=1000)
     resend_api_key: SecretStr | None = None
     verification_from_email: str | None = None
     verification_hourly_limit: int = Field(default=50, ge=1, le=1000)
@@ -119,7 +124,60 @@ class Settings(BaseSettings):
 
     @property
     def external_auth_enabled(self) -> bool:
-        return self.google_enabled or self.email_verification_enabled
+        return (
+            self.google_enabled
+            or self.email_verification_enabled
+            or self.email_reset_ready
+        )
+
+    @property
+    def email_reset_ready(self) -> bool:
+        # Optional recovery must fail closed, not fail application startup,
+        # when an operator stages the flag ahead of provider/origin credentials.
+        if (
+            not self.email_reset_enabled
+            or not self.mail_configured
+            or self.database_url is None
+            or not self.auth_public_origin
+            or self.auth_public_origin not in self.allowed_origins
+            or self.auth_public_origin.endswith("/")
+        ):
+            return False
+        try:
+            origin = AnyHttpUrl(self.auth_public_origin)
+        except ValueError:
+            return False
+        return not (
+            origin.username
+            or origin.password
+            or origin.query
+            or origin.fragment
+            or origin.path not in (None, "/")
+            or (self.app_env == "production" and origin.scheme != "https")
+        )
+
+    @property
+    def email_ownership_enabled(self) -> bool:
+        return self.email_verification_enabled or self.email_reset_ready
+
+    @property
+    def mail_provider(self) -> Literal["brevo", "resend"] | None:
+        for provider, key, sender in (
+            ("brevo", self.brevo_api_key, self.brevo_from_email),
+            ("resend", self.resend_api_key, self.verification_from_email),
+        ):
+            if (
+                key
+                and key.get_secret_value().strip()
+                and sender
+                and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", sender)
+            ):
+                return "brevo" if provider == "brevo" else "resend"
+        return None
+
+    @property
+    def mail_configured(self) -> bool:
+        return self.mail_provider is not None
 
     @property
     def google_redirect_uri(self) -> str:
@@ -159,15 +217,20 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production Google callback must be on AUTH_PUBLIC_ORIGIN"
                 )
-        if self.email_verification_enabled and (
-            not self.resend_api_key
-            or not self.resend_api_key.get_secret_value().strip()
-            or not self.verification_from_email
-            or "@" not in self.verification_from_email
-            or any(c.isspace() for c in self.verification_from_email)
+        origin = AnyHttpUrl(str(self.auth_public_origin))
+        if (
+            origin.username
+            or origin.password
+            or origin.query
+            or origin.fragment
+            or origin.path not in (None, "/")
         ):
             raise ValueError(
-                "Email verification needs a Resend API key and verified sender address"
+                "AUTH_PUBLIC_ORIGIN must be an origin, not a path or URL credentials"
+            )
+        if self.email_verification_enabled and not self.mail_configured:
+            raise ValueError(
+                "Email ownership/reset needs Brevo or Resend API key and verified sender"
             )
         return self
 

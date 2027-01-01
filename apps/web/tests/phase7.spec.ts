@@ -129,18 +129,10 @@ for (const width of [360, 768, 1440])
         `Room note visible at ${width}px after ${Date.now() - started} ms`,
       );
       await page.getByText("Add a graph card", { exact: true }).click();
-      await page.getByLabel("Graph definition").fill(
-        JSON.stringify({
-          nodes: [
-            { id: "A", x: 30, y: 40 },
-            { id: "B", x: 250, y: 100 },
-          ],
-          edges: [{ a: "A", b: "B" }],
-          start: "A",
-          goal: "B",
-          directed: false,
-        }),
-      );
+      await page.getByLabel("Node names").fill("A, B");
+      await page.getByLabel("Connections and costs").fill("A B 1");
+      await page.getByLabel("Start node").fill("A");
+      await page.getByLabel("Goal node").fill("B");
       await page
         .getByRole("button", { name: "Add graph", exact: true })
         .click();

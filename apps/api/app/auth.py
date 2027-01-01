@@ -16,8 +16,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Connection, text
+from sqlalchemy.exc import SQLAlchemyError
 
-from .auth_providers import ProviderUnavailable, exchange_google, send_verification
+from .auth_providers import (
+    ProviderUnavailable,
+    exchange_google,
+    send_password_reset,
+    send_verification,
+)
 from .core import Settings
 
 router = APIRouter(prefix="/auth")
@@ -54,6 +60,30 @@ class Ticket(BaseModel):
 class AuthOptions(BaseModel):
     google: bool
     email_verification: bool
+    email_reset: bool = False
+
+
+class ResetRequest(Input):
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class ResetRequested(BaseModel):
+    status: Literal["accepted"] = "accepted"
+
+
+class ResetConfirmation(Input):
+    token: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$")
+    password: str = Field(min_length=15, max_length=256)
+
+
+class ResetResult(BaseModel):
+    status: Literal["reset", "invalid"]
+    recovery_code: str | None = None
 
 
 class Verification(Input):
@@ -95,12 +125,35 @@ def configuration(request: Request) -> Settings:
     return cfg
 
 
+def reset_tables_ready(db: Connection) -> bool:
+    # Staging may have credentials before migration 0017 is applied. Catalog
+    # queries return false instead of triggering a missing-table SQL error.
+    return bool(
+        db.scalar(
+            text("""SELECT
+      to_regclass('auth_reset_challenges') IS NOT NULL
+      AND to_regclass('auth_reset_attempts') IS NOT NULL""")
+        )
+    )
+
+
+def reset_available(request: Request, db: Connection) -> bool:
+    return configuration(request).email_reset_ready and reset_tables_ready(db)
+
+
+def ownership_available(request: Request, db: Connection) -> bool:
+    # Mandatory verification stays strict even when optional recovery is staged.
+    return configuration(request).email_verification_enabled or reset_available(
+        request, db
+    )
+
+
 def session_account(request: Request, db: DB) -> Account:
     cfg = configuration(request)
     # The provider-disabled preview remains compatible with revision 0014.
     verified = (
         ",email_verified_at IS NOT NULL AS email_verified"
-        if cfg.external_auth_enabled
+        if cfg.google_enabled or ownership_available(request, db)
         else ""
     )
     record = (
@@ -267,9 +320,145 @@ def admin(user: User) -> Account:
 @router.get("/options")
 def options(request: Request) -> AuthOptions:
     cfg = configuration(request)
+    available = False
+    if cfg.email_reset_ready and request.app.state.db is not None:
+        try:
+            with request.app.state.db.connect() as db:
+                available = reset_tables_ready(db)
+        except SQLAlchemyError:
+            # Optional recovery is unavailable if the database cannot qualify it.
+            pass
     return AuthOptions(
-        google=cfg.google_enabled, email_verification=cfg.email_verification_enabled
+        google=cfg.google_enabled,
+        email_verification=cfg.email_verification_enabled,
+        email_reset=available,
     )
+
+
+def reserve_reset(db: Connection, request: Request, kind: str, subject: str) -> bool:
+    # Independent durable budgets for requested and confirmed resets; count
+    # nonexistent addresses/tokens as well so a response cannot identify users.
+    if not db.scalar(text("SELECT pg_try_advisory_xact_lock(912841103)")):
+        return False
+    db.execute(
+        text(
+            "DELETE FROM auth_reset_attempts WHERE created_at < now()-interval '1 hour'"
+        )
+    )
+    params = {
+        "kind": kind,
+        "subject": digest(subject),
+        "ip": digest(request.client.host if request.client else "unknown"),
+    }
+    counts = db.execute(
+        text("""SELECT count(*) AS total,
+        count(*) FILTER (WHERE subject_digest=:subject) AS target,
+        count(*) FILTER (WHERE ip_digest=:ip) AS ip,
+        count(*) FILTER (WHERE subject_digest=:subject AND created_at>now()-interval '1 minute') AS recent
+        FROM auth_reset_attempts WHERE kind=:kind"""),
+        params,
+    ).one()
+    limit = configuration(request).reset_hourly_limit if kind == "request" else 200
+    if (
+        counts.total >= limit
+        or counts.ip >= (10 if kind == "request" else 30)
+        or counts.target >= 5
+        or (kind == "request" and counts.recent)
+    ):
+        return False
+    db.execute(
+        text("""INSERT INTO auth_reset_attempts(kind,subject_digest,ip_digest)
+        VALUES(:kind,:subject,:ip)"""),
+        params,
+    )
+    return True
+
+
+def pad_reset_response(started: float) -> None:
+    time.sleep(max(0.0, 5.25 - (time.monotonic() - started)))
+
+
+@router.post("/reset/request", status_code=202)
+def request_password_reset(data: ResetRequest, request: Request) -> ResetRequested:
+    cfg = configuration(request)
+    if not cfg.email_reset_ready or request.app.state.db is None:
+        raise HTTPException(503)
+    started = time.monotonic()
+    token = None
+    # Commit reservation and challenge before calling the provider. The
+    # database lock does not span network latency or the uniform response delay.
+    with request.app.state.db.begin() as db:
+        if not reset_available(request, db):
+            raise HTTPException(503)
+        if not reserve_reset(db, request, "request", data.email):
+            return ResetRequested()
+        db.execute(text("DELETE FROM auth_reset_challenges WHERE expires_at<=now()"))
+        row = db.execute(
+            text("""SELECT id,password_hash,recovery_hash FROM users
+          WHERE email=:email AND email_verified_at IS NOT NULL AND google_subject IS NULL FOR UPDATE"""),
+            {"email": data.email},
+        ).first()
+        if row:
+            token = secrets.token_urlsafe(32)
+            db.execute(
+                text("""INSERT INTO auth_reset_challenges(owner_id,token_digest,credential_digest,expires_at)
+                VALUES(:uid,:token,:credential,now()+interval '20 minutes')
+                ON CONFLICT(owner_id) DO UPDATE SET token_digest=excluded.token_digest,
+                    credential_digest=excluded.credential_digest,expires_at=excluded.expires_at"""),
+                {
+                    "uid": row.id,
+                    "token": digest(token),
+                    "credential": digest(row.password_hash + ":" + row.recovery_hash),
+                },
+            )
+    if token:
+        try:
+            send_password_reset(cfg, data.email, token)
+        except ProviderUnavailable:
+            pass
+    # Match normal provider time (the transport is bounded to 5 seconds)
+    # for known, unknown and unverified accounts. The response never reports
+    # an account match or delivery result.
+    pad_reset_response(started)
+    return ResetRequested()
+
+
+@router.post("/reset/confirm")
+def confirm_password_reset(
+    data: ResetConfirmation, request: Request, response: Response, db: DB
+) -> ResetResult:
+    if not reset_available(request, db):
+        raise HTTPException(503)
+    if not reserve_reset(db, request, "confirm", data.token):
+        return ResetResult(status="invalid")
+    row = db.execute(
+        text("""SELECT u.id,u.password_hash,u.recovery_hash,c.credential_digest
+        FROM auth_reset_challenges c JOIN users u ON u.id=c.owner_id
+        WHERE c.token_digest=:digest AND c.expires_at>now() AND u.google_subject IS NULL
+        AND u.email_verified_at IS NOT NULL FOR UPDATE OF u,c"""),
+        {"digest": digest(data.token)},
+    ).first()
+    if not row or not secrets.compare_digest(
+        row.credential_digest, digest(row.password_hash + ":" + row.recovery_hash)
+    ):
+        return ResetResult(status="invalid")
+    code = secrets.token_urlsafe(24)
+    db.execute(
+        text(
+            """UPDATE users SET password_hash=:pw,recovery_hash=:code WHERE id=:uid"""
+        ),
+        {
+            "pw": derive(data.password, secrets.token_hex(16)),
+            "code": digest(code),
+            "uid": row.id,
+        },
+    )
+    db.execute(
+        text("DELETE FROM auth_reset_challenges WHERE owner_id=:uid"), {"uid": row.id}
+    )
+    db.execute(text("DELETE FROM sessions WHERE owner_id=:uid"), {"uid": row.id})
+    issue(request, response, db, row.id)
+    return ResetResult(status="reset", recovery_code=code)
 
 
 def deliver_verification(
@@ -317,7 +506,7 @@ def deliver_verification(
 
 @router.post("/email/resend")
 def resend_email(request: Request, user: Session, db: DB) -> VerificationDelivery:
-    if not configuration(request).email_verification_enabled:
+    if not ownership_available(request, db):
         raise HTTPException(503)
     if user.email_verified:
         return VerificationDelivery(status="verified")
@@ -330,7 +519,7 @@ def resend_email(request: Request, user: Session, db: DB) -> VerificationDeliver
 def verify_email(
     data: Verification, request: Request, user: Session, db: DB
 ) -> Account:
-    if not configuration(request).email_verification_enabled:
+    if not ownership_available(request, db):
         raise HTTPException(503)
     throttle(request)
     # A mail scanner or another account cannot complete verification. The

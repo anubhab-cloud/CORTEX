@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { api, message, Models } from "@/lib/api";
+import { RoomGraphForm, RoomGraphPreview } from "./room-graph";
 import { Replay } from "./replay";
 import { useStudent } from "./student";
 
@@ -25,24 +26,20 @@ export function TeachingBoard({
   const [privateQuiz, setQuiz] = useState<Models["Quiz"]>();
   const [choice, choose] = useState<number>();
   const [feedback, grade] = useState<Models["Grade"]>();
-  const [note, text] = useState(""),
-    [graph, edit] = useState(""),
-    [title, name] = useState("Search example");
+  const [note, text] = useState("");
   const [running, busy] = useState(false),
     [error, fail] = useState(""),
     [trace, show] = useState<Models["Snapshot"]>();
   const [removed, remember] = useState<Card>();
   const [editing, setEditing] = useState<{ id: string; content: string }>();
-  const noteVersion = useRef(0),
-    graphVersion = useRef(0);
+  const noteVersion = useRef(0);
   const adding = useRef(false);
   const [pendingCard, setPendingCard] = useState(false);
-  async function add(card: Card) {
-    if (adding.current) return;
+  async function add(card: Models["GraphCard-Input"] | Card): Promise<boolean> {
+    if (adding.current) return false;
     adding.current = true;
     setPendingCard(true);
     const submittedNoteVersion = noteVersion.current;
-    const submittedGraphVersion = graphVersion.current;
     try {
       if (await apply({ action: "add", card })) {
         // A server acknowledgement must not erase a draft typed while a
@@ -52,12 +49,9 @@ export function TeachingBoard({
           noteVersion.current === submittedNoteVersion
         )
           text("");
-        if (
-          card.type === "graph" &&
-          graphVersion.current === submittedGraphVersion
-        )
-          edit("");
+        return true;
       }
+      return false;
     } finally {
       adding.current = false;
       setPendingCard(false);
@@ -201,6 +195,7 @@ export function TeachingBoard({
                   {item.card.graph.nodes.map((v) => v.id).join(", ")} ·{" "}
                   {item.card.graph.edges.length} edges
                 </p>
+                <RoomGraphPreview graph={item.card.graph} />
                 <div className="flex flex-wrap gap-2">
                   {(["BFS", "A*"] as const).map((method) => (
                     <button
@@ -407,50 +402,7 @@ export function TeachingBoard({
           </p>
         )}
       </form>
-      <details>
-        <summary>Add a graph card</summary>
-        <form
-          className="grid gap-2 mt-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            try {
-              void add({ type: "graph", title, graph: JSON.parse(graph) });
-              fail("");
-            } catch {
-              fail("Enter valid graph JSON first.");
-            }
-          }}
-        >
-          <label>
-            Graph title
-            <input
-              className="field"
-              required
-              maxLength={70}
-              value={title}
-              onChange={(e) => name(e.target.value)}
-            />
-          </label>
-          <label>
-            Graph definition
-            <textarea
-              className="field font-mono"
-              rows={7}
-              required
-              maxLength={24000}
-              value={graph}
-              onChange={(e) => {
-                graphVersion.current++;
-                edit(e.target.value);
-              }}
-              placeholder="Paste the graph object exported from the AI Lab."
-            />
-          </label>
-          <button className="btn" disabled={!graph.trim() || pendingCard}>
-            Add graph
-          </button>
-        </form>
-      </details>
+      <RoomGraphForm pending={pendingCard} add={add} />
       {trace &&
         (trace.error ? (
           <p role="alert">{trace.error}</p>

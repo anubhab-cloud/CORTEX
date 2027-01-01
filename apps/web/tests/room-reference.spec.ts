@@ -144,6 +144,43 @@ for (const width of [390, 1440]) {
         )
         .toContain("Yes, now check 3NF.");
       await expect(page.locator(".room-sticky-card")).toHaveCount(3);
+      await page.getByText("Add a graph card", { exact: true }).click();
+      const addGraph = page.getByRole("button", {
+        name: "Add graph",
+        exact: true,
+      });
+      await page.getByLabel("Import AI Lab JSON (optional)").check();
+      await page.getByLabel("Graph definition").fill("{ invalid");
+      await addGraph.click();
+      await expect(page.getByText(/This is not valid JSON/)).toBeVisible();
+      await expect(page.locator(".room-sticky-card")).toHaveCount(3);
+      await page.getByLabel("Import AI Lab JSON (optional)").uncheck();
+      await page.getByLabel("Connections and costs").fill("A X 2");
+      await addGraph.click();
+      await expect(
+        page.getByText(/Every edge must connect two existing nodes/),
+      ).toBeVisible();
+      await page.getByLabel("Connections and costs").fill("A B 1\nB D 2");
+      await addGraph.click();
+      await expect(
+        page.getByRole("img", { name: "Graph from A to D" }),
+      ).toBeVisible();
+      await expect(page.locator(".room-sticky-card")).toHaveCount(4);
+      await expect
+        .poll(async () => {
+          const view = await (await guestContext.get("rooms/" + id)).json();
+          const card = view.board.elements.find(
+            (item: { card: { type: string } }) => item.card.type === "graph",
+          )?.card;
+          return card?.graph.edges;
+        })
+        .toEqual([
+          { a: "A", b: "B", w: 1 },
+          { a: "B", b: "D", w: 2 },
+        ]);
+      await page.getByRole("button", { name: "Run BFS", exact: true }).click();
+      await expect(page.locator(".replay")).toBeVisible();
+
       await expect(page.locator(".rooms-talk")).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

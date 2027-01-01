@@ -85,23 +85,40 @@ def exchange_google(cfg: Settings, code: str, verifier: str) -> dict[str, Any]:
         raise ProviderUnavailable() from exc
 
 
-def send_verification(cfg: Settings, email: str, token: str) -> None:
-    if not cfg.resend_api_key or not cfg.verification_from_email:
+def send_transactional(cfg: Settings, email: str, subject: str, content: str) -> None:
+    if cfg.mail_provider == "brevo" and cfg.brevo_api_key and cfg.brevo_from_email:
+        result = post(
+            "https://api.brevo.com/v3/smtp/email",
+            json.dumps(
+                {
+                    "sender": {"name": "CORTEX", "email": cfg.brevo_from_email},
+                    "to": [{"email": email}],
+                    "subject": subject,
+                    "textContent": content,
+                }
+            ).encode(),
+            {
+                "Content-Type": "application/json",
+                "api-key": cfg.brevo_api_key.get_secret_value(),
+            },
+        )
+        if not isinstance(result.get("messageId"), str):
+            raise ProviderUnavailable()
+        return
+    if (
+        cfg.mail_provider != "resend"
+        or not cfg.resend_api_key
+        or not cfg.verification_from_email
+    ):
         raise ProviderUnavailable()
-    # Fragment avoids transmitting the token to the frontend server or referrer.
-    url = f"{cfg.auth_public_origin}/verify-email#token={token}"
     result = post(
         "https://api.resend.com/emails",
         json.dumps(
             {
                 "from": cfg.verification_from_email,
                 "to": [email],
-                "subject": "Verify your CORTEX email",
-                "text": (
-                    f"Verify your CORTEX email within 30 minutes: {url}\n\n"
-                    "Open the link and confirm while signed in to the CORTEX account "
-                    "that requested it. If you did not request this, ignore the message."
-                ),
+                "subject": subject,
+                "text": content,
             }
         ).encode(),
         {
@@ -111,3 +128,27 @@ def send_verification(cfg: Settings, email: str, token: str) -> None:
     )
     if not isinstance(result.get("id"), str):
         raise ProviderUnavailable()
+
+
+def send_verification(cfg: Settings, email: str, token: str) -> None:
+    url = f"{cfg.auth_public_origin}/verify-email#token={token}"
+    send_transactional(
+        cfg,
+        email,
+        "Verify your CORTEX email",
+        f"Verify your CORTEX email within 30 minutes: {url}\n\n"
+        "Open the link and confirm while signed in to the CORTEX account "
+        "that requested it. If you did not request this, ignore the message.",
+    )
+
+
+def send_password_reset(cfg: Settings, email: str, token: str) -> None:
+    url = f"{cfg.auth_public_origin}/reset-password#token={token}"
+    send_transactional(
+        cfg,
+        email,
+        "Reset your CORTEX password",
+        f"Reset your CORTEX password within 20 minutes: {url}\n\n"
+        "The link is single-use. You will choose a new password and receive "
+        "a new offline recovery code. If you did not request this, ignore the message.",
+    )

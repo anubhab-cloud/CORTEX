@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowRight, KeyRound, Eye, EyeOff, Copy, Check } from "lucide-react";
+import Link from "next/link";
 import { Brand } from "./brand";
 import { JourneyGuide } from "./journey-guide";
 import { ThemeToggle } from "./theme";
@@ -293,6 +294,11 @@ export function Account({ expired }: { expired: boolean }) {
                 {busy ? "Checking…" : titles[mode]} <ArrowRight size={17} />
               </button>
             </form>
+            {options?.email_reset && (
+              <Link href="/reset-password" className="link">
+                Reset by email
+              </Link>
+            )}
             <div className="flex justify-between gap-4 flex-wrap">
               {(["login", "register", "recover"] as const)
                 .filter((k) => k !== mode)
