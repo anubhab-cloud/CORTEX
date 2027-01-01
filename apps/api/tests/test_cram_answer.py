@@ -331,3 +331,56 @@ def test_selected_faculty_list_is_not_answer_evidence(
         ).status_code
         == 404
     )
+
+
+def test_realistic_notes_prefer_direct_definitions_over_incidental_matches() -> None:
+    from uuid import UUID
+
+    from app.cram import PassageHit
+    from app.cram_answer import concepts, note_sections, rank, theory_candidates
+
+    pages = [
+        "Were it not for useful abstractions, intelligent agents would be swamped by the world.",
+        (
+            "An agent is a system that perceives its environment through sensors and acts through actuators. "
+            "Agents choose actions according to the information they perceive."
+        ),
+        "n (BFS) = 10 + 100 + 1000 = 1110. BFS is complete at finite depth.",
+        (
+            "Breadth-first search uses a FIFO queue to explore nodes level by level. "
+            "BFS expands all nodes at the current depth before visiting the next level."
+        ),
+        (
+            "A* search: minimizing the total estimated solution cost. "
+            "If h(n) is consistent, values of f(n) are nondecreasing."
+        ),
+        "A star search is an informed search algorithm that selects a node by f(n) = g(n) + h(n).",
+    ]
+    cases = [
+        ("Explain intelligent agents", "perceives", 2),
+        ("Explain the working of breadth first search.", "FIFO queue", 4),
+        ("Explain A star search.", "informed search", 6),
+    ]
+    for question, expected, expected_page in cases:
+        query = concepts(question)
+        candidates = [
+            candidate
+            for page, body in enumerate(pages, 1)
+            for candidate in theory_candidates(
+                PassageHit(
+                    document_id=UUID(int=1),
+                    name="Synthetic academic notes",
+                    page=page,
+                    excerpt="",
+                ),
+                body,
+                query,
+            )
+        ]
+        for mode, cap in [("quick", 1), ("10-mark", 6)]:
+            chosen = rank(question, candidates, cap)
+            assert chosen[0].hit.page == expected_page
+            assert expected.casefold() in chosen[0].hit.excerpt.casefold()
+            sections = note_sections(mode, chosen, False)  # type: ignore[arg-type]
+            assert expected.casefold() in sections[0].text.casefold()
+            assert sections[0].heading in {"Core answer", "Core concepts"}

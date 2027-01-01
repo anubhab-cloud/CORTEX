@@ -82,6 +82,17 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
     )
       json = [];
     else if (path === "cram/subjects") json = [subject];
+    else if (path === "documents/ocr/status")
+      json = {
+        ready: true,
+        vision_model: "fixture",
+        handwriting_ocr: "fixture",
+        dedicated_ocr_ready: true,
+        max_bytes: 1500000,
+        max_pages: 4,
+      };
+    else if (path === "documents/ocr")
+      throw new Error("A scan must not start without explicit consent");
     else if (path === "documents" && method === "GET") json = docs;
     else if (path === "documents" || path === "documents/text") {
       const name =
@@ -332,4 +343,19 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   await expect(
     page.getByText(/Mixed.pdf: pages 2, 4 have no text/),
   ).toBeVisible();
+  const prepare = page.getByRole("button", {
+    name: "Prepare Mixed.pdf · pages 2, 4",
+  });
+  await expect(prepare).toBeVisible();
+  await prepare.click();
+  await expect(page.getByPlaceholder("e.g. 2, 5")).toHaveValue("2, 4");
+  await expect(
+    page.getByText("Selected: Mixed.pdf", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: /I consent to sending/ }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Extract text for review" }),
+  ).toBeDisabled();
 });

@@ -34,6 +34,12 @@ type HandwritingResult = {
   provider: string;
 };
 type SourceKind = "theory" | "pyq" | "faculty";
+export type ScanSuggestion = {
+  file: File;
+  pages: number[];
+  kind: SourceKind;
+  year: number | null;
+};
 
 const MAX_PAGE_CHARS = 12000;
 const MAX_LINE_CHARS = 80;
@@ -132,9 +138,11 @@ export function VisualImport({
   accountId,
   onSave,
   disabled,
+  suggestions = [],
 }: {
   accountId: string;
   disabled: boolean;
+  suggestions?: ScanSuggestion[];
   onSave: (
     title: string,
     text: string,
@@ -149,6 +157,10 @@ export function VisualImport({
   const activeRef = useRef<AbortController | null>(null);
   useEffect(() => () => activeRef.current?.abort(), []);
   const input = useRef<HTMLInputElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (suggestions.length && details.current) details.current.open = true;
+  }, [suggestions.length]);
   const [file, chooseFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState("");
   const [pageSelection, setPageSelection] = useState("");
@@ -187,6 +199,30 @@ export function VisualImport({
     drafts.every(
       (value) => value.length <= MAX_PAGE_CHARS && !/[\f\x00]/.test(value),
     );
+
+  function prepareSuggestion(suggestion: ScanSuggestion) {
+    if (busy || disabled || result) return;
+    updateFile(suggestion.file);
+    if (input.current) input.current.value = "";
+    setPageSelection(suggestion.pages.join(", "));
+    setKind(suggestion.kind);
+    setYear(suggestion.year?.toString() ?? "");
+    setConsent(false);
+    setReviewed(false);
+    setDrafts([]);
+    setError("");
+    setNotice("Pages selected. Confirm consent before recognition.");
+  }
+
+  function draftTitle(selectedFile: File, pages: number[]) {
+    if (
+      !pages.length ||
+      !suggestions.some((item) => item.file === selectedFile)
+    )
+      return selectedFile.name.slice(0, 100);
+    const suffix = " [OCR pages " + pages.join(", ") + "]";
+    return selectedFile.name.slice(0, 100 - suffix.length) + suffix;
+  }
 
   async function scan() {
     if (!ready || !consent || !file || disabled || busy) return;
@@ -271,9 +307,15 @@ export function VisualImport({
             controller.signal.throwIfAborted();
             received.push({ ...data.pages[0], page: n });
             completed++;
-            setResult({ ...data, pages: [...received], provider: partial ? "Partial scan: review flags identify unavailable sources on each page" : data.provider });
+            setResult({
+              ...data,
+              pages: [...received],
+              provider: partial
+                ? "Partial scan: review flags identify unavailable sources on each page"
+                : data.provider,
+            });
             setDrafts(received.map((p) => p.merged_text));
-            setTitle(file.name.slice(0, 100));
+            setTitle(draftTitle(file, selectedPages));
             current = selectedPages[completed];
           },
         );
@@ -361,7 +403,7 @@ export function VisualImport({
   }
 
   return (
-    <details className="cram-transcript handwriting-tool">
+    <details ref={details} className="cram-transcript handwriting-tool">
       <summary>
         <span>
           <ScanText size={17} aria-hidden="true" /> Scan handwritten notes /
@@ -375,6 +417,29 @@ export function VisualImport({
           Recognition creates a draft only; it never attaches notes
           automatically.
         </p>
+        {!!suggestions.length && (
+          <div
+            className="handwriting-empty"
+            aria-label="Image-only pages detected"
+          >
+            <p className="night-help">
+              These imported pages have no selectable text. Prepare a batch of
+              up to four pages to recognize; nothing is sent until you consent.
+            </p>
+            {suggestions.map((suggestion, index) => (
+              <button
+                key={index}
+                type="button"
+                className="btn secondary"
+                disabled={disabled || !!busy || !!result}
+                onClick={() => prepareSuggestion(suggestion)}
+              >
+                Prepare {suggestion.file.name} · pages{" "}
+                {suggestion.pages.join(", ")}
+              </button>
+            ))}
+          </div>
+        )}
         {!ready && config !== undefined && (
           <div className="handwriting-empty">
             <p className="night-help">
@@ -415,6 +480,7 @@ export function VisualImport({
               setNotice("");
             }}
           />
+          {file && <small className="night-help">Selected: {file.name}</small>}
           <small className="night-help">
             JPEG/PNG: up to {Math.round(max / 1000).toLocaleString()} KB.
             {supportsPdf &&

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { FileText, Layers, Moon, Upload, CheckCircle2 } from "lucide-react";
 import { NightExam } from "./night-exam";
-import { VisualImport } from "./handwriting-tools";
+import { VisualImport, type ScanSuggestion } from "./handwriting-tools";
 import "./cram.css";
 import { api, ApiError, message, type Models } from "@/lib/api";
 import { importPDF } from "@/lib/pdf-import";
@@ -160,6 +160,7 @@ function SubjectWorkspace({
   const [libraryChoice, setLibraryChoice] = useState("");
   const [uploadProgress, setUploadProgress] = useState("");
   const [uploadWarnings, setUploadWarnings] = useState<string[]>([]);
+  const [scanSuggestions, setScanSuggestions] = useState<ScanSuggestion[]>([]);
   const facultyKey = "cortex:faculty:" + accountId + ":" + subject.id;
   const [facultyIds, setFacultyIds] = useState<string[]>(() => {
     try {
@@ -318,6 +319,7 @@ function SubjectWorkspace({
               const errors: string[] = [];
               const failed: File[] = [];
               const warnings: string[] = [];
+              const scans: ScanSuggestion[] = [];
               setUploadWarnings([]);
               if (!files.length && !chosen)
                 throw new ApiError(422, "Upload or choose a PDF.");
@@ -329,8 +331,28 @@ function SubjectWorkspace({
                   const saved = result.document;
                   if (result.emptyPages.length) {
                     warnings.push(
-                      `${file.name}: pages ${result.emptyPages.join(", ")} have no text. Recognize those scans separately to include their content.`,
+                      `${file.name}: pages ${result.emptyPages.join(", ")} have no text. Prepare them in the recognition panel below.`,
                     );
+                    const years = [
+                      ...new Set(file.name.match(/(?:19|20)\d{2}/g) ?? []),
+                    ];
+                    for (
+                      let start = 0;
+                      start < result.emptyPages.length;
+                      start += 4
+                    ) {
+                      scans.push({
+                        file,
+                        pages: result.emptyPages.slice(start, start + 4),
+                        kind:
+                          kind === "faculty" || kind === "pyq"
+                            ? kind
+                            : "theory",
+                        year:
+                          year ??
+                          (years.length === 1 ? Number(years[0]) : null),
+                      });
+                    }
                   }
                   setDocuments((items) => [...items, saved]);
                   try {
@@ -381,6 +403,7 @@ function SubjectWorkspace({
               setPendingFiles(failed);
               setUploadProgress("");
               setUploadWarnings(warnings);
+              setScanSuggestions(scans);
               if (added.length)
                 setNotice(
                   added.length +
@@ -508,6 +531,7 @@ function SubjectWorkspace({
         <VisualImport
           accountId={accountId}
           disabled={busy}
+          suggestions={scanSuggestions}
           onSave={saveTextSource}
         />
         <details className="cram-transcript">

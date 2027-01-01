@@ -147,6 +147,9 @@ def concepts(value: str) -> set[str]:
     # evidence threshold or dropping an explicit negation in the question.
     cleaned = re.sub(r"(?i)\bcheapest\b", "minimum cost optimal", cleaned)
     cleaned = re.sub(r"(?i)\bsearch strategy\b", "search", cleaned)
+    # In an AI course, the conventional term intelligent agent is a domain
+    # synonym for agent, not a request about intelligence in general.
+    cleaned = re.sub(r"(?i)\bintelligent agents?\b", "agent", cleaned)
     # In graph search, edge costs and step costs are the same transition
     # quantity. Normalize unequal-cost wording without removing negation.
     cleaned = re.sub(r"(?i)\b(?:edge|step) costs?\b", "step cost", cleaned)
@@ -357,6 +360,46 @@ def collect(
     return theories, papers
 
 
+# A definition or direct operational statement has higher pedagogical value
+# than a short incidental mention, section heading, or numerical example.
+DIRECT_PREDICATE = re.compile(
+    r"(?i)\b(?:is|are|means?|refers? to|describes?|uses?|works? by|"
+    r"expands?|selects?|explores?|visits?|perceives?|acts?|processes?|"
+    r"starts?|searches?|consists? of|represents?|computes?)\b"
+)
+
+
+def foundation_score(query: set[str], excerpt: str) -> float:
+    """Prefer a statement whose grammatical subject is the requested topic."""
+    best = 0.0
+    for line in sentence_units(excerpt)[:2]:
+        # Remove common printed bullets, but never alter the cited excerpt.
+        statement = re.sub(r"^[^\w]+", "", line).strip()
+        if not statement or re.match(r"^\d+(?:[.,]\d+)*[.)]?\s", statement):
+            continue
+        verb = DIRECT_PREDICATE.search(statement[:180])
+        if not verb:
+            continue
+        subject = concepts(statement[: verb.start()])
+        if not subject or len(subject) > len(query) + 3:
+            continue
+        if len(subject & query) / len(query) < 0.75:
+            continue
+        # Descriptive predicates ("is a method", "uses a queue") are stronger
+        # than property statements ("is complete", "is optimal").
+        tail = statement[verb.start() :].casefold()
+        basic = bool(
+            re.match(
+                r"(?:is|are)\s+(?:an?|the|defined as|called|anything|systems?|"
+                r"software|entities|programs?|devices?)\b",
+                tail,
+            )
+            or not re.match(r"(?:is|are)\b", tail)
+        )
+        best = max(best, 1.0 if basic else 0.35)
+    return best
+
+
 def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate]:
     query = concepts(question)
     if not query or not candidates:
@@ -385,6 +428,10 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
         word: math.log1p(len(candidates) / (1 + frequency[word])) for word in query
     }
     total = sum(weights.values()) or 1.0
+    simple_topic = len(query) <= 4 and not (
+        SOLUTION_REQUEST.search(question)
+        or re.search(r"(?i)\b(?:compare|difference|vs|versus|between)\b", question)
+    )
     prepared: list[Candidate] = []
     for candidate in candidates:
         overlap = query & candidate.words
@@ -393,6 +440,8 @@ def rank(question: str, candidates: list[Candidate], cap: int) -> list[Candidate
         # jointly prevent a very long passage matching one generic word.
         density = len(overlap) / max(1, len(candidate.words))
         score = coverage + 0.35 * math.sqrt(density)
+        if simple_topic:
+            score += 0.9 * foundation_score(query, candidate.hit.excerpt)
         if coverage > 0:
             prepared.append(Candidate(candidate.hit, candidate.words, score))
     prepared.sort(
@@ -484,12 +533,12 @@ def note_sections(
         heading = (
             "Worked solution / example"
             if worked and WORKED.search(body)
+            else "Core concepts"
+            if i == 0 and not worked
             else "Example or application"
             if EXAMPLE.search(body)
             else "Method / steps"
             if STEPS.search(body)
-            else "Core concepts"
-            if i == 0
             else "Supporting points"
         )
         categories.setdefault(heading, []).append(i)
