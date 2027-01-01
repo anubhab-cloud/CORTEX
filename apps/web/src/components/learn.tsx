@@ -4,7 +4,7 @@ import { WorkspaceHeading } from "./workspace-heading";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bookmark, Check, ArrowRight } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { Models, Topic } from "@/lib/api";
 import { route, useCourse } from "./desk";
 import { Launcher } from "./assistant";
@@ -54,9 +54,27 @@ export function Learn() {
   return <SubjectBrowser key={subject.id} subject={subject} />;
 }
 
-function SubjectBrowser({subject}: { subject: Models["Subject"] }) {
+function BoardBookmark({ resource }: { resource: Models["Resource"] }) {
+  const { dashboard, run, busy } = useCourse();
+  const saved = dashboard.bookmarks.includes(resource.id);
+  const name = resource.title.replace(/\s*·\s*recall card$/i, "");
+  return (
+    <label className="learn-bookmark">
+      <input
+        type="checkbox"
+        aria-label={`Bookmark ${name}`}
+        checked={saved}
+        disabled={busy}
+        onChange={() => void run("/bookmarks/" + resource.id, saved ? "DELETE" : "PUT")}
+      />
+      <span>Bookmark</span>
+    </label>
+  );
+}
+
+function SubjectBrowser({ subject }: { subject: Models["Subject"] }) {
   const params = useSearchParams();
-  const { catalog, nodes, states, stats, title } = useCourse();
+  const { catalog, nodes, states, title } = useCourse();
   const [q, setQ] = useState(""), [filter, select] = useState("All");
   const topics = nodes.filter((n) => n.subject_id === subject.id);
   const recent = topics
@@ -68,6 +86,7 @@ function SubjectBrowser({subject}: { subject: Models["Subject"] }) {
     )[0];
   const next = recent ?? topics[0];
   const modules = catalog.modules.filter((m) => m.subject_id === subject.id);
+  const done = topics.filter((t) => states.get(t.id)?.completed).length;
   const matching = topics.filter(
     (t) =>
       [
@@ -82,38 +101,41 @@ function SubjectBrowser({subject}: { subject: Models["Subject"] }) {
         .join(" ")
         .toLowerCase()
         .includes(q.toLowerCase()) &&
-      (filter === "All" || filter === states.get(t.id)?.status),
+      (filter === "All" || filter === (states.get(t.id)?.status ?? "Not started")),
   );
   return (
-    <div className="academic">
-      <WorkspaceHeading icon={HeadingIcon} section="Study / Synthetic curriculum" title={subject.title} description={subject.description}/>
-      <div className="flex flex-wrap gap-2 my-6">
+    <div className="learn-board">
+      <h1>{subject.title}</h1>
+      <p className="learn-description">{subject.description}</p>
+      <div className="learn-subjects" role="group" aria-label="Subjects">
         {catalog.subjects.map((s) => (
           <Link
             key={s.id}
-            className={"btn " + (s.id === subject.id ? "" : "secondary")}
+            className="learn-subject"
             aria-current={s.id === subject.id ? "page" : undefined}
             href={"/learn?subject=" + s.id}
           >
-            {s.id} · {s.title}
+            {s.id} {s.title}
           </Link>
         ))}
       </div>
       {!next ? (
-        <Link className="link" href="/settings">
+        <Link className="learn-enroll" href="/settings">
           Edit preferences to enroll →
         </Link>
       ) : (
         <>
-          <div className="row">
-            <strong>{stats(topics.map((t) => t.id))} topics</strong>
-            <Link className="link" href={route(next.id)}>
-              {recent ? "Continue" : "Start"} · {next.title} →
-            </Link>
-          </div>
-          <div className="row lesson-filters my-3">
+          <section className="learn-progress" aria-label="Subject progress">
+            <div className="learn-progress-labels">
+              <strong>{done} / {topics.length} topics</strong>
+              <Link href={route(next.id)}>
+                {recent ? "Continue with" : "Start with"} {next.title}
+              </Link>
+            </div>
+            <progress aria-label="Subject topic completion" value={done} max={topics.length} />
+          </section>
+          <div className="learn-filters">
             <input
-              className="field flex-1"
               aria-label="Filter lessons"
               placeholder="Search this subject"
               value={q}
@@ -121,73 +143,60 @@ function SubjectBrowser({subject}: { subject: Models["Subject"] }) {
             />
             <select
               aria-label="Progress filter"
-              className="field w-auto!"
               value={filter}
               onChange={(e) => select(e.target.value)}
             >
-              {[
-                "All",
-                "Not started",
-                "In progress",
-                "Completed",
-                "Needs revision",
-              ].map((v) => (
+              {["All", "Not started", "In progress", "Completed", "Needs revision"].map((v) => (
                 <option key={v}>{v}</option>
               ))}
             </select>
           </div>
           {!matching.length && (
-            <section className="panel lesson-empty" aria-label="No matching topics">
+            <section className="learn-empty" aria-label="No matching topics">
               <h3>No matching topics.</h3>
               <p>Try a different phrase or clear the progress filter.</p>
-              <button className="btn secondary" onClick={() => { setQ(""); select("All"); }}>Clear filters</button>
+              <button onClick={() => { setQ(""); select("All"); }}>Clear filters</button>
             </section>
           )}
-          {modules.map((m, i) => {
-            const group = matching.filter((t) => t.module_id === m.id);
-            return group.length ? (
-              <details
-                key={m.id}
-                open={
-                  !!q ||
-                  filter !== "All" ||
-                  (params.get("module") ?? modules[0]?.id) === m.id
-                }
-              >
-                <summary>
-                  0{i + 1}　{m.title}　·　
-                  {stats(
-                    topics.filter((t) => t.module_id === m.id).map((t) => t.id),
-                  )}
-                </summary>
-                {group.map((t) => (
-                  <div key={t.id} className="panel mb-3">
-                    <div className="row">
-                      <Link className="link text-lg!" href={route(t.id)}>
-                        {t.title} <ArrowRight size={16} />
-                      </Link>
-                      <small>{states.get(t.id)?.status}</small>
-                    </div>
-                    <p>
-                      Prerequisites ·{" "}
-                      {catalog.graph.edges
-                        .filter((e) => e.target === t.id)
-                        .map((e) => title(e.source))
-                        .join(", ") || "None"}
-                    </p>
-                    {catalog.resources
-                      .filter((r) => r.topic_id === t.id)
-                      .map((r) => (
-                        <div key={r.id} className="row">
-                          <small>{r.title}</small>
-                          <Save resource={r.id} />
-                        </div>
-                      ))}
+          <div className="learn-units">
+            {modules.map((m, i) => {
+              const all = topics.filter((t) => t.module_id === m.id);
+              const group = matching.filter((t) => t.module_id === m.id);
+              const completed = all.filter((t) => states.get(t.id)?.completed).length;
+              return group.length ? (
+                <details
+                  className="learn-unit"
+                  key={m.id}
+                  open={!!q || filter !== "All" || (params.get("module") ?? modules[0]?.id) === m.id}
+                >
+                  <summary>
+                    <span>Unit {i + 1}: {m.title}<span className="learn-open-count">, {completed} / {all.length}</span></span>
+                    <span className="learn-closed-count">{completed} / {all.length}</span>
+                  </summary>
+                  <div className="learn-topic-grid">
+                    {group.map((t) => {
+                      const stop = all.findIndex((n) => n.id === t.id) + 1;
+                      const prerequisites = catalog.graph.edges.filter((e) => e.target === t.id).map((e) => title(e.source));
+                      const resources = catalog.resources.filter((r) => r.topic_id === t.id);
+                      return (
+                        <article key={t.id} className="learn-topic" data-paper={(stop - 1) % 3}>
+                          <small>Stop {stop}, {(states.get(t.id)?.status ?? "Not started").toLowerCase()}</small>
+                          <h3><Link href={route(t.id)}>{t.title}</Link></h3>
+                          <p>{prerequisites.length ? "After " + prerequisites.join(", ") : "Start here, no prerequisites"}</p>
+                          {resources.map((r) => (
+                            <div key={r.id} className="learn-topic-resource">
+                              <p>Recall card: {r.title.replace(/\s*·\s*recall card$/i, "")}</p>
+                              <BoardBookmark resource={r} />
+                            </div>
+                          ))}
+                        </article>
+                      );
+                    })}
                   </div>
-                ))}
-              </details>
-            ) : null;
-          })}
+                </details>
+              ) : null;
+            })}
+          </div>
         </>
       )}
     </div>

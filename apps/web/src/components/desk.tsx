@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, CalendarDays, Clock3, CircleCheck } from "lucide-react";
-import { StudyGlyph, type StudyGlyphName } from "./study-glyph";
+
+import { StudyGlyph } from "./study-glyph";
 import { useStudent } from "./student";
-import { Launcher } from "./assistant";
+import { GuideAssistantLink } from "./assistant";
 import { useLanguage } from "./language";
 import { Models } from "@/lib/api";
 import "./academic.css";
@@ -113,117 +113,158 @@ export function Exams() {
 }
 export { SettingsPage } from "./settings-page";
 
+const FOCUS_SECONDS = 25 * 60;
+function FocusTimer({ owner }: { owner: string }) {
+  const key = "cortex.focus.timer." + owner;
+  const [seconds, setSeconds] = useState(FOCUS_SECONDS);
+  const [end, setEnd] = useState<number | null>(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (saved && typeof saved.seconds === "number") {
+        queueMicrotask(() => {
+          const running = typeof saved.end === "number" && saved.end > Date.now();
+          setEnd(running ? saved.end : null);
+          setSeconds(running ? Math.min(FOCUS_SECONDS, Math.ceil((saved.end - Date.now()) / 1000)) : saved.end ? 0 : Math.max(0, Math.min(FOCUS_SECONDS, saved.seconds)));
+        });
+      }
+    } catch {}
+  }, [key]);
+  useEffect(() => {
+    if (!end) return;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining) {
+        setEnd(null);
+        try { localStorage.setItem(key, JSON.stringify({ seconds: 0, end: null })); } catch {}
+      }
+    };
+    const timer = setInterval(tick, 200);
+    const onVisible = () => tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [end, key]);
+  const save = (remaining: number, deadline: number | null) => {
+    setSeconds(remaining);
+    setEnd(deadline);
+    try { localStorage.setItem(key, JSON.stringify({ seconds: remaining, end: deadline })); } catch {}
+  };
+  const format = (n: number) => String(n).padStart(2, "0");
+  return <section className="work-timer" aria-label="Focus timer">
+    <h2>Focus timer</h2>
+    <div className="work-clock" role="timer" aria-label="Time remaining">{format(Math.floor(seconds / 60))}:{format(seconds % 60)}</div>
+    <button className="btn work-primary" type="button" onClick={() => {
+      if (end) save(Math.max(0, Math.ceil((end - Date.now()) / 1000)), null);
+      else { const remaining = seconds || FOCUS_SECONDS; save(remaining, Date.now() + remaining * 1000); }
+    }}>{end ? "Pause focusing" : seconds === 0 ? "Start again" : seconds === FOCUS_SECONDS ? "Start focusing" : "Resume focusing"}</button>
+    <button className="work-reset" type="button" onClick={() => save(FOCUS_SECONDS, null)}>Reset</button>
+  </section>;
+}
+
+function Missions({ owner, day, topic }: { owner: string; day: string; topic?: {id:string; title:string} }) {
+  const key = "cortex.missions." + owner + "." + day + "." + (topic?.id ?? "none");
+  const [done, setDone] = useState<string[]>([]);
+  const tasks = [
+    ...(topic ? [{id:"lesson", label:"Read " + topic.title, href:route(topic.id)}, {id:"recall", label:"Try its recall card", href:route(topic.id)}] : [{id:"lesson", label:"Choose your first lesson", href:"/learn"}]),
+    {id:"exam", label:"Rank your exam questions", href:"/exam#last-day"}
+  ];
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(saved)) queueMicrotask(() => setDone(saved.filter((x): x is string => typeof x === "string")));
+    } catch {}
+  }, [key]);
+  return <section className="work-missions" aria-label="Today's missions">
+    <h2>Today’s missions</h2>
+    <ul>{tasks.map(task=><li key={task.id}>
+      <input type="checkbox" aria-label={task.label} checked={done.includes(task.id)} onChange={()=>{
+        const next=done.includes(task.id) ? done.filter(item=>item!==task.id) : [...done, task.id];
+        setDone(next);
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+      }}/>
+      <Link href={task.href}>{task.label}</Link>
+    </li>)}</ul>
+    <strong aria-live="polite">{tasks.filter(task=>done.includes(task.id)).length} of {tasks.length} done</strong>
+  </section>;
+}
+
+function AskCortex() {
+  const { run } = useStudent();
+  const [question, setQuestion] = useState("");
+  const [availability, setAvailability] = useState<Models["Availability"] | null>();
+  useEffect(() => {
+    let active = true;
+    void run<Models["Availability"]>("/ai/status").then(value=> { if (active) setAvailability(value ?? null); });
+    return ()=>{ active=false; };
+  }, [run]);
+  return <section className="work-ask" aria-label="Draft a question">
+    <h2>Stuck on something?</h2>
+    <textarea aria-label="Ask about your course material" placeholder="Ask about your course material" value={question} maxLength={2000} onChange={event=>setQuestion(event.target.value)}/>
+    {question.trim() ? <GuideAssistantLink text={question} label="Ask CORTEX" className="btn work-primary" onTransfer={()=>setQuestion("")}/> : <button className="btn work-primary" type="button" disabled>Ask CORTEX</button>}
+    <p>{availability?.general_ai_ready ? "Course + general AI ready. Review and send in Study assistant." : "Course sources available. Review and send in Study assistant."}</p>
+  </section>;
+}
+
 export function Dashboard() {
-  const { profile: p, catalog, dashboard: d, nodes, states, title } = useCourse();
+  const { profile: p, catalog, dashboard: d, nodes, states, title, account } = useCourse();
   const { t } = useLanguage();
   const next = nodes.find((n) => !states.get(n.id)?.completed);
   const current = nodes.find((n) => n.id === d.last_topic) ?? next ?? nodes[0];
   const resume = Boolean(current && current.id === d.last_topic);
-  const recent = d.progress
-    .filter((s) => s.accessed_at)
-    .sort((a, b) => Date.parse(b.accessed_at!) - Date.parse(a.accessed_at!))
-    .slice(0, 4);
-  const revisions = d.progress.filter((s) => s.revision).sort((a,b)=>Number(b.difficult)-Number(a.difficult));
-  const resources = catalog.resources.filter((r) => d.bookmarks.includes(r.id));
-  const completion = Math.min(100, Math.max(0, d.summary.percentage));
+  const recent = d.progress.filter((s) => s.accessed_at).sort((a,b) => Date.parse(b.accessed_at!) - Date.parse(a.accessed_at!)).slice(0,4);
+  const revisions = d.progress.filter(s=>s.revision).sort((a,b)=>Number(b.difficult)-Number(a.difficult));
+  const resources = catalog.resources.filter(r=>d.bookmarks.includes(r.id));
   const subjects = catalog.subjects.filter(s=>p.subjects.includes(s.id));
-  const subjectName = (id?: string)=>subjects.find(s=>s.id===id)?.title ?? id ?? "Course desk";
-  const upcoming = p.exams.filter(date=>date>=new Date().toLocaleDateString("sv-SE")).sort();
-  const instruments: { title:string; detail:string; href:string; glyph:StudyGlyphName }[] = [
-    {title:"Exam planner",detail:"Prioritise questions and prepare for a test.",href:"/exam",glyph:"exam"},
-    {title:"AI laboratory",detail:"Experiment with algorithms and traces.",href:"/lab",glyph:"lab"},
-    {title:"Knowledge map",detail:"Explore prerequisites and connected topics.",href:"/knowledge",glyph:"knowledge"},
-    {title:"Live studio",detail:"Work with documents and study aloud.",href:"/live",glyph:"live"},
-    {title:"Study rooms",detail:"Work through questions with peers.",href:"/rooms",glyph:"rooms"},
-    {title:"Study assistant",detail:"Get answers grounded in your courses.",href:"/assistant",glyph:"assistant"},
+  const subjectName = subjects.find(s=>s.id===current?.subject_id)?.title ?? "Course desk";
+  const day = new Date().toLocaleDateString("sv-SE");
+  const upcoming = p.exams.filter(date=>date>=day).sort();
+  const examToday = upcoming.includes(day);
+  const examDate = upcoming[0];
+  const examLabel = examDate ? new Date(examDate+"T12:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric"}) : "";
+  const instruments = [
+    {title:"Exam planner",detail:"Rank questions for your test",href:"/exam"},
+    {title:"AI laboratory",detail:"Experiment with algorithms",href:"/lab"},
+    {title:"Knowledge map",detail:"See how topics connect",href:"/knowledge"},
+    {title:"Live studio",detail:"Study documents aloud",href:"/live"},
+    {title:"Study rooms",detail:"Solve questions with peers",href:"/rooms"},
+    {title:"Study assistant",detail:"Answers from your courses",href:"/assistant"},
   ];
-  return (
-    <div className="content dashboard workspace-dashboard">
-      <div className="work-mast">
-        <span className="work-kicker"><i aria-hidden="true"/> STUDY DESK</span>
-        <span>{p.branch} · Semester {p.semester}</span>
-      </div>
-      <div className="work-intro">
-        <div>
-          <h1>{d.last_topic ? t.welcome : "Welcome"}, {p.name}</h1>
-          <p>{d.last_topic ? "Pick up where you left off, or choose what needs attention." : "Start with one lesson. Build your study routine as you go."}</p>
-        </div>
-        <Link href="/settings" className="work-date"><CalendarDays size={18} aria-hidden="true"/><span><small>Your study plan</small><strong>{p.minutes} min / day</strong></span><ArrowUpRight size={14} aria-hidden="true"/></Link>
-      </div>
-      <div className="work-grid">
-          <section className="work-focus" aria-label="Your study session">
-            <div className="work-focus-copy">
-              <span className="work-focus-tag"><span aria-hidden="true">01</span> {resume ? "RESUME STUDYING" : "NEXT STUDY SESSION"}</span>
-              <div>
-                <span className="work-focus-course">{subjectName(current?.subject_id)}</span>
-                <h2>{current?.title ?? "Choose your first lesson"}</h2>
-                <p>{resume ? "Your notes, progress and recall cards are right where you left them." : "Open the lesson, read the explanation and test your understanding."}</p>
-              </div>
-              <Link className="btn work-primary" href={current ? route(current.id) : "/learn"}>{resume ? "Resume lesson" : "Start lesson"}<ArrowRight size={18} aria-hidden="true"/></Link>
-            </div>
-            <div className="work-focus-progress">
-              <div className="work-ring" style={{background:`conic-gradient(#d9edaf ${completion}%, #466351 0)`}} aria-hidden="true"><div><strong>{completion}%</strong><small>COMPLETE</small></div></div>
-              <span className="work-focus-progress-copy">{d.summary.completed} of {d.summary.total} topics complete</span>
-            </div>
-          </section>
-          <section className="work-panel work-plan" aria-label="Today's objectives">
-            <div className="work-panel-head"><div><span className="work-kicker">FOCUS LIST</span><h2>Today’s objectives</h2></div><StudyGlyph name="target" size={24}/></div>
-            <div className="work-goal"><span><Clock3 size={16}/> Daily target</span><strong>{p.minutes}<small> min</small></strong><Link href="/settings">Edit goal <ArrowUpRight size={13}/></Link></div>
-            <p className="work-goal-text">{p.goal || "Set a learning goal in your settings."}</p>
-            <div className="work-action-list">
-              {next ? <Link href={route(next.id)} className="work-action-row"><StudyGlyph name="learn" size={23}/><span><small>Next incomplete lesson</small><strong>{next.title}</strong></span><ArrowRight size={16}/></Link> : <div className="work-action-row"><CircleCheck size={22}/><span><strong>{nodes.length ? "All topics complete." : "Choose a subject to begin."}</strong></span></div>}
-              <Link href="/exam" className="work-action-row"><StudyGlyph name="revision" size={23}/><span><small>Prepare for your test</small><strong>Exam planner</strong></span><ArrowRight size={16}/></Link>
-            </div>
-          </section>
-          <section className="work-panel work-subjects" aria-label="Enrolled subjects">
-            <div className="work-panel-head"><div><span className="work-kicker">YOUR COURSES</span><h2>Enrolled subjects</h2></div><Link href="/learn" className="work-small-link">All lessons <ArrowUpRight size={15}/></Link></div>
-            {subjects.length ? <div className="work-subject-list">
-              {subjects.map(s=>{
-                const topics=nodes.filter(n=>n.subject_id===s.id);
-                const done=topics.filter(n=>states.get(n.id)?.completed).length;
-                const pct=topics.length ? Math.round(done/topics.length*100):0;
-                return <Link key={s.id} href={"/learn?subject="+encodeURIComponent(s.id)} className="work-subject-row">
-                  <span className="work-subject-icon"><StudyGlyph name="learn" size={24}/></span>
-                  <span className="work-subject-title"><strong>{s.title}</strong><small>{done} / {topics.length} topics completed</small><span className="work-track" aria-hidden="true"><i style={{width:pct+"%"}}/></span></span>
-                  <span className="work-subject-pct">{pct}%</span><ArrowUpRight size={16} aria-hidden="true"/>
-                </Link>;
-              })}
-            </div> : <div className="work-empty"><StudyGlyph name="learn" size={25}/><p>Choose a subject in settings to begin.</p><Link href="/settings">Choose subjects <ArrowUpRight size={14}/></Link></div>}
-            <div className="work-subject-total">
-              <p>{d.summary.completed} of {d.summary.total} topics complete · {d.summary.percentage}%</p>
-              <progress value={d.summary.completed} max={d.summary.total || 1} aria-label="Course completion"/>
-            </div>
-          </section>
-          <section className="work-panel work-revision" aria-label="Revision queue">
-            <div className="work-panel-head"><div><span className="work-kicker">REVISIT</span><h2>Revision queue</h2></div><span className="work-count">{revisions.length}</span></div>
-            {revisions.length ? <ul className="work-link-list">{revisions.map(s=><li key={s.topic_id}><Link href={route(s.topic_id)}><span>{title(s.topic_id)}{s.difficult ? " · Difficult" : ""}</span><ArrowUpRight size={15} aria-hidden="true"/></Link></li>)}</ul> : <div className="work-empty"><StudyGlyph name="revision" size={23}/><p>No topics queued.</p></div>}
-            <Link href="/exam" className="work-small-link work-full-link" aria-label={`Plan revision, ${revisions.length} topics in queue`}>Plan revision <ArrowUpRight size={15}/></Link>
-          </section>
-          <section className="work-panel work-library" aria-label="Study tools">
-            <div className="work-panel-head"><div><span className="work-kicker">WORKSPACE TOOLS</span><h2>What do you need?</h2></div></div>
-            <div className="work-tool-grid">
-              {instruments.map(({title,detail,href,glyph})=><Link key={href} href={href} className="work-tool"><span className="work-tool-glyph"><StudyGlyph name={glyph} size={25}/></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowUpRight size={15} aria-hidden="true"/></Link>)}
-            </div>
-          </section>
-          <section className="work-panel work-exams" aria-label="Upcoming exams">
-            <div className="work-panel-head"><div><span className="work-kicker">UP NEXT</span><h2>Upcoming exams</h2></div><CalendarDays size={23} aria-hidden="true"/></div>
-            {upcoming.length ? <ul className="work-exam-list">{upcoming.map(date=>{const exam=new Date(date+"T12:00:00");return <li key={date}><div className="work-calendar-date"><strong>{exam.getDate()}</strong><small>{exam.toLocaleDateString(undefined,{month:"short"})}</small></div><time dateTime={date}>{exam.toLocaleDateString(undefined,{dateStyle:"long"})}</time></li>;})}</ul> : <div className="work-empty"><p>No upcoming exams.</p></div>}
-            <Link href="/settings" className="work-small-link work-full-link">Manage dates <ArrowUpRight size={15}/></Link>
-          </section>
-          <section className="work-panel work-ask" aria-label="Draft a question">
-            <div className="work-panel-head"><span className="work-kicker">ASSISTANT</span><StudyGlyph name="assistant" size={26}/></div>
-            <h2>Stuck on something?</h2><p>Draft a question and have CORTEX search your course material.</p>
-            <Launcher />
-          </section>
-      </div>
-      <section className="work-notebook" aria-label="Learning notebook">
-        <div className="work-notebook-head"><div><span className="work-kicker">YOUR NOTEBOOK</span><h2>Pick up the thread</h2></div><span>Saved and recent study material</span></div>
-        <div className="work-notebook-grid">
-          <section className="work-panel"><div className="work-panel-head"><h3><StudyGlyph name="history" size={21}/> Recently studied</h3></div>{recent.length ? <ul className="work-link-list">{recent.map(s=><li key={s.topic_id}><Link href={route(s.topic_id)}><span>{title(s.topic_id)}</span><ArrowUpRight size={15}/></Link></li>)}</ul>:<p className="work-empty">Open a lesson to start your history.</p>}</section>
-          <section className="work-panel"><div className="work-panel-head"><h3><StudyGlyph name="bookmark" size={21}/> Bookmarks</h3></div>{resources.length ? <ul className="work-link-list">{resources.map(r=><li key={r.id}><Link href={route(r.topic_id)}><span>{r.title}</span><ArrowUpRight size={15}/></Link></li>)}</ul>:<p className="work-empty">Save a recall card from a lesson.</p>}</section>
-        </div>
-        {p.show_activity && <section className="work-panel work-activity"><div className="work-panel-head"><h3><StudyGlyph name="history" size={21}/> Activity timeline</h3></div>{d.activity.length ? <ol>{d.activity.map((a,i)=><li key={i}><span>{a.kind} · {title(a.topic_id)}{a.correct===null ? "" : a.correct ? " · Correct" : " · Try again"}</span><time dateTime={a.created_at}>{new Date(a.created_at).toLocaleString()}</time></li>)}</ol>:<p className="work-empty">No activity yet.</p>}</section>}
-      </section>
+  return <div className="content dashboard workspace-dashboard">
+    <div className="work-intro">
+      <p>{p.branch}, Semester {p.semester}</p>
+      <h1>{d.last_topic ? t.welcome : "Welcome"}, {p.name}</h1>
     </div>
-  );
+    {examDate && <section className="work-exam-banner" aria-label={examToday ? "Exam today" : "Upcoming exam"}>
+      <div><strong>{examToday ? `Exam today, ${examLabel}. All the best!` : `Next exam, ${examLabel}.`}</strong><span>{examToday ? "Revise the key points first." : "Plan your revision."}</span></div>
+      <Link className="btn work-primary" href="/exam#last-day">Open last-day prep</Link>
+    </section>}
+    <div className="work-grid">
+      <section className="work-focus" aria-label="Your study session">
+        <strong>{current ? `${resume ? "Continue" : "Start"} ${subjectName}` : "Your study session"}</strong>
+        <h2>{current?.title ?? "Choose your first lesson"}</h2>
+        <p>{d.summary.completed} of {d.summary.total} topics complete.{current ? " Your notes and recall card are waiting." : ""}</p>
+        <progress value={d.summary.completed} max={d.summary.total || 1} aria-label="Course completion"/>
+        <Link className="btn work-primary" href={current ? route(current.id) : "/learn"}>{resume ? "Resume lesson" : "Start lesson"}</Link>
+      </section>
+      <FocusTimer key={account.id} owner={account.id}/>
+      <Missions key={account.id+day+(current?.id??"")} owner={account.id} day={day} topic={current}/>
+      <AskCortex/>
+    </div>
+    <section className="work-library" aria-label="Study tools">
+      <h2>Your toolkit</h2>
+      <div className="work-tool-grid">{instruments.map(({title,detail,href})=><Link key={href} href={href} className="work-tool"><strong>{title}</strong><span>{detail}</span></Link>)}</div>
+    </section>
+    <details className="work-details">
+      <summary>Your study records</summary>
+      <div className="work-record-grid">
+        <section><h2>Enrolled subjects</h2>{subjects.length ? subjects.map(s=>{const topics=nodes.filter(n=>n.subject_id===s.id); const done=topics.filter(n=>states.get(n.id)?.completed).length; return <Link key={s.id} href={"/learn?subject="+encodeURIComponent(s.id)}>{s.title} · {done} / {topics.length} topics completed</Link>}) : <Link href="/settings">Choose subjects</Link>}<Link href="/settings">Edit daily goal ({p.minutes} min)</Link></section>
+        <section><h2>Revision queue</h2>{revisions.length ? revisions.map(s=><Link key={s.topic_id} href={route(s.topic_id)}>{title(s.topic_id)}{s.difficult ? " · Difficult" : ""}</Link>) : <p>No topics queued.</p>}<Link href="/exam">Plan revision</Link></section>
+        <section><h2>Upcoming exams</h2>{upcoming.length ? upcoming.map(date=><p key={date}>{new Date(date+"T12:00:00").toLocaleDateString(undefined,{dateStyle:"long"})}</p>) : <p>No upcoming exams.</p>}<Link href="/settings">Manage dates</Link></section>
+        <section><h2>Recently studied</h2>{recent.length ? recent.map(s=><Link key={s.topic_id} href={route(s.topic_id)}>{title(s.topic_id)}</Link>) : <p>Open a lesson to start your history.</p>}</section>
+        <section><h2>Bookmarks</h2>{resources.length ? resources.map(r=><Link key={r.id} href={route(r.topic_id)}>{r.title}</Link>) : <p>Save a recall card from a lesson.</p>}</section>
+        {p.show_activity && <section><h2>Activity timeline</h2>{d.activity.length ? <ul>{d.activity.map((a,i)=><li key={i}>{a.kind} · {title(a.topic_id)}{a.correct===null ? "" : a.correct ? " · Correct" : " · Try again"} <time dateTime={a.created_at}>{new Date(a.created_at).toLocaleString()}</time></li>)}</ul> : <p>No activity yet.</p>}</section>}
+      </div>
+    </details>
+  </div>;
 }

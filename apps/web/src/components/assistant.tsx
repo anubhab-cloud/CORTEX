@@ -96,15 +96,19 @@ export function AssistantDraftLink({ text }: { text: string }) {
 export function GuideAssistantLink({
   text,
   onTransfer,
+  label,
+  className = "guide-action",
 }: {
   text: string;
   onTransfer: () => void;
+  label?: string;
+  className?: string;
 }) {
   const { draft, setDraft } = useContext(Session);
   return (
     <Link
       href="/assistant"
-      className="guide-action"
+      className={className}
       onClick={(event) => {
         const next = text.trim().slice(0, 2000);
         if (!next) {
@@ -125,7 +129,7 @@ export function GuideAssistantLink({
         onTransfer();
       }}
     >
-      Open Study assistant <ArrowUpRight size={14} aria-hidden="true" />
+      {label ?? <>Open Study assistant <ArrowUpRight size={14} aria-hidden="true" /></>}
     </Link>
   );
 }
