@@ -19,13 +19,13 @@ test("Nova loads the original Loki asset and preserves the interactive guide", a
   expect(asset.ok()).toBeTruthy();
   expect((await asset.body()).subarray(0, 4).toString()).toBe("glTF");
   await launcher.click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   // The animated character belongs to the launcher only. Opening chat must
   // never add a second model, picture, or decorative stage.
   await expect(panel).toBeVisible();
   await expect(panel.locator(".nova-sculpture, canvas, img")).toHaveCount(0);
   await expect(page.locator(".nova-sculpture")).toHaveCount(0);
-  await panel.getByLabel("Ask Nova").fill("What is CORTEX?");
+  await panel.getByLabel("Ask Lowkey").fill("What is CORTEX?");
   await panel.getByRole("button", { name: "Send guide question" }).click();
   await expect(panel).toContainText("academic workspace");
   await panel.getByRole("button", { name: "Close journey guide" }).click();
@@ -60,7 +60,7 @@ test("the exact Loki model poster preserves the guide without WebGL", async ({
   );
   expect((await page.request.get("/loki-avatar-poster.webp")).ok()).toBe(true);
   await launcher.click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   await expect(panel.locator(".nova-sculpture, canvas, img")).toHaveCount(0);
   await panel.getByRole("button", { name: "What is CORTEX?" }).click();
   await expect(panel).toContainText("academic workspace");

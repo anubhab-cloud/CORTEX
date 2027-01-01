@@ -39,8 +39,8 @@ test("Nova browser dictation requires consent, appends editable text, cancels, a
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Open journey guide" }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
-  const draft = panel.getByLabel("Ask Nova");
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
+  const draft = panel.getByLabel("Ask Lowkey");
   const starts = () =>
     page.evaluate(
       () =>
@@ -114,7 +114,7 @@ test("Nova read-aloud uses only an available device voice and is opt-in", async 
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Open journey guide" }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   await panel.getByRole("button", { name: "What is CORTEX?" }).click();
   expect(
     await page.evaluate(

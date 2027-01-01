@@ -15,7 +15,7 @@ for (const width of [360, 1440]) {
     });
     await page.goto("/");
     await page.getByRole("button", { name: "Open journey guide" }).click();
-    const panel = page.getByRole("region", { name: "Chat with Nova" });
+    const panel = page.getByRole("region", { name: "Chat with Lowkey" });
     await expect(panel).toContainText("Public guidance only");
     expect(await panel.evaluate((node) => getComputedStyle(node).padding)).toBe("0px");
     await panel.screenshot({path: `/tmp/cortex-compact-guide-open-${width}.png`, animations: "disabled"});
@@ -25,12 +25,12 @@ for (const width of [360, 1440]) {
     await expect(panel.getByRole("button", { name: "What is CORTEX?" })).toHaveCount(0);
     await expect(panel.getByLabel("Send guide question")).toBeDisabled();
     await panel
-      .getByLabel("Ask Nova")
+      .getByLabel("Ask Lowkey")
       .fill("Tell me my exam progress and grades");
     await expect(panel.getByLabel("Send guide question")).toBeEnabled();
     await panel.getByRole("button", { name: "Send guide question" }).click();
     await expect(panel).toContainText("cannot access your profile");
-    await expect(panel.getByLabel("Ask Nova")).toBeVisible();
+    await expect(panel.getByLabel("Ask Lowkey")).toBeVisible();
     await expect(panel.getByLabel("Send guide question")).toBeInViewport();
     expect(await panel.locator(".guide-log").evaluate((node) => node.clientHeight)).toBeGreaterThan(100);
     const bounds = await panel.boundingBox();
@@ -66,11 +66,11 @@ test("compact guide works in dark mode with a short mobile viewport", async ({ p
   await page.goto("/");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await page.getByRole("button", { name: /Open journey guide/ }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   await expect(panel.locator("canvas, img, .guide-input-visual")).toHaveCount(0);
-  await expect(panel.getByLabel("Ask Nova")).toBeInViewport();
+  await expect(panel.getByLabel("Ask Lowkey")).toBeInViewport();
   await expect(panel.getByLabel("Send guide question")).toBeInViewport();
-  await panel.getByLabel("Ask Nova").fill("Try a demo");
+  await panel.getByLabel("Ask Lowkey").fill("Try a demo");
   await panel.getByLabel("Send guide question").click();
   await expect(panel.getByRole("link", { name: "Open exam demo" })).toBeVisible();
   expect((await new AxeBuilder({ page }).include(".journey-guide").analyze()).violations).toEqual([]);
@@ -84,7 +84,7 @@ test("guide follows registration, onboarding and signed-in workspace", async ({
   await page.setViewportSize({ width: 390, height: 850 });
   const open = () =>
     page.getByRole("button", { name: "Open journey guide" }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   await page.goto("/workspace");
   await page
     .getByRole("button", { name: "Create account", exact: true })
@@ -248,7 +248,7 @@ test("account mode preserves email but never reveals password by default", async
     "password",
   );
   await page.getByRole("button", { name: /Open journey guide/ }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   await panel
     .getByRole("button", { name: "How do I recover my account?" })
     .click();

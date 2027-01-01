@@ -170,7 +170,7 @@ function respond(
       };
     if (stage !== "recovery-code" && /\b(forgot|recover|reset)\b/.test(q))
       return {
-        text: "Select Reset password below the account form. You'll need the registered email and your saved recovery code. Enter both only in the form, never in Nova.",
+        text: "Select Reset password below the account form. You'll need the registered email and your saved recovery code. Enter both only in the form, never in Lowkey.",
       };
     if (stage !== "recovery-code" && /\b(sign in|login|log in)\b/.test(q))
       return {
@@ -300,7 +300,7 @@ function GuidePanel({
           : "Account help · Setup guidance only";
   const greeting =
     stage === "guest"
-      ? "Hi, I'm Nova. I can show you around CORTEX. Want to try a demo or see how to get started?"
+      ? "Hi, I'm Lowkey. I can show you around CORTEX. Want to try a demo or see how to get started?"
       : stage === "workspace"
         ? "Welcome to " + current.label + ". " + current.hint
         : stage === "onboarding"
@@ -364,11 +364,11 @@ function GuidePanel({
           className="guide-panel"
           id="journey-guide-panel"
           role="region"
-          aria-label="Chat with Nova"
+          aria-label="Chat with Lowkey"
         >
           <header className="guide-head">
             <div>
-              <strong>Nova</strong>
+              <strong>Lowkey</strong>
               <small>{scope}</small>
             </div>
             {voice.available && <SpeechRepliesControl voice={voice} compact />}
@@ -437,7 +437,7 @@ function GuidePanel({
             />
             <div className="guide-input-row">
               <input
-                aria-label="Ask Nova"
+                aria-label="Ask Lowkey"
                 placeholder="Ask about this stage…"
                 value={draft}
                 maxLength={240}
@@ -458,7 +458,7 @@ function GuidePanel({
       <button
         type="button"
         className="guide-launch"
-        aria-label="Open journey guide · Need a hand? Ask Nova"
+        aria-label="Open journey guide · Need a hand? Ask Lowkey"
         aria-hidden={open || undefined}
         tabIndex={open ? -1 : 0}
         aria-expanded={open}
@@ -469,7 +469,7 @@ function GuidePanel({
         {!open ? <NovaAvatar preview /> : <span className="guide-launch-placeholder" aria-hidden="true" />}
         <span>
           <small>Need a hand?</small>
-          <strong>Ask Nova</strong>
+          <strong>Ask Lowkey</strong>
         </span>
 
       </button>

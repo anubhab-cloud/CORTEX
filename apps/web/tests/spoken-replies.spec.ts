@@ -53,9 +53,9 @@ test("Nova speaks only new scoped replies after opt-in, stops and forgets consen
   await mockDeviceSpeech(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Open journey guide" }).click();
-  const panel = page.getByRole("region", { name: "Chat with Nova" });
+  const panel = page.getByRole("region", { name: "Chat with Lowkey" });
   async function ask(q: string) {
-    await panel.getByLabel("Ask Nova").fill(q);
+    await panel.getByLabel("Ask Lowkey").fill(q);
     await panel.getByRole("button", { name: "Send guide question" }).click();
   }
   await ask("What is CORTEX?");
