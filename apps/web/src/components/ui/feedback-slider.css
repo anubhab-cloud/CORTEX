@@ -1,0 +1,120 @@
+.answer-rating {
+  --chip: #e8bf77;
+  --chip-ink: #482103;
+  min-inline-size: 0;
+  max-inline-size: 25rem;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 10px 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.answer-rating[data-tone="coral"] {
+  --chip: #fb9a83;
+  --chip-ink: #5a1d11;
+}
+.answer-rating[data-tone="leaf"] {
+  --chip: #bdd888;
+  --chip-ink: #23350e;
+}
+.answer-rating__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.answer-rating__status {
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.answer-rating__rail {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 5px;
+}
+.answer-rating__line {
+  position: absolute;
+  pointer-events: none;
+  top: 16px;
+  left: 16.66667%;
+  right: 16.66667%;
+  height: 2px;
+  background: var(--line);
+}
+.answer-rating__thumb {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--chip-ink);
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--chip-ink);
+}
+.answer-rating__thumb svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.answer-rating__option {
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  padding-top: 13px;
+}
+.answer-rating__option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.answer-rating__option:focus-within:has(:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+.answer-rating__dot {
+  height: 8px;
+  width: 8px;
+  border: 1px solid var(--muted);
+  background: var(--surface);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.answer-rating__label {
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.1;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.answer-rating__label[data-active="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (forced-colors: active) {
+  .answer-rating__thumb {
+    border: 2px solid Highlight;
+  }
+  .answer-rating__dot {
+    border-color: CanvasText;
+  }
+}

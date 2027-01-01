@@ -2,7 +2,7 @@
 
 ## Local demonstration
 
-Start the PostgreSQL and CORTEX services using the README. Upgrade the database. Sign in with a synthetic account and open /live. With the default configuration, voice is unavailable and the text assistant link remains usable. The notes library accepts text-layer PDFs up to 2,000,000 bytes and 30 pages. Use a synthetic two-page document, search for a keyword found on its second page and open the returned citation. Delete the document and verify its page no longer opens.
+Start the PostgreSQL and CORTEX services using the README. Upgrade the database. Sign in with a synthetic account and open /live. With the default configuration, voice is unavailable and the text assistant link remains usable. The web notes library accepts selectable-text PDFs up to 50 MB and 120 pages. Larger files are extracted in the browser; only bounded page text is stored. The server's raw-PDF endpoint remains capped at 2 MB. The private library allows 30 documents, 1,200 pages and 12 MB of extracted text. Use a synthetic two-page document, search for a keyword found on its second page and open the returned citation. Delete the document and verify its page no longer opens.
 
 PDF bytes go to a short-lived subprocess with an eight-second deadline and a restricted environment. The server stores extracted page text and metadata only. It records the measured extraction time. Page search uses the approved retrieval module's term normalization, returns direct excerpts with real document and page identifiers, and never executes embedded instructions. Image-only and encrypted PDFs are unsupported. Search is lexical. A timeout and parser limits bound common failure cases, but the parser has no separate OS memory limit on Windows.
 

@@ -23,6 +23,7 @@ from .cram_priority import router as cram_priority_router
 from .database import pool
 from .handwriting import router as handwriting_router
 from .notes_ocr import router as notes_ocr_router
+from .payment_trial import router as payment_trial_router
 from .room_calls import router as room_calls_router
 from .routes import health, router
 from .verification import router as verification_router
@@ -72,6 +73,7 @@ app.include_router(viva.router, prefix="/api/v1")
 app.include_router(vision.router, prefix="/api/v1")
 app.include_router(handwriting_router, prefix="/api/v1")
 app.include_router(rooms.router, prefix="/api/v1")
+app.include_router(payment_trial_router, prefix="/api/v1")
 app.include_router(room_calls_router, prefix="/api/v1")
 app.include_router(verification_router, prefix="/api/v1")
 app.include_router(cram_router, prefix="/api/v1")

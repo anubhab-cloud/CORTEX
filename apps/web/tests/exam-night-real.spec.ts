@@ -59,7 +59,7 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await page
     .getByLabel("Reviewed transcript")
     .fill(
-      "Breadth-first search (BFS) explores graphs level by level using a FIFO queue. BFS enqueues unvisited neighbors, marks them visited and processes the next node. Starting at A with neighbors B and C, BFS visits A, B, C.",
+      "Breadth-first search (BFS) explores graphs level by level using a FIFO queue. BFS enqueues unvisited neighbors, marks them visited and processes the next node. Starting at A with neighbors B and C, BFS visits A, B, C. It is optimal when all step costs are equal because it explores by increasing depth. If step costs differ, use uniform-cost search to find a minimum-cost path.",
     );
   await page
     .getByLabel("Text source type")
@@ -75,6 +75,18 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
     .getByRole("combobox", { name: "Source type", exact: true })
     .selectOption({ label: "Previous-year paper" });
   await page.getByLabel("Upload PDF", { exact: true }).setInputFiles([
+    ...[2021, 2022, 2025].map((year, index) => ({
+      name: year + " paper.pdf",
+      mimeType: "application/pdf",
+      buffer: paper([
+        "1. Explain breadth-first search (BFS). (10 marks)",
+        [
+          "2. Define an intelligent agent. (2 marks)",
+          "2. Explain A* search. (5 marks)",
+          "2. Describe depth-first search. (5 marks)",
+        ][index],
+      ]),
+    })),
     {
       name: "2023 paper.pdf",
       mimeType: "application/pdf",
@@ -103,11 +115,29 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
     materials.locator("li").filter({ hasText: "2023 paper.pdf" }).first(),
   ).toBeVisible();
   await page
+    .getByRole("combobox", { name: "Source type", exact: true })
+    .selectOption({ label: "Faculty important questions" });
+  await page
+    .getByLabel("Upload PDF", { exact: true })
+    .setInputFiles({
+      name: "Faculty priorities.pdf",
+      mimeType: "application/pdf",
+      buffer: paper(["1. Explain breadth-first search (BFS)."]),
+    });
+  await page.getByRole("button", { name: "Add source", exact: true }).click();
+  await expect(
+    materials
+      .locator("li")
+      .filter({ hasText: "Faculty priorities.pdf" })
+      .first(),
+  ).toBeVisible();
+  await page
     .getByLabel("Important questions from faculty")
     .fill("Explain breadth-first search (BFS).");
   await page.getByRole("button", { name: "Rank likely questions" }).click();
   const rank = page.getByRole("region", { name: "Ranked study plan" });
   await expect(rank).toContainText("breadth-first search");
+  await expect(rank).toContainText("5 distinct papers analyzed");
   await rank
     .getByRole("button", { name: "Get answer", exact: true })
     .first()
@@ -124,6 +154,19 @@ test("real student uploads notes and multiple PYQs, ranks faculty priorities and
   await expect(
     result.getByRole("button", { name: "Print notes" }),
   ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Question or topic", exact: true })
+    .fill(
+      "Which search strategy should be chosen when path costs differ, and why is BFS not guaranteed to return the cheapest path?",
+    );
+  await page
+    .getByRole("button", { name: "Get exam-ready answer", exact: true })
+    .click();
+  await expect(result).toContainText(
+    "uniform-cost search to find a minimum-cost path",
+  );
+  await expect(result).toContainText("explores by increasing depth");
+  await expect(result.getByLabel("Handwritten-style notes")).toBeChecked();
   await result.screenshot({
     path: "/tmp/cortex-night-real-answer.png",
     animations: "disabled",

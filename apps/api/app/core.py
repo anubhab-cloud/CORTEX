@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     chat_webhook_enabled: bool = False
     chat_webhook_url: AnyHttpUrl | None = None
     chat_webhook_secret: SecretStr | None = None
+    razorpay_trial_enabled: bool = False
+    razorpay_test_key_id: str | None = None
+    razorpay_test_key_secret: SecretStr | None = None
+    razorpay_test_amount_paise: int | None = Field(default=None, ge=100, le=10000)
     live_enabled: bool = False
     vision_enabled: bool = False
     eruku_enabled: bool = False

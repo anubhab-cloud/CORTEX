@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { StudyGlyph, type StudyGlyphName } from "./study-glyph";
 import { useStudent } from "./student";
+import { PaymentTrial } from "./payment-trial";
 import { Launcher } from "./assistant";
 import { useLanguage, languages } from "./language";
 import { Models } from "@/lib/api";
@@ -149,6 +150,7 @@ export function SettingsPage() {
           the sign-in screen to reset your password.
         </p>
       </article>
+      {account.role === "admin" && <PaymentTrial accountId={account.id} />}
     </div>
   );
 }

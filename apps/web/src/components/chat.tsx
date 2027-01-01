@@ -12,8 +12,6 @@ import {
   ArrowUpRight,
   BookOpen,
   ChevronRight,
-  ThumbsDown,
-  ThumbsUp,
 } from "lucide-react";
 import { Models, api, ApiError, message } from "@/lib/api";
 import { receive } from "@/lib/stream";
@@ -26,6 +24,7 @@ import { PromptTextarea } from "./prompt-textarea";
 import { BrowserDictation, dictationLocale } from "./browser-dictation";
 import { ReadAloud, useSpeechReplies, SpeechRepliesControl } from "./read-aloud";
 import { CortexMark, StudyArt, type StudyArtKind } from "./study-art";
+import { FeedbackSlider, type Rating } from "./ui/feedback-slider";
 import "./chat.css";
 
 interface Props {
@@ -327,13 +326,9 @@ export function Chat({
     await run("/actions/" + id + "/" + action, "POST", {});
     await refresh(thread);
   }
-  async function feedback(id: string, rating: number) {
-    try {
-      await access("/ai/feedback", "POST", { run_id: id, rating });
-      notify("Feedback recorded");
-    } catch (e) {
-      report(e);
-    }
+  async function feedback(id: string, rating: Rating) {
+    await access("/ai/feedback", "POST", { run_id: id, rating });
+    display(old => old.map(m => m.role === "assistant" && m.run_id === id ? {...m, feedback: rating} : m));
   }
   async function inspect(id: string) {
     const ticket = ++inspection.current;
@@ -504,22 +499,6 @@ export function Chat({
               >
                 <Copy size={15} />
               </button>
-              {m.status === "completed" && (
-                <>
-                  <button
-                    aria-label="Helpful"
-                    onClick={() => feedback(m.run_id, 1)}
-                  >
-                    <ThumbsUp size={15} />
-                  </button>
-                  <button
-                    aria-label="Not helpful"
-                    onClick={() => feedback(m.run_id, -1)}
-                  >
-                    <ThumbsDown size={15} />
-                  </button>
-                </>
-              )}
               {m.status === "failed" && (
                 <button
                   disabled={running}
@@ -536,6 +515,9 @@ export function Chat({
                 {!running && eventRun === m.run_id ? "Hide run activity" : "Inspect run"}
               </button>
             </div>
+            {m.status === "completed" && (
+              <FeedbackSlider value={m.feedback ?? null} onSave={value => feedback(m.run_id, value)} />
+            )}
             {!running && eventRun === m.run_id && <RunTrail events={events}/>}
           </article>
         ),

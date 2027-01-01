@@ -128,6 +128,23 @@ def test_stream(
     )
     path = base + "/conversations/" + cid
     messages = a.get(path).json()["messages"]
+    assert messages[0]["feedback"] is None and messages[1]["feedback"] == 1
+    assert (
+        b.post(base + "/ai/feedback", json={"run_id": rid, "rating": None}).status_code
+        == 404
+    )
+    for vote in [-1, None]:
+        assert (
+            a.post(
+                base + "/ai/feedback", json={"run_id": rid, "rating": vote}
+            ).status_code
+            == 204
+        )
+        assert a.get(path).json()["messages"][1]["feedback"] == vote
+    assert (
+        a.post(base + "/ai/feedback", json={"run_id": rid, "rating": 5}).status_code
+        == 422
+    )
     assert messages[1]["components"][0]["sources"][0]["topic_id"] == "0201"
     assert a.get(base + "/ai/usage").json()["requests"] == 1
     assert (

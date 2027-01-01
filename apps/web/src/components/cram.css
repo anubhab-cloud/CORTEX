@@ -851,3 +851,120 @@
 .cram-upload-status {
   font-size: 13px;
 }
+
+/* A readable notebook treatment for exam answers, distinct from the rank list. */
+.night-notebook[data-handwritten="true"] .night-note {
+  background: repeating-linear-gradient(
+    to bottom,
+    #fffdf7 0,
+    #fffdf7 31px,
+    #dfe6ed 31px,
+    #dfe6ed 32px
+  );
+  border: 1px solid #e0d7c7;
+  border-left: 4px solid #d6a1a2;
+  color: #183d69;
+  padding: 20px clamp(14px, 3vw, 30px);
+}
+.night-notebook[data-handwritten="true"] .night-note .night-note-section p {
+  color: #193e6b;
+  line-height: 1.6;
+  font-size: 20px;
+  white-space: pre-wrap;
+}
+.night-notebook[data-handwritten="true"]
+  .night-note
+  .night-note-section
+  > strong,
+.night-notebook[data-handwritten="true"] .night-note > .night-question {
+  color: #15304d;
+  font-size: 23px;
+}
+.night-notebook[data-handwritten="true"] .night-note .night-help,
+.night-notebook[data-handwritten="true"] .night-note .night-rank-meta,
+.night-notebook[data-handwritten="true"] .night-note details {
+  color: #334155;
+}
+.night-notebook[data-handwritten="true"] .night-note .night-citations details {
+  background: #fffdf7;
+  border-color: #d9e1ea;
+}
+.night-notebook[data-handwritten="true"] .night-note .night-citations summary {
+  color: #334155;
+}
+@media print {
+  html[data-cortex-print="answers"] #personal-revision-sheet .night-ranking,
+  html[data-cortex-print="answers"]
+    #personal-revision-sheet
+    .cram-recall-evidence {
+    display: none !important;
+  }
+  html
+    body
+    #personal-revision-sheet
+    .night-notebook[data-handwritten="true"]
+    .night-note {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    background: white;
+    border-left: 2px solid #d6a1a2;
+    color: #193e6b;
+    padding: 12pt;
+  }
+  html
+    body
+    #personal-revision-sheet
+    .night-notebook[data-handwritten="true"]
+    .night-note
+    .night-note-section
+    p {
+    color: #193e6b;
+    font-size: 16pt;
+    line-height: 1.5;
+  }
+}
+
+/* Print the selected sheet in normal document flow; hidden app chrome must not
+   reserve blank pages, especially for a single answer. */
+@media print {
+  body:has(#personal-revision-sheet)
+    *:not(:has(#personal-revision-sheet)):not(#personal-revision-sheet):not(
+      #personal-revision-sheet *
+    ) {
+    display: none !important;
+  }
+  body:has(#personal-revision-sheet) :has(#personal-revision-sheet) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body #personal-revision-sheet {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    padding: 8pt !important;
+  }
+  html[data-cortex-print="answers"] #personal-revision-sheet .night-note {
+    break-inside: auto;
+    display: block;
+  }
+  html[data-cortex-print="answers"]
+    #personal-revision-sheet
+    .night-note-section {
+    break-inside: avoid;
+    margin: 8pt 0;
+  }
+  html[data-cortex-print="answers"]
+    #personal-revision-sheet
+    .night-note
+    > .night-question {
+    display: block;
+    margin: 8pt 0;
+  }
+}

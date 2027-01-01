@@ -1568,6 +1568,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/test/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_payments_test_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/test/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["checkout_api_v1_payments_test_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rooms/{room}/call": {
         parameters: {
             query?: never;
@@ -2521,11 +2555,8 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
-            /**
-             * Rating
-             * @enum {integer}
-             */
-            rating: -1 | 1;
+            /** Rating */
+            rating: (-1 | 1) | null;
         };
         /** Feedback */
         "Feedback-Output": {
@@ -2820,6 +2851,8 @@ export interface components {
         };
         /** Message */
         Message: {
+            /** Feedback */
+            feedback?: (-1 | 1) | null;
             /** Id */
             id: number;
             /**
@@ -3794,6 +3827,33 @@ export interface components {
             cost: number;
             /** Reason */
             reason: string;
+        };
+        /** TrialAction */
+        TrialAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "refresh";
+        };
+        /** TrialOptions */
+        TrialOptions: {
+            /** Enabled */
+            enabled: boolean;
+            /** Amount Paise */
+            amount_paise?: number | null;
+        };
+        /** TrialResult */
+        TrialResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_created" | "created" | "paid" | "expired" | "cancelled";
+            /** Amount Paise */
+            amount_paise: number;
+            /** Checkout Url */
+            checkout_url?: string | null;
         };
         /** Usage */
         Usage: {
@@ -6988,6 +7048,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_payments_test_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialOptions"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_payments_test_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialResult"];
+                };
             };
             /** @description Validation Error */
             422: {

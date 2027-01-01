@@ -46,3 +46,34 @@ export function paper(lines: string[], extraBytes = 0) {
     "\n%%EOF\n";
   return Buffer.from(value);
 }
+
+// Three distinct scan pages, each backed by a real uncompressed RGB image
+// (not appended padding). Enough bytes to exceed the former 2 MB ceiling.
+export function scannedBook() {
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R 6 0 R 9 0 R] /Count 3 >>",
+  ];
+  for (let i = 0; i < 3; i++) {
+    const n = i * 3 + 3;
+    const image = Buffer.alloc(400 * 650 * 3, 255);
+    // Different lines per page, like a high-contrast page of notes.
+    for (let y = 40; y < 600; y += 24)
+      image.fill(30 + i * 20, (y * 400 + 20) * 3, (y * 400 + 350 - i * 40) * 3);
+    const ops = "q 400 0 0 650 0 0 cm /Im Do Q";
+    objs.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 650] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`,
+      `<< /Type /XObject /Subtype /Image /Width 400 /Height 650 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ${image.length} >>\nstream\n${image.toString("latin1")}\nendstream`,
+      `<< /Length ${ops.length} >>\nstream\n${ops}\nendstream`,
+    );
+  }
+  let data = "%PDF-1.4\n";
+  const offsets = objs.map((obj, i) => {
+    const at = data.length;
+    data += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+    return at;
+  });
+  const start = data.length;
+  data += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+  return Buffer.from(data, "latin1");
+}
