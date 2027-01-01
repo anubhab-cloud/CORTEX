@@ -33,26 +33,48 @@ const Session = createContext({
 export function Launcher() {
   const { open, toggle } = useContext(Session);
   return (
-    <button className="btn assistant-launcher" aria-label="Assistant" aria-expanded={open} onClick={toggle}>
-      <StudyGlyph name="assistant" size={23}/>
+    <button
+      className="btn assistant-launcher"
+      aria-label="Assistant"
+      aria-expanded={open}
+      onClick={toggle}
+    >
+      <StudyGlyph name="assistant" size={23} />
       <span>Assistant</span>
     </button>
   );
 }
 
+/** A floating assistant and the desktop dock never mount competing chats. */
+export function useAssistantDockOpen() {
+  return useContext(Session).open;
+}
+
 /** A visual starter only prepares a draft; it never sends on the user's behalf. */
 export function AssistantQuickPrompt({
-  text, children,
-}: { text: string; children: React.ReactNode }) {
+  text,
+  children,
+}: {
+  text: string;
+  children: React.ReactNode;
+}) {
   const { setDraft } = useContext(Session);
   return (
-    <button className="visual-starter" type="button" onClick={() => {
-      setDraft(text.slice(0, 2000));
-      requestAnimationFrame(() => {
-        const field = document.querySelector<HTMLTextAreaElement>('.assistant-page textarea[aria-label="Draft question"]');
-        field?.focus();
-      });
-    }}>{children}</button>
+    <button
+      className="visual-starter"
+      type="button"
+      onClick={() => {
+        setDraft(text.slice(0, 2000));
+        requestAnimationFrame(() => {
+          const field = document.querySelector<HTMLTextAreaElement>(
+            '.assistant-page textarea[aria-label="Draft question"]',
+          );
+          field?.focus();
+        });
+      }}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -71,17 +93,41 @@ export function AssistantDraftLink({ text }: { text: string }) {
 
 /** Explicit handoff from Lowkey. Never submit or put the question in a URL.
  * This provider is mounted only for the authenticated account. */
-export function GuideAssistantLink({text,onTransfer}:{text:string;onTransfer:()=>void}) {
-  const {draft,setDraft}=useContext(Session);
-  return <Link href="/assistant" className="guide-action" onClick={event=>{
-    const next=text.trim().slice(0,2000);
-    if(!next){event.preventDefault();return;}
-    if(draft.trim() && draft!==next && !window.confirm("Replace your existing unsent assistant draft with this question?")){
-      event.preventDefault();return;
-    }
-    setDraft(next);
-    onTransfer();
-  }}>Open Study assistant <ArrowUpRight size={14} aria-hidden="true"/></Link>;
+export function GuideAssistantLink({
+  text,
+  onTransfer,
+}: {
+  text: string;
+  onTransfer: () => void;
+}) {
+  const { draft, setDraft } = useContext(Session);
+  return (
+    <Link
+      href="/assistant"
+      className="guide-action"
+      onClick={(event) => {
+        const next = text.trim().slice(0, 2000);
+        if (!next) {
+          event.preventDefault();
+          return;
+        }
+        if (
+          draft.trim() &&
+          draft !== next &&
+          !window.confirm(
+            "Replace your existing unsent assistant draft with this question?",
+          )
+        ) {
+          event.preventDefault();
+          return;
+        }
+        setDraft(next);
+        onTransfer();
+      }}
+    >
+      Open Study assistant <ArrowUpRight size={14} aria-hidden="true" />
+    </Link>
+  );
 }
 
 export function AssistantHost({ children }: { children: React.ReactNode }) {
@@ -165,7 +211,7 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
                     <X />
                   </button>
                 </div>
-                <Conversation />
+                <Conversation embedded={["/workspace", "/settings", "/rooms", "/evaluation", "/knowledge"].includes(path)} />
               </motion.aside>
             )}
           </AnimatePresence>
@@ -177,10 +223,13 @@ export function AssistantHost({ children }: { children: React.ReactNode }) {
 const Chat = dynamic(() => import("./chat").then((m) => m.Chat), {
   loading: () => <p>Opening assistant…</p>,
 });
-export function Conversation() {
+export function Conversation({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const s = useContext(Session);
   const path = usePathname();
   if (
+    !embedded &&
     !path.startsWith("/lab/") &&
     ![...ids, "assistant"].some((id) => path === "/" + id)
   )
@@ -196,6 +245,7 @@ export function Conversation() {
   return (
     <Chat
       {...s}
+      embedded={embedded}
       close={() => {
         if (s.open) s.toggle();
       }}

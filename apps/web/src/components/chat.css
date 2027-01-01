@@ -333,3 +333,11 @@
 }
 .chat-general-offer p { margin: 0 0 .65rem; font-size: .86rem; }
 .chat-general-offer .link { display: block; margin-top: .65rem; }
+
+.composer-send-disclosure {
+  width: 100%;
+  margin: 2px 0 4px;
+  font-size: .77rem;
+  line-height: 1.45;
+  color: var(--muted);
+}

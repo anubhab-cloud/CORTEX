@@ -14,6 +14,19 @@ test("general tutoring is visible and explicitly opt-in after a missing course s
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/assistant");
   const selector = page.getByRole("group", { name: "Study assistant answer mode" });
+  await expect(selector.getByRole("button", { name: "Course + general AI", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/By sending, you allow this question only to go to Groq/)).toBeVisible();
+  // Sending in the visibly disclosed default mode is the question-level consent.
+  const draftField = page.getByRole("textbox", { name: "Draft question" });
+  await draftField.fill("Explain hash tables.");
+  await page.route("**/chat/stream", route => route.fulfill({ status: 503, json: { detail: "Synthetic provider failure" } }), { times: 1 });
+  const defaultRequest = page.waitForRequest(r => r.url().endsWith("/chat/stream") && r.method() === "POST");
+  await page.getByRole("button", { name: "Send question" }).click();
+  expect((await defaultRequest).postDataJSON()).toMatchObject({question: "Explain hash tables.", general_ai: true, use_ai: false, page: "assistant"});
+  await expect(page.getByRole("alert").filter({ hasText: "AI provider unavailable" })).toBeVisible();
+  await expect(draftField).toHaveValue("Explain hash tables.");
+  // Course-only remains a deliberate option and never invokes general AI.
+  await selector.getByRole("button", { name: "Course sources", exact: true }).click();
   await expect(selector.getByRole("button", { name: "Course sources", exact: true })).toHaveAttribute("aria-pressed", "true");
   const question = "Explain the three laws of thermodynamics.";
   const draft = page.getByRole("textbox", { name: "Draft question" });
@@ -45,6 +58,9 @@ test("one-question consent works and transient history failure preserves the ans
     await route.fulfill({ response: actual, json: { ...await actual.json(), general_ai_ready: true } });
   });
   await page.goto("/assistant");
+  const studyMode = page.getByRole("group", { name: "Study assistant answer mode" });
+  await expect(studyMode.getByRole("button", { name: "Course + general AI", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await studyMode.getByRole("button", { name: "Course sources", exact: true }).click();
   const draft = page.getByRole("textbox", { name: "Draft question" });
   const send = page.getByRole("button", { name: "Send question" });
   await draft.fill("Hello");

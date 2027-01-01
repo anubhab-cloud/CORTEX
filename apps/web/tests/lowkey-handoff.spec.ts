@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 
 test("guest guide answers product questions without accessing student data", async ({
   page,
@@ -107,6 +108,7 @@ test("signed-in Lowkey navigation and course-question handoff preserve editable 
     page.getByRole("button", { name: /Open journey guide/ }).click();
   await open();
   const panel = page.getByRole("region", { name: "Chat with Lowkey" });
+  await panel.getByRole("button", { name: "Workspace help" }).click();
   async function ask(text: string) {
     await panel.getByLabel("Ask Lowkey").fill(text);
     await panel.getByRole("button", { name: "Send guide question" }).click();
@@ -141,6 +143,7 @@ test("signed-in Lowkey navigation and course-question handoff preserve editable 
   // The next question may not overwrite an existing unsent draft silently.
   await page.getByRole("link", { name: "Workspace", exact: true }).click();
   await open();
+  await panel.getByRole("button", { name: "Workspace help" }).click();
   await ask("Explain Dijkstra");
   page.once("dialog", (dialog) => dialog.dismiss());
   await panel.getByRole("link", { name: "Open Study assistant" }).click();
@@ -158,3 +161,102 @@ test("signed-in Lowkey navigation and course-question handoff preserve editable 
   await open();
   await expect(panel).not.toContainText("Explain Dijkstra");
 });
+
+for (const width of [390, 1280]) {
+  test(`signed-in Lowkey answers locally inside floating panel at ${width}px`, async ({
+    page,
+  }) => {
+    const api =
+      process.env.CORTEX_TEST_API_URL ?? "http://127.0.0.1:8000/api/v1";
+    const post = (path: string, data: unknown) =>
+      page.request.post(api + path, {
+        headers: { "X-Cortex": "web" },
+        data,
+      });
+    const unique = randomUUID();
+    expect(
+      (
+        await post("/auth/register", {
+          email: unique + "@example.test",
+          password: randomUUID(),
+        })
+      ).status(),
+    ).toBe(201);
+    expect(
+      (
+        await post("/onboarding", {
+          name: "Taylor",
+          university: "Synthetic",
+          branch: "Computing",
+          degree: "BEng",
+          semester: 4,
+          subjects: ["AI101"],
+          locale: "en",
+          language: "en",
+          minutes: 30,
+          goal: "Review search",
+          style: "Concepts first",
+          exams: [],
+          show_activity: true,
+        })
+      ).ok(),
+    ).toBeTruthy();
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/workspace");
+    const launch = page.getByRole("button", { name: /Open journey guide/ });
+    await launch.click();
+    const panel = page.getByRole("region", { name: "Chat with Lowkey" });
+    await expect(
+      panel.getByRole("button", { name: "Ask & learn" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    const draft = panel.getByRole("textbox", { name: "Draft question" });
+    await draft.fill("Explain BFS");
+    await panel
+      .getByRole("button", { name: "Course sources", exact: true })
+      .click();
+    const request = page.waitForRequest(
+      (r) => r.url().endsWith("/chat/stream") && r.method() === "POST",
+    );
+    await panel.getByRole("button", { name: "Send question" }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      question: "Explain BFS",
+      page: "assistant",
+      general_ai: false,
+      use_ai: false,
+    });
+    await expect(panel.locator("article.response").last()).toContainText(
+      /Breadth-first search \(BFS\)/,
+      { timeout: 20000 },
+    );
+    await expect(page).toHaveURL(/\/workspace$/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await draft.fill("My unsent follow-up question");
+    await expect(
+      panel.getByRole("button", { name: "Send question" }),
+    ).toBeEnabled();
+    await panel.getByRole("button", { name: "Workspace help" }).click();
+    await panel
+      .getByLabel("Ask Lowkey")
+      .fill("How do I upload handwritten notes?");
+    await panel.getByRole("button", { name: "Send guide question" }).click();
+    await expect(panel).toContainText("Scan handwritten notes");
+    await panel.getByRole("button", { name: "Ask & learn" }).click();
+    await expect(draft).toHaveValue("My unsent follow-up question");
+    await expect(
+      panel.getByText(/Breadth-first search \(BFS\)/).last(),
+    ).toBeVisible();
+    await panel
+      .getByRole("link", { name: "Open full Study assistant" })
+      .click();
+    await expect(page).toHaveURL(/\/assistant$/);
+    await expect(
+      page.getByRole("textbox", { name: "Draft question" }),
+    ).toHaveValue("My unsent follow-up question");
+    await expect(
+      page.getByText(/Breadth-first search \(BFS\)/).last(),
+    ).toBeVisible();
+    await expect(page.locator(".journey-guide")).toHaveCount(0);
+  });
+}

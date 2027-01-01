@@ -287,3 +287,61 @@ body:has(.topicControls) .journey-guide[data-stage="workspace"] {
 @media (prefers-reduced-motion: reduce) {
   .guide-launch, .guide-panel { animation: none; transition: none; }
 }
+
+/* The signed-in character opens the same real assistant as the full workspace.
+   Keep its question composer accessible, even on a small phone. */
+.journey-guide .guide-panel--academic {
+  width: min(510px, calc(100vw - 24px));
+  height: min(720px, calc(100dvh - var(--guide-bottom) - 12px));
+}
+.guide-mode-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 7px 10px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.guide-mode-tabs button,
+.guide-mode-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.guide-mode-tabs button { flex: 1; }
+.guide-mode-tabs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+.guide-mode-expand { flex: none; min-width: 44px; }
+.guide-study-body {
+  min-width: 0;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 6px 12px 12px;
+}
+.guide-study-body .conversation { min-height: 100%; width:100%; max-width:none; gap:5px; }
+.guide-study-body .conversation .chat-empty { margin:0; padding:12px 0 6px; }
+.guide-study-body .conversation .chat-empty h2 { font-size:28px; }
+.guide-study-body .empty-signature { display:none; }
+.guide-study-body .idea-list { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top:10px; gap:5px; }
+.guide-study-body .idea-list .idea { min-height:48px; gap:5px; padding:6px 8px; margin:0; }
+.guide-study-body .idea-art { display:none; }
+.guide-study-body .idea-list .idea-copy strong { font-size:12px; }
+.guide-study-body .composer { position:sticky; bottom:0; z-index:2; margin-top:auto; }
+.guide-study-body .chatBar { padding:4px 0 6px; }
+.guide-study-body .chat-heading-mark { display:none; }
+@media(max-width:500px) {
+  .journey-guide .guide-panel--academic { width:min(510px,calc(100vw - 16px)); }
+  .guide-study-body { padding:5px 8px 10px; }
+  .guide-mode-tabs button { min-height:44px; }
+  .guide-study-body .conversation .chat-empty h2 { font-size:24px; }
+}

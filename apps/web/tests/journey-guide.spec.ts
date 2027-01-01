@@ -145,10 +145,12 @@ test("guide follows registration, onboarding and signed-in workspace", async ({
   ).toBeTruthy();
   await page.goto("/workspace");
   await open();
+  await panel.getByRole("button", { name: "Workspace help" }).click();
   await panel.getByRole("button", { name: "How do I track progress?" }).click();
   await expect(panel).toContainText("You've completed 0 of");
   await page.goto("/lab");
   await open();
+  await panel.getByRole("button", { name: "Workspace help" }).click();
   await expect(panel).toContainText("AI laboratory");
   await expect(panel).toContainText("Select an algorithm");
   await panel.getByRole("button", { name: "Explain an algorithm" }).click();
@@ -157,6 +159,7 @@ test("guide follows registration, onboarding and signed-in workspace", async ({
   ).toHaveAttribute("href", "/assistant");
   await page.goto("/exam");
   await open();
+  await panel.getByRole("button", { name: "Workspace help" }).click();
   await expect(panel).toContainText("Exam prep");
   await expect(panel).toContainText("revision plan");
   await page.goto("/");

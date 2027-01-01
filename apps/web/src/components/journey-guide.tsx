@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ArrowUp, X } from "lucide-react";
-import { GuideAssistantLink } from "./assistant";
+import {
+  Conversation,
+  GuideAssistantLink,
+  useAssistantDockOpen,
+} from "./assistant";
 import { NovaAvatar } from "./nova-avatar";
 import { BrowserDictation } from "./browser-dictation";
 import {
@@ -443,7 +447,13 @@ function GuidePanel({
   study?: StudyContext;
   inline: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [requestedOpen, setOpen] = useState(false);
+  const dockOpen = useAssistantDockOpen();
+  const open = requestedOpen && !(stage === "workspace" && dockOpen);
+  const [mode, setMode] = useState<"study" | "guide">(
+    stage === "workspace" ? "study" : "guide",
+  );
+  const academic = stage === "workspace" && mode === "study";
   const voice = useSpeechReplies(stage + route + step);
   const mute = voice.reset;
   const [draft, setDraft] = useState("");
@@ -533,7 +543,9 @@ function GuidePanel({
     >
       {open && (
         <section
-          className="guide-panel"
+          className={
+            academic ? "guide-panel guide-panel--academic" : "guide-panel"
+          }
           id="journey-guide-panel"
           role="region"
           aria-label="Chat with Lowkey"
@@ -541,9 +553,11 @@ function GuidePanel({
           <header className="guide-head">
             <div>
               <strong>Lowkey</strong>
-              <small>{scope}</small>
+              <small>{academic ? "Study assistant · signed in" : scope}</small>
             </div>
-            {voice.available && <SpeechRepliesControl voice={voice} compact />}
+            {!academic && voice.available && (
+              <SpeechRepliesControl voice={voice} compact />
+            )}
             <button
               type="button"
               className="guide-close"
@@ -554,90 +568,134 @@ function GuidePanel({
               <X size={19} />
             </button>
           </header>
-          <div
-            className="guide-log"
-            ref={log}
-            role="log"
-            aria-label="Guide conversation"
-            aria-live="polite"
-          >
-            <p className="guide-reply">{greeting}</p>
-            {history.map((entry, i) => (
-              <div className="guide-exchange" key={i}>
-                <p className="guide-question">{entry.question}</p>
-                <div className="guide-reply">
-                  {entry.answer.text}
-                  <ReadAloud text={entry.answer.text} compact />
-                  {entry.answer.assistantDraft && stage === "workspace" && (
-                    <GuideAssistantLink
-                      text={entry.answer.assistantDraft}
-                      onTransfer={dismiss}
-                    />
-                  )}
-                  {entry.answer.link && (
-                    <Link
-                      href={entry.answer.link[1]}
-                      onClick={dismiss}
-                      className="guide-action"
-                    >
-                      {entry.answer.link[0]} <ArrowUpRight size={14} />
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-          {history.length === 0 && (
+          {stage === "workspace" && (
             <div
-              className="guide-suggestions"
-              aria-label="Suggested guide questions"
+              className="guide-mode-tabs"
+              role="group"
+              aria-label="Lowkey mode"
             >
-              {suggestions.map((q) => (
-                <button type="button" key={q} onClick={() => ask(q)}>
-                  {q}
-                </button>
-              ))}
+              <button
+                type="button"
+                aria-pressed={academic}
+                onClick={() => {
+                  mute();
+                  setMode("study");
+                }}
+              >
+                Ask & learn
+              </button>
+              <button
+                type="button"
+                aria-pressed={!academic}
+                onClick={() => {
+                  mute();
+                  setMode("guide");
+                }}
+              >
+                Workspace help
+              </button>
+              <Link
+                href="/assistant"
+                className="guide-mode-expand"
+                onClick={dismiss}
+                aria-label="Open full Study assistant"
+              >
+                <ArrowUpRight size={17} />
+              </Link>
             </div>
           )}
-          <form
-            className="guide-input"
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(draft);
-            }}
-          >
-            <BrowserDictation
-              onTranscript={(text) =>
-                setDraft((previous) =>
-                  [previous.trimEnd(), text]
-                    .filter(Boolean)
-                    .join(" ")
-                    .slice(0, limit),
-                )
-              }
-            />
-            <div className="guide-input-row">
-              <input
-                aria-label="Ask Lowkey"
-                placeholder={
-                  stage === "workspace"
-                    ? "Ask for help or a course question…"
-                    : "Ask about this stage…"
-                }
-                value={draft}
-                maxLength={limit}
-                onChange={(e) => setDraft(e.target.value)}
-                autoComplete="off"
-              />
-              <button
-                aria-label="Send guide question"
-                type="submit"
-                disabled={!draft.trim()}
-              >
-                <ArrowUp size={19} />
-              </button>
+          {academic ? (
+            <div className="guide-study-body">
+              <Conversation embedded />
             </div>
-          </form>
+          ) : (
+            <>
+              <div
+                className="guide-log"
+                ref={log}
+                role="log"
+                aria-label="Guide conversation"
+                aria-live="polite"
+              >
+                <p className="guide-reply">{greeting}</p>
+                {history.map((entry, i) => (
+                  <div className="guide-exchange" key={i}>
+                    <p className="guide-question">{entry.question}</p>
+                    <div className="guide-reply">
+                      {entry.answer.text}
+                      <ReadAloud text={entry.answer.text} compact />
+                      {entry.answer.assistantDraft && stage === "workspace" && (
+                        <GuideAssistantLink
+                          text={entry.answer.assistantDraft}
+                          onTransfer={dismiss}
+                        />
+                      )}
+                      {entry.answer.link && (
+                        <Link
+                          href={entry.answer.link[1]}
+                          onClick={dismiss}
+                          className="guide-action"
+                        >
+                          {entry.answer.link[0]} <ArrowUpRight size={14} />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {history.length === 0 && (
+                <div
+                  className="guide-suggestions"
+                  aria-label="Suggested guide questions"
+                >
+                  {suggestions.map((q) => (
+                    <button type="button" key={q} onClick={() => ask(q)}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <form
+                className="guide-input"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  ask(draft);
+                }}
+              >
+                <BrowserDictation
+                  onTranscript={(text) =>
+                    setDraft((previous) =>
+                      [previous.trimEnd(), text]
+                        .filter(Boolean)
+                        .join(" ")
+                        .slice(0, limit),
+                    )
+                  }
+                />
+                <div className="guide-input-row">
+                  <input
+                    aria-label="Ask Lowkey"
+                    placeholder={
+                      stage === "workspace"
+                        ? "Ask for help or a course question…"
+                        : "Ask about this stage…"
+                    }
+                    value={draft}
+                    maxLength={limit}
+                    onChange={(e) => setDraft(e.target.value)}
+                    autoComplete="off"
+                  />
+                  <button
+                    aria-label="Send guide question"
+                    type="submit"
+                    disabled={!draft.trim()}
+                  >
+                    <ArrowUp size={19} />
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
         </section>
       )}
       <button

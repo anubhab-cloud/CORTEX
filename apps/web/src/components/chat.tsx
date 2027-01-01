@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useEffect, useCallback } from "react";
+import { useRef, useState, useEffect, useCallback, useId } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -28,6 +28,7 @@ import { FeedbackSlider, type Rating } from "./ui/feedback-slider";
 import "./chat.css";
 
 interface Props {
+  embedded?: boolean;
   draft: string;
   setDraft: (value: string) => void;
   language: string;
@@ -43,6 +44,7 @@ const suggestions: { prompt: string; art: StudyArtKind; kind: string }[] = [
   { prompt: "Show my progress", art: "progress", kind: "Review" },
 ];
 export function Chat({
+  embedded = false,
   draft,
   setDraft,
   language,
@@ -53,9 +55,11 @@ export function Chat({
 }: Props) {
   const { account, profile, catalog, dashboard, run, busy } = useStudent();
   const path = usePathname();
+  const assistantSurface = embedded || path === "/assistant";
+  const disclosureId = useId();
   const voice = useSpeechReplies(account.id + path);
   const [status, configure] = useState<Models["Availability"] & { general_ai_ready?: boolean }>();
-  const [mode, select] = useState("local");
+  const [mode, select] = useState("auto");
   const [statusChecking, setStatusChecking] = useState(true);
   const [statusUnavailable, setStatusUnavailable] = useState(false);
   const [historyNeedsRefresh, setHistoryNeedsRefresh] = useState(false);
@@ -64,7 +68,7 @@ export function Chat({
   >([]);
   const [privateSubject, choosePrivateSubject] = useState("");
   useEffect(() => {
-    if (path !== "/exam" && path !== "/assistant") return;
+    if (path !== "/exam" && !assistantSurface) return;
     let active = true;
     void api<{ id: string; title: string }[]>(
       "/cram/subjects",
@@ -81,7 +85,7 @@ export function Chat({
     return () => {
       active = false;
     };
-  }, [account.id, path]);
+  }, [account.id, path, assistantSurface]);
   const [threads, list] = useState<Models["Thread"][]>([]),
     [query, search] = useState("");
   const [messages, display] = useState<Models["Message"][]>([]);
@@ -198,7 +202,7 @@ export function Chat({
   }, [thread, refresh]);
   function choose(id: string) {
     voice.reset();
-    select("local");
+    select("auto");
     setHistoryNeedsRefresh(false);
     revision.current++;
     inspection.current++;
@@ -234,7 +238,7 @@ export function Chat({
     }
   }
   async function send(question: string, explicitGeneral = false) {
-    if (!question.trim() || loading || running || controller.current || historyNeedsRefresh) return;
+    if (!question.trim() || loading || running || controller.current || historyNeedsRefresh || waitingForGeneral) return;
     if (explicitGeneral && !generalAvailable) return;
     const general = explicitGeneral || effectiveMode === "general";
     const speechTicket = voice.begin();
@@ -289,10 +293,10 @@ export function Chat({
           conversation_id: id,
           request_id: runId.current,
           language: language as Models["Ask"]["language"],
-          lab: path.startsWith("/lab") ? activeLab.current : undefined,
-          page: path.split("/")[1] as Models["Ask"]["page"],
-          topic: !general && !privateSubject && topicId ? current?.id : undefined,
-          subject: general || privateSubject ? null : params.get("subject"),
+          lab: !embedded && path.startsWith("/lab") ? activeLab.current : undefined,
+          page: assistantSurface ? "assistant" : path.split("/")[1] as Models["Ask"]["page"],
+          topic: !embedded && !general && !privateSubject && topicId ? current?.id : undefined,
+          subject: embedded || general || privateSubject ? null : params.get("subject"),
           personal_subject_id: privateSubject || null,
           general_ai: general,
           use_ai: !general && (effectiveMode === "ai" || effectiveMode === "advanced"),
@@ -380,8 +384,11 @@ export function Chat({
   const partialAnswer = events.filter((e) => e.kind === "answer.delta").map((e) => e.payload.delta).join("");
   const available =
     status && ["configured", "reachable"].includes(status.state);
-  const generalAvailable = path === "/assistant" && !!status?.general_ai_ready && !privateSubject;
-  const effectiveMode = privateSubject ? "local" : mode === "general" ? (generalAvailable ? "general" : "local") : available ? mode : "local";
+  const generalAvailable = assistantSurface && !!status?.general_ai_ready && !privateSubject;
+  // The visible default is course-first + safe general AI when the free
+  // route is ready. Choosing course-only or a private subject overrides it.
+  const effectiveMode = privateSubject ? "local" : mode === "auto" || mode === "general" ? (generalAvailable ? "general" : "local") : available ? mode : "local";
+  const waitingForGeneral = assistantSurface && !privateSubject && mode === "auto" && statusChecking;
   return (
     <div className="conversation">
       <div className="chatBar">
@@ -463,13 +470,13 @@ export function Chat({
         <span><BookOpen size={14}/>{current ? current.title : "My workspace"}</span>
         <span className="chat-mode"><i aria-hidden="true"/>{privateSubject ? "Private notes search" : effectiveMode === "local" ? "Local search" : effectiveMode === "general" ? "Course + general AI" : effectiveMode === "advanced" ? "Advanced AI" : "AI tutoring"}</span>
       </div>
-      {path === "/assistant" && !privateSubject && (
+      {assistantSurface && !privateSubject && (
         <div className="chat-answer-mode" role="group" aria-label="Study assistant answer mode">
           <div className="chat-answer-mode__choices">
             <button type="button" aria-pressed={effectiveMode !== "general"} disabled={running} onClick={() => select("local")}>Course sources</button>
             <button type="button" aria-pressed={effectiveMode === "general"} disabled={running || !generalAvailable} onClick={() => select("general")}>Course + general AI</button>
           </div>
-          <p>{statusChecking ? "Checking general AI availability. Course search still works." : generalAvailable ? effectiveMode === "general" ? "Course sources first. If none match, only your current question is sent to Groq (not course verified). Don't include private information." : "Need help beyond your course? Choose general AI to allow your current question to be sent to Groq, or search your course first and choose it for one question." : "General AI is currently unavailable. Course search and your private sources still work."}</p>
+          <p>{statusChecking ? "Checking general AI availability. Choose Course sources if you want to search immediately." : generalAvailable ? effectiveMode === "general" ? "General AI ready. Course sources come first; general explanations fill gaps and are clearly marked not course verified." : "Need help beyond your course? Choose general AI to allow your current question to be sent to Groq, or search your course first and choose it for one question." : "General AI is currently unavailable. Course search and your private sources still work."}</p>
           {!statusChecking && (!generalAvailable || statusUnavailable) && <button type="button" className="link" onClick={() => void checkStatus()}>Check general AI availability</button>}
         </div>
       )}
@@ -671,6 +678,13 @@ export function Chat({
           setDraft([existing.trimEnd(), text].filter(Boolean).join(" ").slice(0, 2000));
           field.current?.focus();
         }} />
+      <p id={disclosureId} className="composer-source-help composer-send-disclosure" aria-live="polite">
+        {privateSubject ? "Private notes only. Your question and notes stay in CORTEX."
+          : waitingForGeneral ? "Preparing general AI. You can choose Course sources to send now."
+          : effectiveMode === "general" ? "By sending, you allow this question only to go to Groq if course sources don’t match. General answers aren’t course verified. Don’t include private information."
+          : effectiveMode === "local" ? "Course-only search. No external AI receives this question."
+          : "By sending, you allow your question and relevant approved course context to go to the configured AI providers."}
+      </p>
         <div className="composer-actions">
           <div className="composer-context"><BookOpen size={15}/><span>{privateSubject?"Private sources":effectiveMode === "general" ? "Course + general AI" : "Course sources"}</span></div>
           <Link href="/live#documents" aria-label="Open private notes library" className="composer-library-link" title="Upload or search private PDFs in the notes library" onClick={close}><StudyArt kind="document"/><span>PDFs</span></Link>
@@ -698,8 +712,10 @@ export function Chat({
           ) : (
             <button
               className="send"
-              disabled={!draft.trim() || loading || historyNeedsRefresh}
+              disabled={!draft.trim() || loading || historyNeedsRefresh || waitingForGeneral}
               aria-label="Send question"
+              aria-describedby={disclosureId}
+              title={effectiveMode === "general" ? "Send to course search, with general AI when needed" : "Send locally"}
             >
               <ArrowUp size={20} />
             </button>
