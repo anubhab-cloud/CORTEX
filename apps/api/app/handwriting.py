@@ -2,6 +2,7 @@
 
 import base64
 import json
+import logging
 import re
 from collections import deque
 from pathlib import Path
@@ -13,6 +14,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .auth import Input, User
@@ -23,6 +25,7 @@ SPACE = "https://carminezacc-eruku.hf.space"
 API = "/call/generate_handwriting"
 STYLE = Path(__file__).parent / "assets" / "eruku-style.png"
 MAX_IMAGE = 512_000
+logger = logging.getLogger(__name__)
 attempts: deque[tuple[float, UUID]] = deque()
 guard = Lock()
 slots = Semaphore(1)
@@ -62,7 +65,7 @@ def bounded_response(client: httpx.Client, path: str) -> bytes:
     with client.stream("GET", path) as response:
         response.raise_for_status()
         kind = response.headers.get("content-type", "").split(";")[0]
-        if kind not in {"image/png", "image/jpeg"}:
+        if kind not in {"image/png", "image/jpeg", "image/webp"}:
             raise ValueError("Non-image response")
         for chunk in response.iter_bytes():
             data.extend(chunk)
@@ -72,96 +75,190 @@ def bounded_response(client: httpx.Client, path: str) -> bytes:
         return bytes(data)
     if kind == "image/jpeg" and data.startswith(b"\xff\xd8\xff"):
         return bytes(data)
+    if kind == "image/webp" and data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return bytes(data)
     raise ValueError("Invalid image format")
+
+
+def file_path(value: object) -> str:
+    # Accept only bounded provider-owned temporary paths; never use any
+    # arbitrary URL or path supplied by the Space to fetch a resource.
+    if (
+        not isinstance(value, str)
+        or len(value) > 1024
+        or not value.startswith("/tmp/gradio/")
+        or ".." in value
+        or not re.fullmatch(r"/tmp/gradio/[a-zA-Z0-9_./-]+", value)
+    ):
+        raise ValueError("Untrusted temporary file path")
+    return value
 
 
 def safe_image_url(value: object) -> str:
     if not isinstance(value, dict):
         raise TypeError("Missing generated image")
     url = value.get("url")
+    if url is None or url == "":
+        return SPACE + "/file=" + file_path(value.get("path"))
     if not isinstance(url, str) or len(url) > 2048:
         raise ValueError("Missing file URL")
+    # Gradio 4 can provide absolute or origin-relative URLs. Never follow
+    # redirects or send the credential to another host.
+    if url.startswith(("/file=", "/gradio_api/file=")):
+        url = SPACE + url
     parsed = urlsplit(url)
     if (
         parsed.scheme != "https"
         or parsed.netloc != urlsplit(SPACE).netloc
-        or not parsed.path.startswith(
-            ("/file=/tmp/gradio/", "/gradio_api/file=/tmp/gradio/")
-        )
-        or ".." in parsed.path
-        or "%" in parsed.path
         or parsed.query
         or parsed.fragment
     ):
         raise ValueError("Untrusted generated image URL")
-    return url
+    for prefix in ("/file=", "/gradio_api/file="):
+        if parsed.path.startswith(prefix):
+            file_path(parsed.path[len(prefix) :])
+            return url
+    raise ValueError("Untrusted generated image URL")
+
+
+class ProviderFailure(Exception):
+    def __init__(self, stage: str, category: str, status: int | None = None) -> None:
+        super().__init__("Handwriting provider request failed")
+        self.stage = stage
+        self.category = category
+        self.status = status
+
+
+def provider_category(payload: object) -> str:
+    # Classification is intentionally lossy: upstream status text can echo
+    # submitted content. Neither that string nor the raw payload is logged.
+    raw = str(payload)[:4000].casefold()
+    if any(key in raw for key in ("quota", "rate limit", "too many requests")):
+        return "quota"
+    if any(key in raw for key in ("unauthorized", "authentication", "invalid token")):
+        return "authentication"
+    if any(key in raw for key in ("gpu unavailable", "no gpu", "gpu is not available")):
+        return "gpu_unavailable"
+    return "provider_error"
+
+
+def queue_payload(events: httpx.Response, deadline: float) -> object:
+    event = ""
+    lines: list[str] = []
+    total = 0
+
+    def finish() -> object:
+        payload = "\n".join(lines)
+        if event == "error":
+            raise ProviderFailure("queue", provider_category(payload))
+        if event == "complete":
+            return json.loads(payload)
+        return None
+
+    for line in events.iter_lines():
+        total += len(line) + 1
+        if monotonic() > deadline or total > 64_000:
+            raise ProviderFailure("queue", "timeout_or_size_limit")
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            lines.append(line[5:].lstrip())
+        elif not line:
+            if event in {"complete", "error"}:
+                return finish()
+            event = ""
+            lines = []
+    if event in {"complete", "error"}:
+        return finish()
+    raise ProviderFailure("queue", "incomplete_event_stream")
 
 
 def render(cfg: Settings, text: str) -> HandwritingPreview:
     if cfg.hf_token is None:
-        raise ValueError("Missing token")
-    headers = {"Authorization": "Bearer " + cfg.hf_token.get_secret_value()}
-    # No private style files or historical chat content; only a fixed synthetic
-    # reference and the exact explicitly submitted line leave the application.
-    with httpx.Client(
-        base_url=SPACE, headers=headers, timeout=15, follow_redirects=False
-    ) as client:
-        response = client.post(
-            "/upload",
-            files={"files": ("eruku-style.png", STYLE.read_bytes(), "image/png")},
+        raise ProviderFailure("configuration", "missing_token")
+    # Hugging Face's proxy uses this header for ZeroGPU allocation and strips
+    # it before Space code. Do not forward a general Authorization credential
+    # to the public Space itself.
+    headers = {"X-HF-Authorization": "Bearer " + cfg.hf_token.get_secret_value()}
+    stage = "upload"
+    try:
+        # Only a fixed synthetic reference and the explicitly submitted line
+        # leave the app; no private style files or historical chat content.
+        with httpx.Client(
+            base_url=SPACE, headers=headers, timeout=15, follow_redirects=False
+        ) as client:
+            response = client.post(
+                "/upload",
+                files={"files": ("eruku-style.png", STYLE.read_bytes(), "image/png")},
+            )
+            response.raise_for_status()
+            paths = response.json()
+            if not isinstance(paths, list) or len(paths) != 1:
+                raise ValueError("Invalid upload response")
+            item = paths[0]
+            path = file_path(item.get("path") if isinstance(item, dict) else item)
+            stage = "submit"
+            response = client.post(
+                API,
+                json={
+                    "data": [
+                        {
+                            "path": path,
+                            "orig_name": "eruku-style.png",
+                            "mime_type": "image/png",
+                            "meta": {"_type": "gradio.FileData"},
+                        },
+                        "Practice makes progress",
+                        text,
+                    ]
+                },
+            )
+            response.raise_for_status()
+            event_id = response.json().get("event_id")
+            if not isinstance(event_id, str) or not re.fullmatch(
+                r"[A-Za-z0-9_-]{1,100}", event_id
+            ):
+                raise ValueError("Invalid event ID")
+            stage = "queue"
+            deadline = monotonic() + 65
+            with client.stream("GET", f"{API}/{event_id}", timeout=65) as events:
+                events.raise_for_status()
+                payload = queue_payload(events, deadline)
+            if not isinstance(payload, list) or len(payload) != 2:
+                raise ValueError("Invalid Gradio result")
+            if not payload[0]:
+                raise ProviderFailure("queue", provider_category(payload[1]))
+            stage = "image"
+            data = bounded_response(client, safe_image_url(payload[0]))
+    except ProviderFailure:
+        raise
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        category = (
+            "quota"
+            if status == 429
+            else "authentication"
+            if status == 401
+            else "access_denied"
+            if status == 403
+            else "upstream_http"
         )
-        response.raise_for_status()
-        paths = response.json()
-        if (
-            not isinstance(paths, list)
-            or len(paths) != 1
-            or not isinstance(paths[0], str)
-        ):
-            raise ValueError("Invalid upload response")
-        path = paths[0]
-        if not path.startswith("/tmp/") or len(path) > 1024 or ".." in path:
-            raise ValueError("Invalid reference path")
-        response = client.post(
-            API,
-            json={
-                "data": [
-                    {
-                        "path": path,
-                        "orig_name": "eruku-style.png",
-                        "meta": {"_type": "gradio.FileData"},
-                    },
-                    "Practice makes progress",
-                    text,
-                ]
-            },
-        )
-        response.raise_for_status()
-        event_id = response.json().get("event_id")
-        if not isinstance(event_id, str) or not re.fullmatch(
-            r"[A-Za-z0-9_-]{1,100}", event_id
-        ):
-            raise ValueError("Invalid event ID")
-        deadline = monotonic() + 65
-        event = ""
-        payload: object = None
-        total = 0
-        with client.stream("GET", f"{API}/{event_id}", timeout=65) as events:
-            events.raise_for_status()
-            for line in events.iter_lines():
-                total += len(line)
-                if monotonic() > deadline or total > 64_000:
-                    raise TimeoutError("Handwriting queue timeout")
-                if line.startswith("event:"):
-                    event = line[6:].strip()
-                    if event == "error":
-                        raise ValueError("Space generation failed")
-                elif line.startswith("data:") and event == "complete":
-                    payload = json.loads(line[5:].strip())
-                    break
-        if not isinstance(payload, list) or len(payload) != 2 or not payload[0]:
-            raise ValueError("No generated image")
-        data = bounded_response(client, safe_image_url(payload[0]))
-    mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
+        raise ProviderFailure(stage, category, status) from None
+    except (TimeoutError, httpx.TimeoutException):
+        raise ProviderFailure(stage, "timeout") from None
+    except httpx.RequestError:
+        raise ProviderFailure(stage, "network") from None
+    except (ValueError, TypeError, KeyError):
+        raise ProviderFailure(stage, "invalid_response") from None
+    except OSError:
+        raise ProviderFailure(stage, "local_io") from None
+    mime = (
+        "image/png"
+        if data.startswith(b"\x89PNG")
+        else "image/webp"
+        if data.startswith(b"RIFF")
+        else "image/jpeg"
+    )
     return HandwritingPreview(
         image_data_url=f"data:{mime};base64," + base64.b64encode(data).decode("ascii"),
         text=text,
@@ -173,8 +270,10 @@ def status(request: Request, user: User) -> HandwritingStatus:
     return HandwritingStatus(ready=ready(request.app.state.settings))
 
 
-@router.post("/preview")
-def preview(payload: PreviewInput, request: Request, user: User) -> HandwritingPreview:
+@router.post("/preview", response_model=HandwritingPreview)
+def preview(
+    payload: PreviewInput, request: Request, user: User
+) -> HandwritingPreview | JSONResponse:
     cfg: Settings = request.app.state.settings
     if not ready(cfg):
         raise HTTPException(503, "Handwriting trial not configured")
@@ -191,7 +290,29 @@ def preview(payload: PreviewInput, request: Request, user: User) -> HandwritingP
         attempts.append((now, user.id))
     try:
         return render(cfg, payload.text)
+    except ProviderFailure as exc:
+        # Only controlled values are logged. Never log user text, URLs, the
+        # token, Gradio status messages, response bodies, or the exception.
+        logger.warning(
+            "handwriting_provider_failure stage=%s category=%s status=%s",
+            exc.stage,
+            exc.category,
+            exc.status,
+        )
+        # The generic app HTTPException handler intentionally suppresses
+        # exception details. Return only the controlled stage/category here.
+        status = 429 if exc.category == "quota" else 502
+        return JSONResponse(
+            {
+                "code": f"http_{status}",
+                "message": f"Trial unavailable ({exc.stage}: {exc.category}); use printable notes instead",
+                "request_id": request.state.id,
+            },
+            status_code=status,
+            headers={"Retry-After": "60"} if status == 429 else None,
+        )
     except Exception:  # noqa: BLE001 - redact hosted Space details/credentials
+        logger.warning("handwriting_provider_failure stage=unknown category=unexpected")
         raise HTTPException(
             502, "Trial unavailable; use printable notes instead"
         ) from None
