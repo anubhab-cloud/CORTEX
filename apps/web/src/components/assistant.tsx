@@ -230,7 +230,8 @@ const Chat = dynamic(() => import("./chat").then((m) => m.Chat), {
 });
 export function Conversation({
   embedded = false,
-}: { embedded?: boolean } = {}) {
+  popup = false,
+}: { embedded?: boolean; popup?: boolean } = {}) {
   const s = useContext(Session);
   const path = usePathname();
   if (
@@ -251,6 +252,7 @@ export function Conversation({
     <Chat
       {...s}
       embedded={embedded}
+      popup={popup}
       close={() => {
         if (s.open) s.toggle();
       }}

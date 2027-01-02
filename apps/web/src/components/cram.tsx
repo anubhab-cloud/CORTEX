@@ -5,7 +5,7 @@ import { NightExam } from "./night-exam";
 import { VisualImport, type ScanSuggestion } from "./handwriting-tools";
 import "./cram.css";
 import { api, ApiError, message, type Models } from "@/lib/api";
-import { importPDF } from "@/lib/pdf-import";
+import { ImageOnlyPdfError, importPDF } from "@/lib/pdf-import";
 import { useStudent } from "./student";
 
 type Subject = Models["PersonalSubject"];
@@ -320,6 +320,23 @@ function SubjectWorkspace({
               const failed: File[] = [];
               const warnings: string[] = [];
               const scans: ScanSuggestion[] = [];
+              function prepareScan(file: File, pages: number[]) {
+                const years = [
+                  ...new Set(file.name.match(/(?:19|20)\d{2}/g) ?? []),
+                ];
+                // OCR has an explicit four-page selection limit. Retain every
+                // original page number in a separate selectable batch.
+                for (let start = 0; start < pages.length; start += 4) {
+                  scans.push({
+                    file,
+                    pages: pages.slice(start, start + 4),
+                    kind:
+                      kind === "faculty" || kind === "pyq" ? kind : "theory",
+                    year:
+                      year ?? (years.length === 1 ? Number(years[0]) : null),
+                  });
+                }
+              }
               setUploadWarnings([]);
               if (!files.length && !chosen)
                 throw new ApiError(422, "Upload or choose a PDF.");
@@ -333,26 +350,7 @@ function SubjectWorkspace({
                     warnings.push(
                       `${file.name}: pages ${result.emptyPages.join(", ")} have no text. Prepare them in the recognition panel below.`,
                     );
-                    const years = [
-                      ...new Set(file.name.match(/(?:19|20)\d{2}/g) ?? []),
-                    ];
-                    for (
-                      let start = 0;
-                      start < result.emptyPages.length;
-                      start += 4
-                    ) {
-                      scans.push({
-                        file,
-                        pages: result.emptyPages.slice(start, start + 4),
-                        kind:
-                          kind === "faculty" || kind === "pyq"
-                            ? kind
-                            : "theory",
-                        year:
-                          year ??
-                          (years.length === 1 ? Number(years[0]) : null),
-                      });
-                    }
+                    prepareScan(file, result.emptyPages);
                   }
                   setDocuments((items) => [...items, saved]);
                   try {
@@ -372,8 +370,15 @@ function SubjectWorkspace({
                     );
                   }
                 } catch (error) {
-                  errors.push(file.name + ": " + message(error));
-                  failed.push(file);
+                  if (error instanceof ImageOnlyPdfError) {
+                    warnings.push(
+                      `${file.name}: all ${error.pages.length} pages are image-only. No text was saved. Prepare a batch below, then confirm consent to recognize it.`,
+                    );
+                    prepareScan(file, error.pages);
+                  } else {
+                    errors.push(file.name + ": " + message(error));
+                    failed.push(file);
+                  }
                 }
               }
               if (chosen) {
@@ -403,7 +408,21 @@ function SubjectWorkspace({
               setPendingFiles(failed);
               setUploadProgress("");
               setUploadWarnings(warnings);
-              setScanSuggestions(scans);
+              // Do not discard unprocessed scan batches when another upload
+              // happens. De-duplicate a retry of the same in-memory file.
+              setScanSuggestions((previous) => [
+                ...previous.filter(
+                  (item) =>
+                    !scans.some(
+                      (scan) =>
+                        scan.file === item.file &&
+                        scan.kind === item.kind &&
+                        scan.year === item.year &&
+                        scan.pages.join(",") === item.pages.join(","),
+                    ),
+                ),
+                ...scans,
+              ]);
               if (added.length)
                 setNotice(
                   added.length +

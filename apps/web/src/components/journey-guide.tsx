@@ -17,6 +17,7 @@ import {
   SpeechRepliesControl,
 } from "./read-aloud";
 import "./journey-guide.css";
+import { privateWorkspaceRequest, workspaceHelp } from "../lib/workspace-help";
 
 type Stage =
   | "guest"
@@ -329,6 +330,8 @@ function respond(
       text: "I'm here to help you navigate. Ask where to upload notes, how to plan revision, how to join a room, or type a course question and I'll prepare it for Study assistant.",
     };
   }
+  const privateRequest = privateWorkspaceRequest(question);
+  if (privateRequest) return privateRequest;
   if (
     study &&
     /\b(my progress|track progress|topics completed|completed topics|how much (?:have i|did i)|how many topics|study progress)\b/.test(
@@ -367,30 +370,8 @@ function respond(
       text: "Open Exam prep to review your saved practice results. Your exact exam marks aren't available in this guide, so I won't invent them.",
       link: ["Open exam prep", "/exam"],
     };
-  // Explicit academic tutoring requests take precedence over product keywords.
-  // A product question must include navigation/tool language. Unknown questions
-  // are carried forward, never answered with an irrelevant canned route hint.
-  if (
-    /^(explain|compare|solve|define|derive|prove|summari[sz]e|calculate|teach me|answer)\b/i.test(
-      q,
-    ) &&
-    !/\b(how (?:to|i|does)|feature|cortex|workspace)\b/.test(q)
-  )
-    return handoff(question);
-  const feature =
-    /\b(upload|scan|extract|read)\b.*\b(pdf|notes?|handwriting|diagram|documents?)\b/.test(
-      q,
-    )
-      ? featureHelp[1]
-      : featureHelp.find((item) => item.match.test(q));
-  if (
-    feature &&
-    (isNavigation(q) ||
-      /^(?:exam prep|study rooms|ai laboratory|knowledge map|live studio|settings|learn|lessons|assistant)$/i.test(
-        q.trim(),
-      ))
-  )
-    return { text: feature.text, link: [feature.label, feature.path] };
+  const guidance = workspaceHelp(question);
+  if (guidance) return guidance;
   if (
     /\b(how do i continue|what happens next|how does this work|help me navigate|where am i)\b/.test(
       q,
@@ -613,7 +594,7 @@ function GuidePanel({
           )}
           {choosing ? null : academic ? (
             <div className="guide-study-body">
-              <Conversation embedded />
+              <Conversation embedded popup />
             </div>
           ) : (
             <>

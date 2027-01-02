@@ -49,12 +49,13 @@ export function paper(lines: string[], extraBytes = 0) {
 
 // Three distinct scan pages, each backed by a real uncompressed RGB image
 // (not appended padding). Enough bytes to exceed the former 2 MB ceiling.
-export function scannedBook() {
+export function scannedBook(pageCount = 3) {
+  const kids = Array.from({ length: pageCount }, (_, i) => `${3 + i * 3} 0 R`);
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R 6 0 R 9 0 R] /Count 3 >>",
+    `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pageCount} >>`,
   ];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < pageCount; i++) {
     const n = i * 3 + 3;
     const image = Buffer.alloc(400 * 650 * 3, 255);
     // Different lines per page, like a high-contrast page of notes.

@@ -118,6 +118,15 @@ test("signed-in Lowkey navigation and course-question handoff preserve editable 
   await expect(
     panel.getByRole("link", { name: "Open notes and exam tools" }),
   ).toHaveAttribute("href", "/exam");
+  await ask("BFS कहाँ कैसे करता है");
+  await expect(panel).toContainText("frontier and result");
+  await expect(panel.getByRole("link", { name: "Open search laboratory" })).toHaveAttribute("href", "/lab");
+  await ask("How do I print my answer?");
+  await expect(panel).toContainText("handwriting font");
+  await expect(panel.getByRole("link", { name: "Open revision and print tools" })).toHaveAttribute("href", "/exam#last-day");
+  await ask("How do I join a study room?");
+  await expect(panel).toContainText("invitation ticket");
+  await expect(panel.getByRole("link", { name: "Open study rooms" })).toHaveAttribute("href", "/rooms");
   await ask("Where should I start?");
   await expect(panel).toContainText("your next incomplete course topic");
   await expect(

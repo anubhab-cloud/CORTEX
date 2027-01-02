@@ -323,9 +323,7 @@ body:has(.topicControls) .journey-guide[data-stage="workspace"] {
   min-width: 0;
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
   padding: 6px 12px 12px;
 }
 .guide-study-body .conversation { min-height: 100%; width:100%; max-width:none; gap:5px; }
@@ -336,7 +334,41 @@ body:has(.topicControls) .journey-guide[data-stage="workspace"] {
 .guide-study-body .idea-list .idea { min-height:48px; gap:5px; padding:6px 8px; margin:0; }
 .guide-study-body .idea-art { display:none; }
 .guide-study-body .idea-list .idea-copy strong { font-size:12px; }
-.guide-study-body .composer { position:sticky; bottom:0; z-index:2; margin-top:auto; }
+/* The popup's transcript and composer occupy separate, non-overlapping rows.
+   The outer panel/head/mode never scroll, including when dictation expands. */
+.journey-guide[data-stage="workspace"] .guide-panel--academic:has(.conversation--popup),
+.journey-guide[data-stage="workspace"] .guide-panel--academic:has(.browser-dictation[data-phase]:not([data-phase="idle"])) { overflow:hidden; }
+.guide-study-body .conversation--popup { height:100%; min-height:0; margin:0; }
+.guide-study-body .chat-popup-transcript {
+  display:flex; flex-direction:column; gap:7px; min-width:0; min-height:0;
+  flex:1 1 0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  padding:3px 7px 9px 3px;
+}
+.guide-study-body .chat-popup-transcript > * { min-width:0; flex-shrink:0; }
+.guide-study-body .chat-popup-transcript:focus-visible { outline:2px solid var(--study-lime); outline-offset:-2px; }
+.guide-study-body .chat-popup-composer {
+  flex:0 0 auto; min-width:0; max-height:calc(100% - 90px);
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  padding:3px 4px 4px;
+}
+.guide-study-body .chat-popup-composer .composer { position:static; margin:0; }
+.guide-study-body .chat-popup-transcript .composer-footnote { flex-wrap:wrap; }
+/* On the floating surface, idle dictation is a compact microphone beside the draft.
+   Consent, status, and active capture remain readable and occupy their own rows. */
+.guide-study-body .chat-popup-composer .composer:has(>.browser-dictation[data-phase="idle"]:not(:has(.dictation-consent))) {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start; gap:4px;
+}
+.guide-study-body .chat-popup-composer .composer:has(>.browser-dictation[data-phase="idle"]:not(:has(.dictation-consent))) > * { grid-column:1/-1; }
+.guide-study-body .chat-popup-composer .composer:has(>.browser-dictation[data-phase="idle"]:not(:has(.dictation-consent))) > textarea { grid-column:1; min-height:48px; }
+.guide-study-body .chat-popup-composer .browser-dictation[data-phase="idle"]:not(:has(.dictation-consent)) { display:contents; }
+.guide-study-body .chat-popup-composer .browser-dictation[data-phase="idle"]:not(:has(.dictation-consent)) .dictation-start { grid-column:2; width:44px; min-height:44px; padding:0; justify-content:center; }
+.guide-study-body .chat-popup-composer .browser-dictation[data-phase="idle"]:not(:has(.dictation-consent)) .dictation-start-copy { display:none; }
+.guide-study-body .chat-popup-composer .browser-dictation[data-phase="idle"]:not(:has(.dictation-consent)) .dictation-status { grid-column:1/-1; margin:0; }
+
+.guide-study-body .chat-popup-transcript > .composer-source-help,
+.guide-study-body .chat-popup-transcript > .composer-source-help a { color:var(--study-cream); }
+.guide-study-body .chat-popup-transcript > .speech-reply-controls { align-self:flex-start; }
+
 .guide-study-body .chatBar { padding:4px 0 6px; }
 .guide-study-body .chat-heading-mark { display:none; }
 @media(max-width:500px) {

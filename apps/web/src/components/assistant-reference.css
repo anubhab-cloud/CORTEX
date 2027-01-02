@@ -261,11 +261,11 @@
   border-left:4px solid #933b2d;
 }
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation .chat-alert[role="status"] { color:var(--study-ink); background:var(--study-yellow); border-left-color:var(--study-ink); }
-:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation>details:not(.chat-history) {
+:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(.conversation,.chat-popup-transcript)>details:not(.chat-history) {
   border-color:#829c88;
   color:var(--study-cream);
 }
-:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation>details:not(.chat-history) .field {
+:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(.conversation,.chat-popup-transcript)>details:not(.chat-history) .field {
   background:var(--study-cream);
   border:1.5px solid var(--study-ink);
   color:var(--study-ink);
@@ -329,8 +329,8 @@
 }
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation>.composer-source-help a,
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .composer-footnote .voice-studio-link { color:var(--study-lime); }
-:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation>.speech-reply-controls button { min-height:36px; border:1px solid #809a83; border-radius:999px; padding-inline:10px; }
-:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) .conversation>.speech-reply-controls button[aria-pressed="true"] { background:var(--study-lime); color:var(--study-ink); }
+:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(.conversation,.chat-popup-transcript)>.speech-reply-controls button { min-height:36px; border:1px solid #809a83; border-radius:999px; padding-inline:10px; }
+:is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(.conversation,.chat-popup-transcript)>.speech-reply-controls button[aria-pressed="true"] { background:var(--study-lime); color:var(--study-ink); }
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(button,a,input,select,summary):focus-visible { outline:3px solid var(--study-yellow); outline-offset:3px; }
 :is(.assistant-page,.dock,.journey-guide[data-stage="workspace"] .guide-panel) :is(.assistant-page-header,.assistant-visual-mobile,.visual-starter,.chatBar,.chat-history[open],.idea,.response,.streaming-response,.composer,.guide-head,.guide-mode-tabs,.guide-reply,.guide-input) :is(button,a,input,select,summary):focus-visible { outline-color:#507c43; }
 

@@ -29,6 +29,7 @@ import "./chat.css";
 
 interface Props {
   embedded?: boolean;
+  popup?: boolean;
   draft: string;
   setDraft: (value: string) => void;
   language: string;
@@ -45,6 +46,7 @@ const suggestions: { prompt: string; art: StudyArtKind; kind: string }[] = [
 ];
 export function Chat({
   embedded = false,
+  popup = false,
   draft,
   setDraft,
   language,
@@ -102,11 +104,23 @@ export function Chat({
     stopping = useRef(false);
   const inspection = useRef(0);
   const activeQuestion = useRef<HTMLParagraphElement>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Move to the question once, not to the composer when a long answer arrives
     // or when the reader requests earlier messages.
-    if (pending) activeQuestion.current?.scrollIntoView({ block: "nearest" });
-  }, [pending]);
+    if (!pending || !activeQuestion.current) return;
+    const transcript = transcriptRef.current;
+    if (!popup || !transcript) {
+      activeQuestion.current.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const question = activeQuestion.current.getBoundingClientRect();
+    const region = transcript.getBoundingClientRect();
+    if (question.bottom > region.bottom)
+      transcript.scrollTop += question.bottom - region.bottom;
+    else if (question.top < region.top)
+      transcript.scrollTop += question.top - region.top;
+  }, [pending, popup]);
   const revision = useRef(0);
   const topicId =
     typeof window === "undefined"
@@ -389,8 +403,8 @@ export function Chat({
   // route is ready. Choosing course-only or a private subject overrides it.
   const effectiveMode = privateSubject ? "local" : mode === "auto" || mode === "general" ? (generalAvailable ? "general" : "local") : available ? mode : "local";
   const waitingForGeneral = assistantSurface && !privateSubject && mode === "auto" && statusChecking;
-  return (
-    <div className="conversation">
+  const transcript = (
+    <>
       <div className="chatBar">
         <span><span className="chat-heading-mark"><CortexMark size={26}/></span><span className="chat-heading-copy"><b>Study assistant</b><small>Ask, explore, and verify your sources.</small></span></span>
         <button
@@ -630,6 +644,10 @@ export function Chat({
         <p className="chat-provider-note">{privateSubject ? "Private-subject questions use your own matched passages only; external AI is not used." : generalAvailable ? "General AI uses approved course sources first, then Groq when sources are missing. General answers are not course verified." : available ? "Choose AI only if you consent to sending the described course context to the configured providers, including independent review when enabled." : "AI providers are not configured. Local course search and study tools remain available."}</p>
         {error && effectiveMode !== "local" && <button className="link" type="button" onClick={() => {select("local"); fail(""); notify("Local search selected. Review your draft and send again."); field.current?.focus();}}>Switch to local search</button>}
       </details>
+    </>
+  );
+  const composer = (
+    <>
       <form
         className="composer"
         onSubmit={(e) => {
@@ -657,6 +675,7 @@ export function Chat({
         )}
         <PromptTextarea
           field={field}
+          maxHeight={popup ? 100 : undefined}
           value={draft}
           maxLength={2000}
           onChange={(e) => setDraft(e.target.value)}
@@ -722,8 +741,25 @@ export function Chat({
           )}
         </div>
       </form>
+    </>
+  );
+  const composerHelp = (
+    <>
       <p className="composer-source-help">Upload or search PDFs in the <Link href="/live#documents" onClick={close}>notes library</Link>. To use them as assistant sources, add them to a <Link href="/exam" onClick={close}>private subject</Link> first.</p>
       <div className="composer-footnote"><span>Enter to send · Shift+Enter for a new line</span><Link className="voice-studio-link" href="/live" onClick={close}>Voice studio <Mic size={12} aria-hidden="true"/></Link><span>{draft.length}/2000 <ChevronRight size={12} aria-hidden="true"/></span></div>
+    </>
+  );
+  return (
+    <div className={popup ? "conversation conversation--popup" : "conversation"}>
+      {popup ? (
+        <>
+          <div className="chat-popup-transcript" ref={transcriptRef} role="region" aria-label="Study conversation" tabIndex={0}>
+            {transcript}
+            {composerHelp}
+          </div>
+          <div className="chat-popup-composer">{composer}</div>
+        </>
+      ) : <>{transcript}{composer}{composerHelp}</>}
     </div>
   );
 }

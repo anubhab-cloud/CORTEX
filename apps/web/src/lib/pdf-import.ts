@@ -12,6 +12,17 @@ export type ImportedPDF = {
   emptyPages: number[];
 };
 
+// Keep the actual page numbers so a fully scanned PDF can be handed to the
+// consent-gated scan panel without forcing the student to choose it again.
+export class ImageOnlyPdfError extends ApiError {
+  constructor(public pages: number[]) {
+    super(
+      422,
+      "This PDF is scanned or image-only. Use Scan handwritten notes / diagrams to recognize it.",
+    );
+  }
+}
+
 async function extractInBrowser(file: File, progress: Progress) {
   progress("Reading PDF in your browser…");
   const pdfjs = await import("pdfjs-dist");
@@ -79,11 +90,7 @@ async function extractInBrowser(file: File, progress: Progress) {
       })(),
       timeout,
     ]);
-    if (!pages.some(Boolean))
-      throw new ApiError(
-        422,
-        "This PDF is scanned or image-only. Use Scan handwritten notes / diagrams to recognize it.",
-      );
+    if (!pages.some(Boolean)) throw new ImageOnlyPdfError(emptyPages);
     const payload = { name: file.name.slice(0, 100), text: pages.join("\f") };
     if (
       new TextEncoder().encode(JSON.stringify(payload)).byteLength >

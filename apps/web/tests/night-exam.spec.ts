@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { paper } from "./pdf-fixture";
+import { paper, scannedBook } from "./pdf-fixture";
 
 test("One-night workspace handles a partial batch, faculty evidence, answers, and printing", async ({
   page,
@@ -352,6 +352,38 @@ test("One-night workspace handles a partial batch, faculty evidence, answers, an
   await expect(
     page.getByText("Selected: Mixed.pdf", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: /I consent to sending/ }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Extract text for review" }),
+  ).toBeDisabled();
+
+  // A real image-only five-page PDF (over 2 MB) has no selectable text.
+  // It must open the same scan handoff as a mixed PDF, without a provider call
+  // or saving an empty document, and previous batches must remain available.
+  await page.getByLabel("Upload PDF", { exact: true }).setInputFiles({
+    name: "All scanned.pdf",
+    mimeType: "application/pdf",
+    buffer: scannedBook(5),
+  });
+  await page.getByRole("button", { name: "Add source", exact: true }).click();
+  await expect(
+    page.getByText(
+      /All scanned.pdf: all 5 pages are image-only. No text was saved/,
+    ),
+  ).toBeVisible();
+  const prepareAll = page.getByRole("button", {
+    name: "Prepare All scanned.pdf · pages 1, 2, 3, 4",
+  });
+  await expect(prepareAll).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Prepare All scanned.pdf · pages 5" }),
+  ).toBeVisible();
+  await expect(prepare).toBeVisible();
+  expect(docs.some((doc) => doc.name === "All scanned.pdf")).toBeFalsy();
+  await prepareAll.click();
+  await expect(page.getByPlaceholder("e.g. 2, 5")).toHaveValue("1, 2, 3, 4");
   await expect(
     page.getByRole("checkbox", { name: /I consent to sending/ }),
   ).not.toBeChecked();
