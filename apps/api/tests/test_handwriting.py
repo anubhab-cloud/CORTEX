@@ -67,7 +67,7 @@ def test_space_contract(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 def test_untrusted_result_urls(url: str) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(handwriting.ProviderFailure):
         handwriting.safe_image_url({"url": url})
 
 
@@ -84,12 +84,21 @@ def test_filedata_path_and_relative_url() -> None:
     assert handwriting.safe_image_url(
         {"url": "/file=/tmp/gradio/a/image%20result.webp"}
     ) == (handwriting.SPACE + "/file=/tmp/gradio/a/image%20result.webp")
-    with pytest.raises(ValueError):
+    with pytest.raises(handwriting.ProviderFailure) as failure:
         handwriting.safe_image_url({"path": "/tmp/gradio/../../secrets"})
-    with pytest.raises(ValueError):
-        handwriting.safe_image_url(
-            {"path": "/tmp/gradio/a/result.png", "url": "https://evil.test"}
-        )
+    assert failure.value.category == "unsafe_path_chars"
+    assert handwriting.safe_image_url(
+        {"path": "/tmp/gradio/a/result.png", "url": "https://evil.test/token"}
+    ) == (handwriting.SPACE + "/file=/tmp/gradio/a/result.png")
+    with pytest.raises(handwriting.ProviderFailure) as failure:
+        handwriting.safe_image_url({"path": "/etc/passwd", "url": URL})
+    assert failure.value.category == "unsupported_non_gradio_path"
+    with pytest.raises(handwriting.ProviderFailure) as failure:
+        handwriting.safe_image_url({"path": None, "url": URL})
+    assert failure.value.category == "missing_filedata_path"
+    with pytest.raises(handwriting.ProviderFailure) as failure:
+        handwriting.safe_image_url({"path": "/tmp/gradio/x/file%2Fsecret", "url": URL})
+    assert failure.value.category == "unsafe_path_chars"
 
 
 @pytest.mark.parametrize(
@@ -145,6 +154,8 @@ def test_space_webp_filedata_result(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def handler(req: httpx.Request) -> httpx.Response:
         seen.append(req.url.path)
+        assert req.url.scheme == "https"
+        assert req.url.host == "carminezacc-eruku.hf.space"
         assert req.headers["x-hf-authorization"] == "Bearer fixture"
         assert "authorization" not in req.headers
         if req.url.path == "/upload":
@@ -155,7 +166,7 @@ def test_space_webp_filedata_result(monkeypatch: pytest.MonkeyPatch) -> None:
             return httpx.Response(
                 200,
                 text="event: heartbeat\ndata: null\n\nevent: complete\ndata: "
-                '[{"path":"/tmp/gradio/mock/result.webp"}, "success"]\n\n',
+                '[{"path":"/tmp/gradio/mock/result.webp", "url":"http://evil.test/raw?x=1"}, "success"]\n\n',
             )
         assert req.url.path == "/file=/tmp/gradio/mock/result.webp"
         return httpx.Response(200, content=data, headers={"Content-Type": "image/webp"})

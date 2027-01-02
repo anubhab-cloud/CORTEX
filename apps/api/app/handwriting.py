@@ -108,36 +108,57 @@ def file_path(value: object) -> str:
     return value
 
 
+def output_file_path(value: object) -> str:
+    if not isinstance(value, str) or not value:
+        raise ProviderFailure("image", "missing_filedata_path")
+    if not value.startswith("/tmp/gradio/"):
+        raise ProviderFailure("image", "unsupported_non_gradio_path")
+    try:
+        return file_path(value)
+    except ValueError:
+        raise ProviderFailure("image", "unsafe_path_chars") from None
+
+
 def safe_image_url(value: object) -> str:
     if not isinstance(value, dict):
-        raise TypeError("Missing generated image")
+        raise ProviderFailure("image", "missing_filedata_path")
+    # FileData.path is the cache identifier. Gradio's optional URL may be
+    # constructed from proxy/internal headers and is never authoritative.
+    # Ignore it entirely when a path is supplied. Construct the download
+    # URL on the hard-coded HTTPS origin and never follow redirects.
+    if "path" in value:
+        temp_path = output_file_path(value["path"])
+        return SPACE + "/file=" + quote(temp_path, safe="/")
+
+    # Legacy URL-only response: accept only an exact same-host file URL
+    # and reconstruct its validated cache path on the same fixed origin.
     url = value.get("url")
-    if url is None or url == "":
-        return SPACE + "/file=" + quote(file_path(value.get("path")), safe="/")
     if (
         not isinstance(url, str)
         or len(url) > 2048
         or re.search(r"[\x00-\x20\x7f]", url)
     ):
-        raise ValueError("Missing file URL")
-    # Gradio's proxy can report an http URL even on an HTTPS Space. Accept
-    # only the exact configured host and ALWAYS reconstruct on fixed HTTPS;
-    # this never follows the reported scheme, host, credentials or redirects.
+        raise ProviderFailure("image", "missing_filedata_path")
     if url.startswith(("/file=", "/gradio_api/file=")):
         url = SPACE + url
-    parsed = urlsplit(url)
-    if (
-        parsed.scheme not in {"http", "https"}
-        or parsed.netloc.lower() != urlsplit(SPACE).netloc
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise ValueError("Untrusted generated image URL")
-    for prefix in ("/file=", "/gradio_api/file="):
-        if parsed.path.startswith(prefix):
-            temp_path = file_path(unquote(parsed.path[len(prefix) :], errors="strict"))
-            return SPACE + prefix + quote(temp_path, safe="/")
-    raise ValueError("Untrusted generated image URL")
+    try:
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or parsed.netloc.lower() != urlsplit(SPACE).netloc
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ProviderFailure("image", "missing_filedata_path")
+        for prefix in ("/file=", "/gradio_api/file="):
+            if parsed.path.startswith(prefix):
+                temp_path = output_file_path(
+                    unquote(parsed.path[len(prefix) :], errors="strict")
+                )
+                return SPACE + "/file=" + quote(temp_path, safe="/")
+    except ValueError:
+        raise ProviderFailure("image", "unsafe_path_chars") from None
+    raise ProviderFailure("image", "missing_filedata_path")
 
 
 class ProviderFailure(Exception):
