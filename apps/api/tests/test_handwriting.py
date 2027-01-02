@@ -56,7 +56,9 @@ def test_space_contract(monkeypatch: pytest.MonkeyPatch) -> None:
     "url",
     [
         "https://evil.test/file=/tmp/gradio/result.png",
-        "http://carminezacc-eruku.hf.space/file=/tmp/gradio/result.png",
+        "http://evil.test/file=/tmp/gradio/result.png",
+        "https://user@carminezacc-eruku.hf.space/file=/tmp/gradio/result.png",
+        "https://carminezacc-eruku.hf.space/file=/tmp/gradio/%252e%252e/secret",
         "https://carminezacc-eruku.hf.space/file=/tmp/gradio/../secret",
         "https://carminezacc-eruku.hf.space/file=/tmp/gradio/%2e%2e/secret",
         "//evil.test/file=/tmp/gradio/output.png",
@@ -76,12 +78,63 @@ def test_filedata_path_and_relative_url() -> None:
     assert handwriting.safe_image_url({"url": "/file=/tmp/gradio/a/result.webp"}) == (
         handwriting.SPACE + "/file=/tmp/gradio/a/result.webp"
     )
+    assert handwriting.safe_image_url(
+        {"url": "http://carminezacc-eruku.hf.space/file=/tmp/gradio/a/result.webp"}
+    ) == (handwriting.SPACE + "/file=/tmp/gradio/a/result.webp")
+    assert handwriting.safe_image_url(
+        {"url": "/file=/tmp/gradio/a/image%20result.webp"}
+    ) == (handwriting.SPACE + "/file=/tmp/gradio/a/image%20result.webp")
     with pytest.raises(ValueError):
         handwriting.safe_image_url({"path": "/tmp/gradio/../../secrets"})
     with pytest.raises(ValueError):
         handwriting.safe_image_url(
             {"path": "/tmp/gradio/a/result.png", "url": "https://evil.test"}
         )
+
+
+@pytest.mark.parametrize(
+    "kind", ["application/octet-stream", "Image/PNG; charset=binary", ""]
+)
+def test_bounded_decoder_generic_or_case_insensitive_mime(kind: str) -> None:
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(200, content=PNG, headers={"Content-Type": kind})
+        )
+    ) as client:
+        assert handwriting.bounded_response(client, URL) == PNG
+
+
+@pytest.mark.parametrize(
+    "kind,body,headers,category",
+    [
+        ("text/html", b"<html/>", {}, "unsupported_content_type"),
+        ("application/octet-stream", b"not an image", {}, "invalid_magic"),
+        ("image/jpeg", PNG, {}, "content_type_mismatch"),
+        ("image/png", PNG, {"Content-Length": "1500001"}, "image_size_limit"),
+        (
+            "application/octet-stream",
+            b"x" * (handwriting.MAX_IMAGE + 1),
+            {},
+            "image_size_limit",
+        ),
+    ],
+)
+def test_bounded_decoder_controlled_failures(
+    kind: str, body: bytes, headers: dict[str, str], category: str
+) -> None:
+    with (
+        httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200, content=body, headers={"Content-Type": kind, **headers}
+                )
+            )
+        ) as client,
+        pytest.raises(handwriting.ProviderFailure) as failure,
+    ):
+        handwriting.bounded_response(client, URL)
+    assert failure.value.stage == "image"
+    assert failure.value.category == category
 
 
 def test_space_webp_filedata_result(monkeypatch: pytest.MonkeyPatch) -> None:

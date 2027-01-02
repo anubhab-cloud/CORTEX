@@ -9,7 +9,7 @@ from pathlib import Path
 from threading import Lock, Semaphore
 from time import monotonic
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from uuid import UUID
 
 import httpx
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/handwriting")
 SPACE = "https://carminezacc-eruku.hf.space"
 API = "/call/generate_handwriting"
 STYLE = Path(__file__).parent / "assets" / "eruku-style.png"
-MAX_IMAGE = 512_000
+MAX_IMAGE = 1_500_000
 logger = logging.getLogger(__name__)
 attempts: deque[tuple[float, UUID]] = deque()
 guard = Lock()
@@ -60,24 +60,38 @@ def ready(cfg: Settings) -> bool:
     )
 
 
+def image_mime(data: bytes | bytearray) -> str:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    raise ProviderFailure("image", "invalid_magic")
+
+
 def bounded_response(client: httpx.Client, path: str) -> bytes:
     data = bytearray()
     with client.stream("GET", path) as response:
         response.raise_for_status()
-        kind = response.headers.get("content-type", "").split(";")[0]
-        if kind not in {"image/png", "image/jpeg", "image/webp"}:
-            raise ValueError("Non-image response")
+        kind = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        supported = {"image/png", "image/jpeg", "image/webp"}
+        generic = {"", "application/octet-stream", "binary/octet-stream"}
+        if kind not in supported | generic:
+            raise ProviderFailure("image", "unsupported_content_type")
+        length = response.headers.get("content-length")
+        if length and (not length.isascii() or not length.isdigit()):
+            raise ProviderFailure("image", "invalid_content_length")
+        if length and int(length) > MAX_IMAGE:
+            raise ProviderFailure("image", "image_size_limit")
         for chunk in response.iter_bytes():
+            if len(data) + len(chunk) > MAX_IMAGE:
+                raise ProviderFailure("image", "image_size_limit")
             data.extend(chunk)
-            if len(data) > MAX_IMAGE:
-                raise ValueError("Image too large")
-    if kind == "image/png" and data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return bytes(data)
-    if kind == "image/jpeg" and data.startswith(b"\xff\xd8\xff"):
-        return bytes(data)
-    if kind == "image/webp" and data.startswith(b"RIFF") and data[8:12] == b"WEBP":
-        return bytes(data)
-    raise ValueError("Invalid image format")
+    actual = image_mime(data)
+    if kind in supported and actual != kind:
+        raise ProviderFailure("image", "content_type_mismatch")
+    return bytes(data)
 
 
 def file_path(value: object) -> str:
@@ -88,7 +102,7 @@ def file_path(value: object) -> str:
         or len(value) > 1024
         or not value.startswith("/tmp/gradio/")
         or ".." in value
-        or not re.fullmatch(r"/tmp/gradio/[a-zA-Z0-9_./-]+", value)
+        or not re.fullmatch(r"/tmp/gradio/[a-zA-Z0-9_./ -]+", value)
     ):
         raise ValueError("Untrusted temporary file path")
     return value
@@ -99,25 +113,30 @@ def safe_image_url(value: object) -> str:
         raise TypeError("Missing generated image")
     url = value.get("url")
     if url is None or url == "":
-        return SPACE + "/file=" + file_path(value.get("path"))
-    if not isinstance(url, str) or len(url) > 2048:
+        return SPACE + "/file=" + quote(file_path(value.get("path")), safe="/")
+    if (
+        not isinstance(url, str)
+        or len(url) > 2048
+        or re.search(r"[\x00-\x20\x7f]", url)
+    ):
         raise ValueError("Missing file URL")
-    # Gradio 4 can provide absolute or origin-relative URLs. Never follow
-    # redirects or send the credential to another host.
+    # Gradio's proxy can report an http URL even on an HTTPS Space. Accept
+    # only the exact configured host and ALWAYS reconstruct on fixed HTTPS;
+    # this never follows the reported scheme, host, credentials or redirects.
     if url.startswith(("/file=", "/gradio_api/file=")):
         url = SPACE + url
     parsed = urlsplit(url)
     if (
-        parsed.scheme != "https"
-        or parsed.netloc != urlsplit(SPACE).netloc
+        parsed.scheme not in {"http", "https"}
+        or parsed.netloc.lower() != urlsplit(SPACE).netloc
         or parsed.query
         or parsed.fragment
     ):
         raise ValueError("Untrusted generated image URL")
     for prefix in ("/file=", "/gradio_api/file="):
         if parsed.path.startswith(prefix):
-            file_path(parsed.path[len(prefix) :])
-            return url
+            temp_path = file_path(unquote(parsed.path[len(prefix) :], errors="strict"))
+            return SPACE + prefix + quote(temp_path, safe="/")
     raise ValueError("Untrusted generated image URL")
 
 
@@ -229,7 +248,11 @@ def render(cfg: Settings, text: str) -> HandwritingPreview:
             if not payload[0]:
                 raise ProviderFailure("queue", provider_category(payload[1]))
             stage = "image"
-            data = bounded_response(client, safe_image_url(payload[0]))
+            try:
+                image_url = safe_image_url(payload[0])
+            except (ValueError, TypeError):
+                raise ProviderFailure("image", "unsafe_metadata") from None
+            data = bounded_response(client, image_url)
     except ProviderFailure:
         raise
     except httpx.HTTPStatusError as exc:
@@ -252,13 +275,7 @@ def render(cfg: Settings, text: str) -> HandwritingPreview:
         raise ProviderFailure(stage, "invalid_response") from None
     except OSError:
         raise ProviderFailure(stage, "local_io") from None
-    mime = (
-        "image/png"
-        if data.startswith(b"\x89PNG")
-        else "image/webp"
-        if data.startswith(b"RIFF")
-        else "image/jpeg"
-    )
+    mime = image_mime(data)
     return HandwritingPreview(
         image_data_url=f"data:{mime};base64," + base64.b64encode(data).decode("ascii"),
         text=text,
