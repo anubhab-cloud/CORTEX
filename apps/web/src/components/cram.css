@@ -957,8 +957,26 @@
   html[data-cortex-print="answers"]
     #personal-revision-sheet
     .night-note-section {
-    break-inside: avoid;
+    /* Long sections must be free to wrap across physical sheets. Keeping an
+       entire section together stranded question headings on sparse pages. */
+    display: block;
+    break-inside: auto;
     margin: 8pt 0;
+  }
+  html[data-cortex-print="answers"]
+    #personal-revision-sheet
+    .night-note-section
+    > strong {
+    display: block;
+    break-after: avoid;
+  }
+  html[data-cortex-print="answers"]
+    #personal-revision-sheet
+    .night-note-section
+    p {
+    orphans: 3;
+    widows: 3;
+    white-space: pre-wrap;
   }
   html[data-cortex-print="answers"]
     #personal-revision-sheet
