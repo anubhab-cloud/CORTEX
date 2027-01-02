@@ -1,39 +1,63 @@
 # CORTEX AI
+
 **Beyond Conversation. Beyond Language.**
 
-An academic workspace for engineering students. Read synthetic lessons, track progress, search approved passages and review study changes in the assistant.
+CORTEX is an academic workspace for engineering students: learn from course material, prepare for exams, ask evidence-grounded questions, review private PDFs and explore algorithms in an interactive laboratory.
 
-## Status
+**Live:** [CORTEX](https://cortex-lab27.vercel.app/) · [Faculty demo](https://cortex-lab27.vercel.app/demo) · [Engineering validation report](docs/ENGINEERING_VALIDATION_2027-01-02.md)
 
-**Stages 1–8 implemented locally; external provider, container and hosted release gates remain open.** The academic workspace, grounded text assistant, deterministic AI lab, study planning, formative practice, private PDF citations, teaching board/rooms and faculty demo have local verification. External Gemini text, embedding, live voice, STUN/TURN and hosted deployment still require approved configuration and testing.
+The deployed application uses its own CORTEX account system; a Vercel account is not required. The public demo uses synthetic academic content. CORTEX is a student project, not an official university or examination service.
 
-| Workspace | What to explore | Local status |
+## Features
+
+| Area | Route | What it does |
 |---|---|---|
-| `/workspace` | Personalized study dashboard, progress and revision | Verified |
-| `/assistant` | Course-grounded answers, source evidence and confirmed actions | Lexical mode verified; live provider pending |
-| `/lab` | BFS/DFS/A*, logic inference and replayable simulations | Deterministic engines verified |
-| `/exam` | Last-day exam prep, private subjects and question papers, study plans, quiz feedback and text viva | Local workspace |
-| `/live` | Private text PDF library, page citations and consent-based voice setup | PDF and voice-token fixtures verified; real voice pending |
-| `/rooms` | Invite-only discussion, shared graph cards and direct audio | Local preview; configure STUN/TURN for cross-network calls |
-| `/demo` | Synthetic faculty demo and evaluation report | Local walkthrough verified |
+| Study desk | `/workspace` | Personal courses, focus, revision planning, progress and saved activity |
+| Learn and Knowledge Map | `/learn`, `/knowledge` | Course lessons, prerequisites, saved resources and visual explanations |
+| Study Assistant | `/assistant` | Approved-course retrieval, cited private-subject answers, reviewed study actions and configured general AI |
+| Last-day exam prep | `/exam#last-day` | Theory/PYQ library, faculty priorities, time-budgeted revision, cited answers and printable notes |
+| AI Laboratory | `/lab` | Deterministic BFS, DFS, A*, logic inference and planning simulations |
+| Private library and live tools | `/live` | PDF page citations and optional consent-based provider features |
+| Study rooms | `/rooms` | Invitation-only discussion, shared graph cards and two-person audio controls |
+| Demonstration | `/demo` | Synthetic walkthrough and academic evaluation evidence |
 
-See [build status](BUILD_STATUS.md), [evidence register](docs/EVIDENCE.md) and [provider setup](docs/AI_PROVIDER_SETUP.md). Use synthetic accounts only.
-
-## Last-day exam prep
-
-Use the [last-night exam workflow](docs/LAST_NIGHT_EXAM.md) to rank likely questions across uploaded papers and faculty priorities, then prepare source-based answers and revision notes. These are revision priorities, not predictions of guaranteed exam questions.
-
-Open **Try Exam Prep** on the running CORTEX site for a synthetic walkthrough without an account. It covers a BFS lesson, a sample paper question, recall practice and feedback.
-
-Open **Exam preparation → Last-day exam prep**. Create a private subject and list syllabus topics on separate lines. Add selectable-text PDFs as theory notes or previous-year papers. To see matching excerpts, enter a topic from the course. Previous-year questions include the source filename and page, paper year when supplied, and marks when the text explicitly identifies them.
-
-Practice prompts reuse sentences from your notes. Your revision sheet uses recorded attempts to show recent misses, topics with a correct answer after an initial miss, and syllabus topics you have yet to test. Enter the minutes you have available to split that time across up to three review priorities. Use **Print revision sheet** to print or save to PDF.
-
-In the assistant on the Exam and Assistant pages, select your private subject under **Answer from**. CORTEX matches passages locally and cites the filename and page. Answer excerpts appear in your private conversation history. Scanned PDFs require a text layer and previous-year extraction expects numbered questions. Search uses keyword matching.
-
-For an irregular paper, open **Preview and tag a question** on an attached previous-year paper. Review the extracted text and save one custom question and its optional marks per page. Use **Remove saved PDF excerpts** in the private PDF library to clear excerpts across your saved private-source assistant answers. This keeps the conversation and its questions.
+The course-first assistant and private-source retrieval work without external models. When configured, the general tutor can request a general answer from Groq; it is labelled **General AI — not course verified**. External integrations have independent readiness, consent and usage limits; not all voice, vision, recovery and model integrations are guaranteed to be enabled.
 
 ![Learning studio with synthetic content](docs/screens/stage2/lesson-1440.png)
+
+## Exam and notes workflow
+
+1. Open **Exam preparation → Last-day exam prep**. Create a private subject and add syllabus topics, theory notes and previous-year papers (PYQs). Tag irregular questions manually; supply paper year and marks where known.
+2. Add faculty-important questions as a separate revision signal. Rank questions using recurrence, faculty emphasis, recency, marks, syllabus and notes. These are **revision priorities, not predictions of actual exam questions**.
+3. Select a question or type your own. Choose Quick answer, 5 marks, 10 marks or Revision notes. The local evidence path retrieves supporting passages, provides filename/page citations, and returns insufficient evidence when it cannot support an answer. Questions alone are not factual answer evidence, including bullet-form worksheet prompts.
+4. Review and print/save the revision sheet. **Local handwriting font · Print notes or save as PDF** uses local fonts, not an external image model. The optional Eruku preview separately generates one short English line (up to 80 characters), not a full handwritten notebook.
+5. For scans and diagrams, select only necessary pages and explicitly consent to OCR.Space and Groq/Qwen processing. Review uncertain or partial results before saving selected text. Draft recognition does not automatically write into the private library.
+
+Browser-based selectable-text PDF import supports up to 50 MB and 120 pages per file, subject to extracted-text, page and library limits. Large raw PDFs are read on-device and extracted page text is sent to the API; the direct raw-PDF endpoint caps at 2 MB. Image-only pages need the separate OCR workflow or reviewed manual transcription.
+
+[Exam workflow](docs/LAST_NIGHT_EXAM.md) · [OCR](docs/NOTES_OCR.md) · [Handwriting preview](docs/HANDWRITING_PREVIEW.md)
+
+## Architecture
+
+- **Frontend:** Next.js App Router, TypeScript, responsive desktop/mobile UI, browser-side PDF extraction and print styles.
+- **Backend:** Python 3.12+, FastAPI, SQLAlchemy, Alembic, deterministic AI lab, private retrieval and reviewed actions. Process liveness and database readiness are separate endpoints.
+- **Database:** PostgreSQL (Neon on the hosted deployment); server-side identities, sessions, private materials, revision state and durable API rate limits. Production includes migration 0018.
+- **AI boundary:** Private-subject answers do not send source pages to a general external model. Consented OCR sends only selected rendered page images. Credentials stay server-side.
+- **Deployment:** Vercel hosts the public release. Docker Compose supports development and production-mode container testing. GitHub Quality verifies code, not infrastructure provisioning or deployment.
+
+[Architecture](docs/ARCHITECTURE.md) · [API reference](docs/API_REFERENCE.md) · [Data model](docs/DATA_MODEL.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## Verified engineering snapshot
+
+As measured on **2 January 2027**:
+
+- Full Quality baseline `1ecfeac`: 307 backend tests, 125 browser tests, all three CI jobs green.
+- Follow-up release `4395f97`: 309/309 backend tests locally, including 10/10 focused authenticated exam-answer tests. Vercel deployment succeeded; backend and container CI passed; its web job was cancelled when superseded.
+- CSS follow-up `cb4fc63`: live health returned HTTP 200 and four responsive layout checks passed, with measured CLS between 0.000414 and 0.043529. Its backend and container gates passed; web was pending at this snapshot.
+- Finite authorized functional check: 94 PDF pages imported, five tested grounded answers and seven OCR draft pages.
+- Safe performance checks: 50/50 sequential public HTTP successes and 2,966/2,966 attempted local synthetic HTTP successes, with four additional scheduled arrivals dropped before sending. Not a production capacity claim.
+
+See the [dated engineering report](docs/ENGINEERING_VALIDATION_2027-01-02.md) for latency distributions, environment, methodology, limitations and newer local layout validation. The [Quality workflow](https://github.com/anubhab-cloud/CORTEX/actions/workflows/quality.yml) shows current CI results.
 
 ## Run locally
 
@@ -75,19 +99,19 @@ Open [CORTEX](http://127.0.0.1:3000), [workspace](http://127.0.0.1:3000/workspac
 
 The setup script generates a random password and matching URL in ignored `apps/api/.env` only if absent. Compose binds PostgreSQL to loopback port 5432. For an existing database, skip the script and Compose. Set `DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:PORT/DB` in that file with URL-encoded values. Use a dedicated development database. Migration 0002 creates the academic schema. The repeatable seed inserts missing synthetic records. Migration 0003 adds the assistant. Existing checkouts need dependency sync, migrations, seed and retrieval indexing above. Keep an existing DATABASE_URL if that database is already running. Without DATABASE_URL the API reports an unconfigured database. Omit the variable entirely for this mode.
 
-See [.env.example](.env.example) for exact browser origins and optional API base URL. Keep the public URL in `apps/web/.env.local` and rebuild after changes. Keep credentials server-side. No AI keys are needed.
+See [.env.example](.env.example) for exact browser origins and optional API base URL. Keep the public URL in `apps/web/.env.local` and rebuild after changes. Keep credentials server-side. No external AI keys are needed for local course search, private exam retrieval and deterministic lab flows. External AI, OCR, voice, identity and image preview require their own configuration, consent and quotas.
 
-## Explore and test
+## Explore and verify locally
 
-1. Open [the local workspace](http://127.0.0.1:3000/workspace). Use 127.0.0.1 for both services so the strict session cookie travels with API calls. Register with a synthetic email and a unique test password of 15–256 characters. Save the one-time recovery code privately. Reset password accepts that code, rotates it and invalidates earlier sessions. There is no email delivery, identity verification or fallback if both secrets are lost.
-2. Enter a display alias, interface and learning languages, academic details, enrolled subjects, study goal, daily minutes and optional exam dates. Check the review page before saving. Edit everything from Settings, including timeline visibility. Sign out there.
-3. Choose Artificial Intelligence or Discrete Mathematics in Learn. The two synthetic subjects cover six modules and 17 topics. They do not represent an official university syllabus. Filter lessons by status or use global search for a subject, module, topic or approved card.
-4. Try a question. Save a note or recall card, queue a topic, mark it difficult, or mark completion explicitly. Revisit the dashboard to resume. Opening a lesson and answering a question leave completion unchanged. Only saved notes persist.
-5. Open Knowledge to explore prerequisite arrows, select nodes, pan, zoom or use list view. Visit Exam to review dates. Open [Assistant](http://127.0.0.1:3000/assistant), try “Explain BFS”, expand a source, then ask “Add BFS to revision”. Confirm or cancel. Inspect [Evaluation](http://127.0.0.1:3000/evaluation) for routing checks and your usage. See [assistant API](TRD.md#stage-3-assistant-api).
-6. The language selector updates the account. English is the fallback for partial Hindi, Hinglish, Kannada and Bengali interface previews. Learning language is a separate preference. The sample lessons are in English.
-7. See [API contracts](TRD.md#stage-2-implemented-api) and [data ownership](docs/DATA_MODEL.md). With the API running, use `npm run contracts` after schema changes to regenerate [TypeScript types](packages/contracts/api.ts). GET `/health`, `/api/v1/health` and `/api/v1/system/status` remain public. OpenAPI is at `/openapi.json`.
+Register a **synthetic** account on loopback with a dedicated migrated development/test database; never seed production with sample users. Keep the same loopback host (127.0.0.1) for both services so the session cookie travels correctly. Save the recovery code privately; Google sign-in and email verification/reset are separately configurable ([setup guide](docs/EXTERNAL_AUTH_SETUP.md)).
 
-With the database and API running, stop the web dev process before building. Run these commands from the root in either shell.
+- Open `/learn` to explore synthetic AI and Discrete Mathematics lessons.
+- In `/assistant`, ask an approved-course question, expand a citation and preview a study action; confirm or cancel it.
+- In `/exam`, attach a synthetic theory note/PYQ, select a topic, check the citation page and insufficient-evidence response, then print the revision sheet.
+- In `/lab`, replay graph traversal/inference. Use two disposable accounts to test room invitations and shared board editing.
+- Service probes: `/health`, `/api/v1/health`, `/api/v1/ready` and `/api/v1/system/status`. Interactive OpenAPI documentation is local-only.
+
+With a dedicated database and API running, stop the web dev server before building. From the repository root:
 
 ```sh
 uv run --directory apps/api --locked ruff check app tests
@@ -97,57 +121,28 @@ npm run lint
 npm run typecheck
 npm run build
 npm run start -w apps/web -- --hostname 127.0.0.1
-# In another terminal
+# In another terminal, with the API still running
 npx playwright install chromium --only-shell
 npm test
 ```
 
-Use a dedicated migrated, seeded test database. Playwright expects loopback ports 3000 and 8000, creates random synthetic accounts that remain in that database and writes screenshots under test-results. Set `CORTEX_EVIDENCE=1` to refresh `docs/screens/stage3`. Review screenshots before committing. DB-backed pytest checks skip without DATABASE_URL. The migration test requires CREATE SCHEMA privileges.
+Playwright expects loopback ports 3000 and 8000 and writes test evidence locally. Use a disposable database; the migration regression needs CREATE SCHEMA privileges. CI keeps optional providers disabled and uses synthetic/mocked provider-contract tests. Regenerate TypeScript contracts after API changes with `npm run contracts` against the local API.
 
-## Start here
-- [Product requirements](PRD.md) — audience, problem, scope, acceptance criteria.
-- [Technical requirements](TRD.md) and [architecture](docs/ARCHITECTURE.md) — system and contracts.
-- [Design system](DESIGN.md) and [conversation flows](docs/CONVERSATION_FLOW.md).
-- [Agent instructions](AGENTS.md), [agent roles](AGENT.md), [skills](SKILL.md).
-- [Roadmap](ROADMAP.md), [testing](docs/EVALUATION.md), [privacy](docs/SECURITY.md), [assignment mapping](docs/ASSIGNMENT.md), [demo](docs/DEMO.md), [report outline](docs/REPORT_OUTLINE.md).
+## Limits and next steps
 
-## Initial scope
-Student academic information and assistance, with an initial synthetic AI course and optional user-provided materials. No official college integration, attendance management or real student records. Faculty approval for expanded scope is pending.
+- Grounded answers can still be incomplete; check original citation pages and lecturer expectations. No prediction or grade guarantee.
+- Provider access and free quotas may change. OCR is a review draft; Eruku is one line only. No automatic paid fallback is assumed.
+- Two-person direct audio exists; cross-network media/relay and actual device interoperability need separate acceptance. Group video and translated captions are not implemented.
+- No validated production concurrency SLA, long-duration soak, exhaustive security certification or PageSpeed score is claimed. The measured mobile layout shift improved in local and four live checks; broader field/device validation remains separate.
+- No official attendance, grade or university-system integration.
 
-Next.js and FastAPI use PostgreSQL and authenticated SSE. [Retrieval](docs/RAG_PIPELINE.md) supports optional Gemini vectors in PostgreSQL arrays and calibrated topic-aware passage ranking ([evaluation](docs/RAG_TUNING_REPORT.md)). The local algorithm lab, classical planner, quiz and formative text viva are implemented. Private PDF search supports lexical page citations. Real voice acceptance, collaboration and generated exams remain open.
+## Documentation
 
-## Stage 4 AI Laboratory
+- [Product requirements](PRD.md) · [Technical requirements](TRD.md) · [Design system](DESIGN.md) · [Roadmap](ROADMAP.md)
+- [User guide](docs/USER_GUIDE.md) · [Faculty demo](docs/DEMO.md) · [Project report](docs/PROJECT_REPORT.md) · [Course outcomes](docs/COURSE_OUTCOME_MAPPING.md)
+- [RAG pipeline](docs/RAG_PIPELINE.md) · [Provider setup](docs/AI_PROVIDER_SETUP.md) · [General tutor](docs/GROQ_FREE_TUTOR.md)
+- [API reference](docs/API_REFERENCE.md) · [Database model](docs/DATA_MODEL.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md)
+- [Current validation snapshot](docs/ENGINEERING_VALIDATION_2027-01-02.md) · [Historical evidence register](docs/EVIDENCE.md) · [Historical performance report](docs/PERFORMANCE_REPORT.md)
+- [Contributor guidance](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
 
-Open [AI Laboratory](http://127.0.0.1:3000/lab) after logging in. Try graph search, truth tables, Horn inference or the cleaning simulator. Run the usual migration command to apply 0004 to an existing database. See the [laboratory guide](docs/AI_LABORATORY.md) and [course outcomes](docs/COURSE_OUTCOME_MAPPING.md).
-
-## Phase 5 and 6 local demo
-
-Open `/exam` for study planning, quiz feedback, evidence-based recommendations and text viva. Open `/live` for the private PDF library, page citations and optional realtime voice. Apply migrations through 0008 and sign in using a synthetic account.
-
-1. Open `/exam`, select BFS and preview a plan with a limited daily budget. Confirm a feasible schedule, then change the constraints and preview a revision.
-2. Submit a quiz to inspect course feedback and learning recommendations. Try the reference-based text viva; it provides formative feedback, not official grades.
-3. Open `/live`, upload a synthetic text-layer PDF, search for a phrase, open its cited page and delete the document.
-4. Keep voice disabled unless provider availability, consent and budget have been approved. The text assistant remains the fallback.
-
-[Exam workflow](docs/EXAMS.md) · [Voice setup and privacy](docs/LIVE_DOCUMENTS.md) · [Faculty demo walkthrough](docs/DEMO.md)
-
-## Phase 7 local preview
-
-Open `/live` for selected visual frames or `/rooms` for invite-only discussion, shared graph cards and direct audio. Apply migrations through 0010. [Phase 7 guide](docs/PHASE7.md).
-
-## Phase 8 faculty and release checklist
-
-Open [Faculty Demo](http://127.0.0.1:3000/demo) for the synthetic walkthrough. [Feature audit](docs/FEATURE_AUDIT.md) · [Deployment runbook](docs/DEPLOYMENT.md) · [Project report](docs/PROJECT_REPORT.md) · [Viva questions](docs/VIVA_QUESTIONS.md) · [Evidence](docs/EVIDENCE.md#phase-8). No public service has been deployed.
-
-### Remaining acceptance gates
-
-- Complete the expanded Phase 5 assessment scope.
-- Verify actual provider audio, two spoken languages, session cleanup and voice latency.
-- Configure STUN/TURN (`NEXT_PUBLIC_ICE_SERVERS`) for cross-network WebRTC room audio.
-- Verify Docker container startup, SMTP/OAuth account recovery and HTTPS production deployment.
-
-See the [roadmap](ROADMAP.md) for the remaining scope.
-
-## Optional external authentication
-
-Google OpenID Connect sign-in and verified email registration are implemented as opt-in providers on the existing account/session database. See the [authentication setup guide](docs/EXTERNAL_AUTH_SETUP.md) for migration 0015, Google callback and secure Resend configuration. Both are disabled until configured; real OAuth and email delivery acceptance must be verified after provisioning credentials.
+Earlier phase reports are historical evidence; the dated engineering validation report records the newer hosted and local verification snapshot.
