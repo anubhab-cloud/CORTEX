@@ -122,6 +122,15 @@
   font-weight: 700;
   font-display: swap;
 }
+
+/* Match the headline's approximate advance widths before Caveat arrives.
+   A generic cursive fallback is much wider and adds a line on 390px screens. */
+@font-face {
+  font-family: "Account chalk fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 700;
+  size-adjust: 72%;
+}
 .entry.account-entry {
   --entrance-forest: #133c2e;
   --entrance-dots: #77978955;
@@ -165,7 +174,7 @@
 }
 .account-editorial h2 {
   margin:20px 0 19px;
-  font:700 clamp(64px,5.6vw,88px)/1.04 "Account chalk",cursive;
+  font:700 clamp(64px,5.6vw,88px)/1.04 "Account chalk","Account chalk fallback",cursive;
   color:var(--entrance-chalk);
   letter-spacing:-.018em;
 }
@@ -206,7 +215,7 @@
 .entry .account-ticket h1 {
   margin:0 0 18px;
   color:var(--entrance-ink);
-  font:700 56px/1.04 "Account chalk",cursive;
+  font:700 56px/1.04 "Account chalk","Account chalk fallback",cursive;
   letter-spacing:-.015em;
 }
 .entry .account-ticket > p { color:var(--entrance-muted); font-size:14px; line-height:1.5; margin:0 0 12px; }

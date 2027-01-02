@@ -467,3 +467,107 @@ def test_possessive_only_topic_mention_is_insufficient(
     )
     assert result.status == "insufficient"
     assert result.sources
+
+
+def test_mixed_worksheet_bulleted_prompts_are_not_theory_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+    from uuid import UUID
+
+    from sqlalchemy import Connection
+
+    from app import cram_answer as answer
+    from app.auth import Account
+    from app.cram import PassageHit
+
+    source = PassageHit(
+        document_id=UUID(int=1), name="Synthetic worksheet", page=3, excerpt=""
+    )
+    prompts = (
+        "• Explain how breadth-first search uses a queue.\n"
+        "\uf0b7Describe BFS and list its advantages.\n"
+        "▪ Explain why breadth-first search uses a FIFO queue\n"
+        "to explore vertices.\n"
+        "- What is the difference between BFS and DFS.\n"
+        "Q 12. (ii) Explain why BFS uses a queue.\n"
+        "\uf0fc Explain how BFS uses a queue.\n"
+        "a) Describe the BFS traversal."
+    )
+    theory = "Breadth-first search uses a FIFO queue to visit vertices in level order."
+    assert not answer.is_exam_question("• " + theory)
+    assert answer.is_exam_question("✓ Explain BFS without marks.")
+    assert answer.is_exam_question("\uf0b7Q2. Define breadth-first search.")
+    assert answer.is_exam_question("Q 12. (ii) Explain how BFS uses a queue.")
+    assert answer.is_exam_question("\uf0fc Explain how BFS uses a queue.")
+    assert answer.is_exam_question("a) Describe the BFS traversal.")
+
+    def exercise(body: str) -> answer.ExamAnswer:
+        def collect(
+            _sid: UUID,
+            question: str,
+            _db: Connection,
+            _user: Account,
+            _faculty: set[UUID],
+        ) -> tuple[list[answer.Candidate], list[PassageHit]]:
+            return answer.theory_candidates(source, body, answer.concepts(question)), []
+
+        monkeypatch.setattr(answer, "collect", collect)
+        return answer.build_answer(
+            answer.AnswerInput(question="Explain BFS", mode="10-mark"),
+            UUID(int=2),
+            MagicMock(spec=Connection),
+            MagicMock(spec=Account),
+        )
+
+    only_prompts = exercise(prompts)
+    assert only_prompts.status == "insufficient"
+    assert not only_prompts.sources
+    mixed = exercise(prompts + "\n• " + theory)
+    assert mixed.status == "grounded"
+    assert len(mixed.sources) == 1
+    assert mixed.sources[0].excerpt == "• " + theory
+    assert mixed.sources[0].page == 3
+    assert mixed.sources[0].document_id == source.document_id
+
+
+def test_bulleted_worksheet_answer_endpoint_keeps_citations(
+    students: tuple[TestClient, TestClient],
+) -> None:
+    owner, other = students
+    root = "/api/v1/cram/subjects"
+    subject = (
+        root
+        + "/"
+        + owner.post(
+            root, json={"title": "Synthetic worksheet", "syllabus": "BFS"}
+        ).json()["id"]
+    )
+    attach_text(
+        owner,
+        subject,
+        "Worksheet prompts",
+        "• Explain how breadth-first search uses a queue.\n"
+        "\uf0b7Describe BFS and list its advantages.\n"
+        "Q 12. (ii) Explain why BFS uses a queue.\n"
+        "\uf0fc Explain how BFS uses a queue.\n"
+        "a) Describe the BFS traversal.",
+    )
+    payload = {"question": "Explain BFS", "mode": "5-mark"}
+    response = owner.post(subject + "/answer", json=payload)
+    assert response.status_code == 200
+    assert response.json()["status"] == "insufficient"
+    statement = (
+        "• Breadth-first search uses a FIFO queue to explore vertices level by level."
+    )
+    notes = attach_text(owner, subject, "Verified lecture", statement)
+    response = owner.post(subject + "/answer", json=payload)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "grounded"
+    assert len(result["sources"]) == 1
+    citation = result["sources"][0]
+    assert citation["document_id"] == notes["id"]
+    assert citation["page"] == 1
+    assert citation["excerpt"] == statement
+    assert other.post(subject + "/answer", json=payload).status_code == 404

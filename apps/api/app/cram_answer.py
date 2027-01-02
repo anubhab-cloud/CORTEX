@@ -74,7 +74,8 @@ UNTRUSTED = re.compile(
     re.IGNORECASE,
 )
 QUESTION = re.compile(
-    r"^(?:q(?:uestion)?[.\s]*\d{1,3}[.):\s]*|\d{1,3}[.):]\s*|\([a-z]\)\s*)?"
+    r"^(?:(?:q(?:uestion)?[.\s]*\d{1,3}[.):\s]*|\d{1,3}[.):]\s*|"
+    r"\([a-z0-9]{1,6}\)\s*|(?:[a-z]|[ivxlcdm]{1,6})[.)]\s+)){0,3}"
     r"(?:what|why|how|explain|describe|discuss|compare|define|state|draw|illustrate|"
     r"calculate|compute|solve|derive|evaluate|write (?:a |the )?note)\b",
     re.IGNORECASE,
@@ -98,8 +99,12 @@ STEPS = re.compile(
     re.IGNORECASE,
 )
 NUMBERS = re.compile(r"(?<!\w)\d+(?:\.\d+)?(?!\w)")
+# PDF extractors often use a Unicode/private-use bullet immediately before
+# question commands. Treat these as formatting, not as part of the command.
+PRINTED_BULLET = re.compile(r"^(?:\s*(?:[-*–—•▪‣◦●○■□✓✔\ue000-\uf8ff])\s*)+")
 LINE_BOUNDARY = re.compile(
-    r"^(?:[-*•▪‣]\s+|(?:[A-Z]|\d{1,3})[.)]\s+|\([a-z0-9]+\)\s*|"
+    r"^(?:[-*–—]\s+|[•▪‣◦●○■□✓✔\ue000-\uf8ff]\s*|"
+    r"(?:[A-Z]|\d{1,3})[.)]\s+|\([a-z0-9]+\)\s*|"
     r"Q(?:uestion)?[.\s]*\d+|(?:unit|module|chapter|section)\s+\w+)",
     re.IGNORECASE,
 )
@@ -167,7 +172,9 @@ def is_exam_question(value: str) -> bool:
         return True
     # A leading question command or a question-mark ending should never be used
     # as factual answer evidence. Preserve factual sentences with examples.
-    return bool(line.endswith("?") or QUESTION.match(line) or MARKS.search(line))
+    # Strip bullets only for classification; cite the original page verbatim.
+    command = PRINTED_BULLET.sub("", line)
+    return bool(line.endswith("?") or QUESTION.match(command) or MARKS.search(line))
 
 
 def is_page_metadata(value: str) -> bool:
@@ -202,7 +209,7 @@ def sentence_units(body: str, *, preserve_breaks: bool = False) -> list[str]:
             bool(pending)
             and not re.search(r"[.!?:]$", pending)
             and not LINE_BOUNDARY.match(line)
-            and not QUESTION.match(line)
+            and not is_exam_question(line)
             and (line[0].islower() or bool(re.search(r"[,;]$", pending)))
         )
         if continuation:

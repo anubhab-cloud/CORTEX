@@ -195,7 +195,7 @@ export function Account({ expired }: { expired: boolean }) {
                   Continue with Google
                 </button>
                 {!options && (
-                  <div className="oauth-note" role="status">
+                  <div className={optionsFailed ? "oauth-note" : "sr-only"} role="status">
                     {optionsFailed ? (
                       <>
                         Could not check Google sign-in.{" "}
