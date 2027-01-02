@@ -123,8 +123,7 @@
   font-display: swap;
 }
 
-/* Match the headline's approximate advance widths before Caveat arrives.
-   A generic cursive fallback is much wider and adds a line on 390px screens. */
+/* Match approximate Caveat advance widths while the font loads. */
 @font-face {
   font-family: "Account chalk fallback";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
@@ -293,7 +292,8 @@
   .account-editorial { width:100%; max-width:460px; }
   .account-editorial .account-wordmark { font-size:21px; }
   .account-editorial h2 { font-size:clamp(48px,9vw,69px); margin:10px 0 6px; }
-  .account-editorial h2 br { display:none; }
+  /* Preserve the intentional two-line headline even if the web font is late. */
+  .account-editorial h2 { min-block-size:2.08em; }
   .account-editorial .account-editorial-copy { font-size:15px; line-height:1.45; margin-bottom:15px; }
   .account-editorial-note { transform:none; width:100%; box-shadow:4px 5px 0 var(--entrance-shadow); padding:10px 13px; }
   .account-note-heading { font-size:15px; }
